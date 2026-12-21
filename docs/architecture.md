@@ -1,0 +1,74 @@
+# Arkitektur — Sogndal Ski App (`playground_sogn`)
+
+## 1. Mål og faser
+En kartbasert webapplikasjon for skikjøring i **Sogndal-området**, bygget med fokus på **0 kr i drift (gratisnivåer)** og en arkitektur som enkelt kan utvides til:
+
+- **Fase 1 (MVP – Nettside):** Kart med bratthet/utløpssoner, værvarsel, live målestasjoner, webkameraer, Varsom-skredvarsel og Regobs-observasjoner. *Ingen database eller innlogging nødvendig i v1.*
+- **Fase 2 (Brukere & historikk):** **Firebase Authentication** + **Neon (PostgreSQL + PostGIS)** for innlogging, testbrukere, favoritter og lagrede vær-/temperatursnapshots over tid.
+- **Fase 3 (Timelapse):** **Cloudflare R2** (0 kr egress) + **Cloud Scheduler / Cloud Run Jobs** for periodiske kamerabilder, timelapse-generering og historisk temperaturkurve.
+- **Fase 4 (Mobil & Pixel Watch):** Native Android / Wear OS-app (eller PWA først) som gjenbruker det samme Next.js REST/JSON-API-et, Firebase Auth og Neon PostGIS for GPS-tracking og live posisjon på kartet.
+
+## 2. Systemoversikt
+
+```mermaid
+flowchart LR
+  User["Nettleser / Mobil"] --> Next["Next.js App + API (Cloud Run)"]
+  Next --> Map["MapLibre GL JS"]
+  Map --> Kartverket["Kartverket WMTS/WMS (topokart)"]
+  Map --> NVE["NVE WMS (bratthet & utløpssoner)"]
+
+  Next -->|"Proxy + Cache"| MET["MET Norway (Yr) + Frost API"]
+  Next -->|"Proxy + Cache"| Varsom["Varsom / Regobs API"]
+  Next -->|"Proxy + Cache"| Vegvesen["Statens vegvesen API"]
+  Next -->|"Proxy + Cache"| Cams["Sogndal Skisenter / lokale kamera"]
+
+  Next -.->|"Fase 2"| Auth["Firebase Auth"]
+  Next -.->|"Fase 2"| DB["Neon Postgres + PostGIS"]
+  Next -.->|"Fase 3"| R2["Cloudflare R2 (timelapse)"]
+```
+
+## 3. Valgt teknologistack
+
+| Lag | Teknologi | Begrunnelse (inkl. gratisnivå) |
+| :--- | :--- | :--- |
+| **Web & API** | Next.js (App Router, TypeScript) | Én kodebase, delte typer, innebygd server-side API-lag for proxy/caching og fremtidig mobil/klokke-API. |
+| **Kart** | MapLibre GL JS | Samme kartmotor som `pgpilot.app`. Open-source WebGL, støtter både vektor- og WMS/WMTS-lag, klar for 3D-terreng og offline senere. |
+| **Styling** | Tailwind CSS | Rask, konsistent mobil-først UI uten ekstra runtime-overhead. |
+| **Testing** | Vitest + Playwright | Vitest til raske enhets- og integrasjonstester; Playwright til ende-til-ende-tester i beskyttet `e2e/`-mappe. |
+| **Hosting** | Google Cloud Run (Docker) | Skalerer til 0 (gratis kvote), fleksibel container som senere kan kjøre jobber. |
+| **CI/CD** | GitHub Actions | Automatisk lint, typecheck, tester, bygg og deploy fra dev/PR til prod uten manuelle steg. |
+| **Auth (fase 2)** | Firebase Authentication | ~50 000 MAU gratis, pauses aldri, best støtte for Android/Pixel Watch og har lokal **Auth Emulator**. |
+| **DB (fase 2)** | Neon PostgreSQL + PostGIS | Gratis nivå, pauses ikke som Supabase, ekte PostGIS for GPS-spor/stasjoner og **database branching** for testbrukere/dev. |
+| **Lagring (fase 3)** | Cloudflare R2 | 10 GB gratis og **0 kr utgående trafikk (egress)** for timelapse-bilder. |
+| **Oppgavestyring** | Backlog.md + `docs/specs/` | Versjoneres i Git sammen med koden. |
+
+## 4. Katalogstruktur
+
+```text
+playground_sogn/
+├── src/
+│   ├── app/                  # Next.js App Router (sider og API-ruter)
+│   │   └── api/              # Server-side proxy/caching mot eksterne API-er
+│   ├── components/           # UI- og kartkomponenter (MapLibre, paneler)
+│   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er)
+│   ├── lib/                  # Felles hjelpere (cache, fetch med retry, typer)
+│   └── types/                # Delte TypeScript-typer/kontrakter
+├── tests/
+│   ├── unit/                 # Vitest enhetstester
+│   └── integration/          # Vitest integrasjonstester (mockede API-er)
+├── e2e/                      # BESKYTTET MAPPE – Playwright E2E (krever tillatelse)
+├── docs/
+│   ├── architecture.md
+│   ├── testing-strategy.md
+│   └── specs/                # Detaljerte feature-spesifikasjoner
+├── backlog/                  # Backlog.md oppgaver og konfigurasjon
+└── .github/workflows/        # Automatisert CI/CD (dev -> prod)
+```
+
+## 5. Miljøvariabler og hemmeligheter
+Ingen hemmeligheter skal committes til Git. Se `.env.example` for full liste.
+- `MET_USER_AGENT` – påkrevd av MET Norway (f.eks. `playground-sogn/0.1 (kontakt@epost.no)`)
+- `FROST_CLIENT_ID` – gratis client ID fra `frost.met.no` (for live målestasjoner)
+- `APP_ENV` – `development` | `staging` | `production`
+- *(Fase 2)* `FIREBASE_*` og `DATABASE_URL` (Neon)
+- *(Fase 3)* `R2_*` (Cloudflare R2)

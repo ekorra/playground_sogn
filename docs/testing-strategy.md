@@ -1,0 +1,44 @@
+# Teststrategi — `playground_sogn`
+
+Prosjektet bruker tre testlag for å sikre kvalitet i hele kjeden fra ren logikk til ferdig deployet app.
+
+## 1. Enhetstester (`tests/unit/`)
+- **Verktøy:** Vitest
+- **Hva som testes:**
+  - Datatransformasjoner og parsere (MET, Frost, Varsom, Regobs, Vegvesen)
+  - Cache-logikk (TTL, nøkkelgenerering, stale-fallback ved feil)
+  - Geografiske hjelpere (bounding box for Sogndal, koordinatformatering)
+  - Validering av input og miljøkonfigurasjon
+- **Kjøring:** `npm run test:unit`
+
+## 2. Integrasjonstester (`tests/integration/`)
+- **Verktøy:** Vitest (med mockede HTTP-kall / fixtures)
+- **Hva som testes:**
+  - Next.js API-ruter (`/api/health`, `/api/weather`, `/api/stations`, `/api/avalanche`, `/api/cameras`, osv.)
+  - Riktig HTTP-statuskode, JSON-kontrakt, `Cache-Control`-headere og feilhåndtering når eksterne API-er er nede eller svarer tregt
+  - Ingen eksterne nettverkskall i CI (alle eksterne API-er mockes deterministisk)
+- **Kjøring:** `npm run test:integration`
+
+## 3. Ende-til-ende-tester (`e2e/` — BESKYTTET)
+- **Verktøy:** Playwright
+- **Viktig regel:** `e2e/` er et **beskyttet område**. Endringer i denne mappen krever **eksplisitt tillatelse fra brukeren** før de gjøres.
+- **Hva som testes:**
+  - At appen laster uten konsollfeil
+  - At kartcontaineren og lagkontrollene vises og kan slås av/på
+  - At `/api/health` svarer OK
+  - *(Senere)* Autentiserte flyter med isolerte testbrukere
+- **Kjøring:** `npm run test:e2e` (starter appen lokalt via `playwright.config.ts`)
+
+## 4. Testbrukere og isolasjon (Fase 2)
+Når autentisering (Firebase Auth) og database (Neon Postgres) kobles på:
+- **Lokal dev / CI:** Bruk **Firebase Auth Emulator** + egen **Neon test branch**.
+- **Testbrukere** opprettes via deterministisk seed-script i dev/test, med credentials i miljøvariabler / GitHub Secrets.
+- E2E-tester skal **aldri** kjøre mot produksjonsbrukere eller skrive varig data til produksjonsdatabasen.
+
+## 5. Kvalitetsport i CI
+Hver PR og push til `main` kjører automatisk:
+1. `npm run lint`
+2. `npm run typecheck`
+3. `npm run test` (unit + integration)
+4. `npm run build`
+5. E2E smoke-test (Playwright) før produksjonsdeploy

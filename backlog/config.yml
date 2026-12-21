@@ -1,0 +1,10 @@
+project_name: "Playground Sogn"
+default_status: "To Do"
+statuses: ["To Do", "In Progress", "Done"]
+labels: ["mvp", "map", "weather", "avalanche", "cameras", "infra", "testing", "phase-2", "phase-3", "phase-4"]
+milestones: ["M1: Stack & Foundation", "M2: MVP Sogndal Ski Web App", "M3: Auth & DB (Phase 2)", "M4: Timelapse (Phase 3)", "M5: Mobile & Pixel Watch (Phase 4)"]
+date_format: "yyyy-mm-dd"
+max_column_width: 24
+default_port: 6420
+auto_open_browser: false
+remote_operations: false

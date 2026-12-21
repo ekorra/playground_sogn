@@ -1,0 +1,38 @@
+# Playground Sogn — Ski-app for Sogndal
+
+Kartbasert webapplikasjon for skikjøring i **Sogndal-området** med bratthetskart, utløpssoner for skred, værvarsel, live målestasjoner, webkameraer og Varsom/Regobs-integrasjon.
+
+## Teknologistack (gratis-først)
+- **Web & API:** Next.js (App Router, TypeScript) + Tailwind CSS
+- **Kart:** MapLibre GL JS (Kartverket topokart + NVE bratthet & utløpssoner)
+- **Testing:** Vitest (unit + integration) og Playwright (`e2e/` – beskyttet mappe)
+- **Hosting & CI/CD:** Google Cloud Run (Docker) + GitHub Actions
+- **Planlagt fase 2:** Firebase Authentication + Neon (PostgreSQL + PostGIS)
+- **Planlagt fase 3:** Cloudflare R2 + Cloud Scheduler (timelapse & snapshots)
+
+## Kom i gang lokalt
+
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Åpne `http://localhost:3000`.
+
+### Nyttige kommandoer
+| Kommando | Beskrivelse |
+| :--- | :--- |
+| `npm run dev` | Starter lokal utviklingsserver |
+| `npm run build` | Bygger produksjonsversjon |
+| `npm run lint` | Kjører ESLint |
+| `npm run typecheck` | Kjører TypeScript-sjekk |
+| `npm run test` | Kjører alle enhets- og integrasjonstester (Vitest) |
+| `npm run test:e2e` | Kjører Playwright E2E-tester fra beskyttet `e2e/` |
+
+## Dokumentasjon og oppgaver
+- [AGENTS.md](./AGENTS.md) — Arbeidsregler (inkl. beskyttet `e2e/` og Git push-regel)
+- [docs/architecture.md](./docs/architecture.md) — Arkitektur og stack-valg
+- [docs/testing-strategy.md](./docs/testing-strategy.md) — Teststrategi og testbrukere
+- [docs/specs/](./docs/specs/) — Detaljerte feature-spesifikasjoner
+- [backlog/](./backlog/) — Oppgaveliste i **Backlog.md**-format

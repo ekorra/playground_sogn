@@ -7,13 +7,21 @@ Denne filen beskriver reglene alle utviklingsagenter (og utviklere) skal følge 
 - Du har **ikke** lov til å opprette, endre eller slette filer i `e2e/` (inkl. `e2e/playwright.config.ts`) uten eksplisitt godkjenning fra brukeren først.
 - Hvis en funksjonsendring påvirker eksisterende E2E-tester, skal du forklare hva som bør endres og be om tillatelse.
 
-## 2. Git-flyt
+## 2. Git-flyt (Branch + PR + Auto-merge)
+- **Ingen direkte push til `main`:** `main` er beskyttet av GitHub Ruleset (**Protect main**), og Antigravity remote-miljøets proxy blokkerer også direkte push til `main`.
+- Jobb alltid på en ny branch (`feat/...`, `fix/...`, `ci/...`, `chore/...`, `docs/...`).
 - **Commit fortløpende** i små, logiske steg med tydelige commit-meldinger (Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `ci:`).
-- **Spør alltid brukeren før du kjører `git push`** til GitHub.
+- **Spør alltid brukeren før du kjører `git push`** til GitHub (med mindre brukeren allerede har bedt om det i oppgaven).
+- **PR-flyt:** Opprett PR med `gh pr create` og aktiver auto-merge med `gh pr merge --auto --squash` (`allow_auto_merge` og `delete_branch_on_merge` er aktivert på repoet).
+- **Påkrevde CI-sjekker (uten krav til manuell godkjenning):**
+  - `Lint, Typecheck, Tests & Build`
+  - `E2E Smoke Tests (Playwright)`
+  - Begge kjøres automatisk via `.github/workflows/ci.yml` på PR og push til `main`.
+- **Ruleset:** `Protect main` hindrer sletting/force-push, krever PR (`required_approving_review_count: 0`) og krever at begge CI-sjekkene er grønne før merge.
 
-## 3. Spec-first og oppgavestyring (`Backlog.md`)
+## 3. Spec-first, oppgavestyring og oppdaterte prosjektfiler
 - Ingen feature skal kodes før den har en oppdatert spesifikasjon i `docs/specs/` og en tilhørende oppgave i `backlog/tasks/`.
-- Hold status og akseptansekriterier oppdatert i `backlog/tasks/` underveis.
+- **Hold alltid prosjektfilene oppdatert** underveis (`AGENTS.md`, `README.md`, `docs/`, `backlog/tasks/`), slik at nye agenter og økter alltid har oppdatert kontekst på tvers av prosjekter og samtaler.
 - Små, sporbare leveranser: én datakilde eller funksjon per feature-oppgave.
 
 ## 4. Testkrav

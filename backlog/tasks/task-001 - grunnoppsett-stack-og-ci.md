@@ -1,7 +1,7 @@
 ---
 id: task-001
 title: Grunnoppsett – Next.js, MapLibre, Vitest, beskyttet E2E og CI/CD
-status: In Progress
+status: Done
 priority: high
 labels:
   - mvp
@@ -18,4 +18,4 @@ Sett opp teknologistack, arkitektur- og testdokumentasjon, feature-spesifikasjon
 - [x] Feature-spesifikasjoner `docs/specs/01..08` er opprettet
 - [x] `backlog/` er strukturert i Backlog.md-format med én task per datakilde/feature
 - [x] Next.js + MapLibre skjelett, Vitest-tester, beskyttet `e2e/`-oppsett, Dockerfile og GitHub Actions workflows er på plass
-- [ ] Kjøre `npm install`, `npm run lint`, `npm run typecheck`, `npm run test` og `npm run build` grønt (blokkert i VM uten tilgang til `registry.npmjs.org` – kjøres lokalt/i GitHub Actions ved første push)
+- [x] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og Playwright E2E smoke-test kjører grønt i GitHub Actions (PR #1 merget til `main`, beskyttet av Ruleset `Protect main`)

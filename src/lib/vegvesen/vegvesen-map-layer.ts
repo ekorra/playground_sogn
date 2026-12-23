@@ -1,7 +1,11 @@
 import type maplibregl from "maplibre-gl";
+import {
+  LOCAL_CAMERA_MARKER_COLOR,
+  LOCAL_CAMERA_MARKER_STROKE,
+} from "@/config/local-cameras";
 import { CAMERA_FRESHNESS_META } from "@/config/vegvesen";
+import type { CameraFeature } from "@/types/cameras";
 import type {
-  VegvesenCameraFeature,
   VegvesenCamerasResponse,
   VegvesenWeatherFeature,
   VegvesenWeatherResponse,
@@ -129,11 +133,14 @@ function ensureCameraIconImage(map: maplibregl.Map): boolean {
   }
 }
 
-function toCamerasGeoJson(data: VegvesenCamerasResponse | null): GeoJsonDataInput {
+function toCamerasGeoJson(
+  data: readonly CameraFeature[] | VegvesenCamerasResponse | null,
+): GeoJsonDataInput {
   if (!data) return EMPTY_COLLECTION;
+  const features = Array.isArray(data) ? data : (data as VegvesenCamerasResponse).features;
   return {
     type: "FeatureCollection",
-    features: data.features.map((feature) => ({
+    features: features.map((feature) => ({
       type: "Feature" as const,
       geometry: {
         type: "Point" as const,
@@ -142,6 +149,7 @@ function toCamerasGeoJson(data: VegvesenCamerasResponse | null): GeoJsonDataInpu
       properties: {
         cameraId: feature.properties.id,
         name: feature.properties.name,
+        provider: feature.properties.provider,
         freshness: feature.properties.freshness,
         status: feature.properties.status,
       },
@@ -178,7 +186,10 @@ function toWeatherGeoJson(data: VegvesenWeatherResponse | null): GeoJsonDataInpu
   };
 }
 
-function ensureCameraLayers(map: maplibregl.Map, data: VegvesenCamerasResponse | null) {
+function ensureCameraLayers(
+  map: maplibregl.Map,
+  data: readonly CameraFeature[] | VegvesenCamerasResponse | null,
+) {
   if (!map.getSource(VEGVESEN_CAMERAS_SOURCE_ID)) {
     map.addSource(VEGVESEN_CAMERAS_SOURCE_ID, {
       type: "geojson",
@@ -246,25 +257,35 @@ function ensureCameraLayers(map: maplibregl.Map, data: VegvesenCamerasResponse |
       paint: {
         "circle-radius": 12,
         "circle-color": [
-          "match",
-          ["get", "freshness"],
-          "fresh",
-          CAMERA_FRESHNESS_META.fresh.colorHex,
-          "stale",
-          CAMERA_FRESHNESS_META.stale.colorHex,
-          "unavailable",
-          CAMERA_FRESHNESS_META.unavailable.colorHex,
-          "unknown",
-          CAMERA_FRESHNESS_META.unknown.colorHex,
-          CAMERA_FRESHNESS_META.unknown.colorHex,
+          "case",
+          ["==", ["get", "provider"], "local"],
+          LOCAL_CAMERA_MARKER_COLOR,
+          [
+            "match",
+            ["get", "freshness"],
+            "fresh",
+            CAMERA_FRESHNESS_META.fresh.colorHex,
+            "stale",
+            CAMERA_FRESHNESS_META.stale.colorHex,
+            "unavailable",
+            CAMERA_FRESHNESS_META.unavailable.colorHex,
+            "unknown",
+            CAMERA_FRESHNESS_META.unknown.colorHex,
+            CAMERA_FRESHNESS_META.unknown.colorHex,
+          ],
         ],
         "circle-stroke-width": 2.2,
         "circle-stroke-color": [
-          "match",
-          ["get", "freshness"],
-          "unavailable",
-          "#f43f5e",
-          "#0f172a",
+          "case",
+          ["==", ["get", "provider"], "local"],
+          LOCAL_CAMERA_MARKER_STROKE,
+          [
+            "match",
+            ["get", "freshness"],
+            "unavailable",
+            "#f43f5e",
+            "#0f172a",
+          ],
         ],
       },
     });
@@ -377,7 +398,7 @@ function ensureWeatherLayers(map: maplibregl.Map, data: VegvesenWeatherResponse 
  */
 export function syncVegvesenCamerasLayer(
   map: maplibregl.Map,
-  data: VegvesenCamerasResponse | null,
+  data: readonly CameraFeature[] | VegvesenCamerasResponse | null,
   visible: boolean,
   selectedCameraId: string | null,
 ): void {
@@ -437,12 +458,12 @@ export function syncVegvesenWeatherLayer(
 }
 
 /**
- * Binder klikk- og pekerinteraksjoner for vegkameraer og kameraclustere.
+ * Binder klikk- og pekerinteraksjoner for kameraer og kameraclustere.
  */
 export function bindVegvesenCamerasInteractions(
   map: maplibregl.Map,
-  getFeatures: () => readonly VegvesenCameraFeature[],
-  onSelect: (feature: VegvesenCameraFeature) => void,
+  getFeatures: () => readonly CameraFeature[],
+  onSelect: (feature: CameraFeature) => void,
 ): () => void {
   const handlePointClick = (event: maplibregl.MapLayerMouseEvent) => {
     const clicked = event.features?.[0];

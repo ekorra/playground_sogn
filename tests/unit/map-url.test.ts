@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_MAP_VIEW_STATE,
+  parseMapStateFromSearchParams,
+  serializeMapStateToSearchParams,
+} from "@/lib/map-url";
+
+describe("map-url serialization", () => {
+  it("returns default Sogndal state for empty query params", () => {
+    expect(parseMapStateFromSearchParams("")).toEqual(DEFAULT_MAP_VIEW_STATE);
+  });
+
+  it("omits default values when serializing", () => {
+    const params = serializeMapStateToSearchParams(DEFAULT_MAP_VIEW_STATE);
+    expect(params.toString()).toBe("");
+  });
+
+  it("round-trips non-default state cleanly", () => {
+    const state = {
+      lat: 61.3123,
+      lng: 7.2345,
+      zoom: 12.25,
+      basemap: "graatone" as const,
+      layers: ["steepness", "runout"] as const,
+      steepnessOpacity: 85,
+      runoutOpacity: 50,
+    };
+
+    const params = serializeMapStateToSearchParams(state);
+    expect(params.get("lat")).toBe("61.3123");
+    expect(params.get("lng")).toBe("7.2345");
+    expect(params.get("z")).toBe("12.25");
+    expect(params.get("base")).toBe("graatone");
+    expect(params.get("layers")).toBe("steepness,runout");
+    expect(params.get("so")).toBe("85");
+    expect(params.get("ro")).toBe("50");
+
+    expect(parseMapStateFromSearchParams(params)).toEqual(state);
+  });
+
+  it("ignores unknown layers/basemap and clamps out-of-range numbers", () => {
+    const parsed = parseMapStateFromSearchParams(
+      "lat=999&lng=-500&z=99&base=unknown&layers=runout,invalid,steepness,runout&so=150&ro=-10",
+    );
+    expect(parsed.lat).toBe(85);
+    expect(parsed.lng).toBe(-180);
+    expect(parsed.zoom).toBe(18);
+    expect(parsed.basemap).toBe("topo");
+    expect(parsed.layers).toEqual(["steepness", "runout"]);
+    expect(parsed.steepnessOpacity).toBe(100);
+    expect(parsed.runoutOpacity).toBe(0);
+  });
+
+  it("falls back to defaults on non-numeric parameters", () => {
+    const parsed = parseMapStateFromSearchParams("lat=abc&lng=def&z=ghi&so=xyz&ro=");
+    expect(parsed).toEqual(DEFAULT_MAP_VIEW_STATE);
+  });
+});

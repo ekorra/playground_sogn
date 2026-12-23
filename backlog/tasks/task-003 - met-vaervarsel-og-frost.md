@@ -6,6 +6,7 @@ priority: high
 labels:
   - mvp
   - weather
+  - map
 milestone: "M2: MVP Sogndal Ski Web App"
 dependencies:
   - task-001
@@ -13,13 +14,20 @@ dependencies:
 ---
 
 ## Description
-Lag server-side proxy og caching for MET Norway Locationforecast 2.0 og Frost API, og vis live temperatur/måledata fra værstasjoner som markører på kartet pluss punkt-varsel ved klikk.
+Lag server-side proxy, normalisering og caching for **MET Norway Locationforecast 2.0** (med terrenghøydeoppslag fra **Kartverket Høydedata API** og fallback til MET-modellhøyde) samt **MET Frost API** for live målestasjoner. Integrer både hurtigvalg for kjente skisteder/topper rundt Sogndal, fritt klikk i kartet for punkt-varsel, togglebart værstasjonslag (av som standard) og felles detaljpanel i `SogndalMap`.
 
-Se spesifikasjon: `docs/specs/02-met-vaervarsel-og-frost.md`.
+Se fullstendig, godkjent spesifikasjon: `docs/specs/02-met-vaervarsel-og-frost.md`.
+
+## Implementation Notes
+- Bygger oppå `SogndalMap` slik det ligger på `main` etter `task-002`, `task-004` (Varsom/Regobs) og `task-007` (Auth).
+- `stations`-laget skal være skrudd **av som standard** (aktiveres i `LayerControlPanel` og støttes i `layers=` URL-parameter uten å endre standard tom URL).
+- Fritt kartklikk for punkt-varsel skal ikke trigges når brukeren klikker på en aktiv Regobs-observasjon/cluster eller en stasjonsmarkør, og kun ett detaljpanel (`WeatherDetailPanel` eller `RegobsDetailPanel`) skal vises om gangen.
+- Brukeren har gitt eksplisitt tillatelse (jf. `AGENTS.md` §1) til å opprette én ny E2E-testfil `e2e/tests/weather.spec.ts` med deterministiske route-mocks. Eksisterende filer i `e2e/` skal ikke endres.
 
 ## Acceptance Criteria
-- [ ] `GET /api/weather` og `GET /api/stations` med validering, caching og `stale`-fallback
-- [ ] Beskrivende `User-Agent`-header til `api.met.no`
-- [ ] `FROST_CLIENT_ID` holdes kun på server
-- [ ] Værstasjonslag og detaljpanel på kartet
-- [ ] Enhets- og integrasjonstester med mockede responser
+- [ ] Delte typer i `src/types/weather.ts` og kuraterte skisteder i `src/config/ski-spots.ts`
+- [ ] `GET /api/weather` med koordinatvalidering, 3-desimals avrunding, Kartverket høydeoppslag (`altitude`) + fallback, beskrivende `User-Agent`, minimum 30 min cache og `stale: true`-fallback
+- [ ] `GET /api/stations` med `bbox`-validering, `FROST_CLIENT_ID` kun på server, `configured: false`-respons når nøkkel mangler, håndtering av Frost HTTP `412`, to-trinns cache (12t `sources` / 10m `observations`) og `stale: true`-fallback
+- [ ] Hurtigvalg for skisteder (`SkiSpotBar`), fritt kartklikk, togglebart værstasjonslag (av som standard) med temperatur-badges og `WeatherDetailPanel` integrert i `SogndalMap`
+- [ ] Enhets- og integrasjonstester i `tests/` med mockede MET-, Kartverket- og Frost-responser
+- [ ] Ny Playwright E2E-test `e2e/tests/weather.spec.ts` (uten å endre eksisterende filer i `e2e/`) og grønn `lint`, `typecheck`, `test`, `build` og `test:e2e`

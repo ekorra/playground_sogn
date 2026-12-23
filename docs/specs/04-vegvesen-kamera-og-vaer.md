@@ -2,7 +2,7 @@
 
 **Status:** Draft / Ready for refinement  
 **Fase:** 1 (MVP)  
-**Backlog:** `task-4`
+**Backlog:** `task-005`
 
 ## Mål
 Vise relevante **vegkameraer** og **vegværstasjoner** fra Statens vegvesen på kartet rundt Sogndal (f.eks. Sogndalsfjøra, Fjærland, Sognefjellet/Turtagrø, Gaularfjellet, Hafslo, Lærdal) for rask vurdering av sikt, nedbør, snøgrense og kjøreforhold.

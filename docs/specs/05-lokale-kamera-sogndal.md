@@ -2,7 +2,7 @@
 
 **Status:** Draft / Ready for refinement  
 **Fase:** 1 (MVP)  
-**Backlog:** `task-5`
+**Backlog:** `task-006`
 
 ## Mål
 Samle lokale webkameraer rundt Sogndal (f.eks. **Sogndal Skisenter / Hodlekve**, **Rindabotn**, og andre relevante fjell-/bygdekameraer) i samme kartvisning som vegkameraene.

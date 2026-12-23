@@ -2,7 +2,7 @@
 
 **Status:** Planned (ikke påbegynt i v1)  
 **Fase:** 3  
-**Backlog:** `task-7`
+**Backlog:** `task-008`
 
 ## Mål
 Lagre periodiske snapshots av utvalgte kameraer samt temperatur-/værdata over tid slik at brukeren kan se utvikling (f.eks. siste 24t / 7 dager) og spille av **timelapse**.

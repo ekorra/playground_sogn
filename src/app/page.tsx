@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AuthStatus } from "@/components/AuthStatus";
 import { SOGNDAL_CENTER } from "@/config/sogndal";
 
 const MVP_FEATURES = [
@@ -24,6 +25,8 @@ export default function HomePage() {
             Grunnmuren for ski-appen i Sogndal er satt opp med Next.js, MapLibre GL JS, Vitest, beskyttet Playwright E2E og GitHub Actions CI/CD mot Cloud Run.
           </p>
         </header>
+
+        <AuthStatus />
 
         <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
           <h2 className="text-sm font-semibold text-slate-200">

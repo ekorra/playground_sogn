@@ -30,9 +30,9 @@ Prosjektet bruker tre testlag for å sikre kvalitet i hele kjeden fra ren logikk
 - **Kjøring:** `npm run test:e2e` (starter appen lokalt via `playwright.config.ts`)
 
 ## 4. Testbrukere og isolasjon (Fase 2)
-Når autentisering (Firebase Auth) og database (Neon Postgres) kobles på:
-- **Lokal dev / CI:** Bruk **Firebase Auth Emulator** + egen **Neon test branch**.
-- **Testbrukere** opprettes via deterministisk seed-script i dev/test, med credentials i miljøvariabler / GitHub Secrets.
+Når autentisering (Firebase Auth) og database (PostgreSQL + PostGIS) kobles på:
+- **Lokal dev / CI:** Bruk **Firebase Auth Emulator** + lokal `postgis/postgis`-container i CI (og egen **Neon dev/staging branch** utenom CI).
+- **Testbrukere** opprettes via deterministisk seed-script (`npm run db:seed:test-users`) med harde guardrails som blokkerer kjøring mot produksjon.
 - E2E-tester skal **aldri** kjøre mot produksjonsbrukere eller skrive varig data til produksjonsdatabasen.
 
 ## 5. Kvalitetsport i CI

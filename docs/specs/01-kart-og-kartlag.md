@@ -2,7 +2,7 @@
 
 **Status:** Draft / Ready for refinement  
 **Fase:** 1 (MVP)  
-**Backlog:** `task-1`
+**Backlog:** `task-002`
 
 ## Mål
 Vise et raskt, mobilvennlig topografisk kart sentrert over **Sogndal** med mulighet til å skru av og på **bratthetskart** og **utløpssoner for skred**.

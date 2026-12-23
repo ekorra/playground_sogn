@@ -2,7 +2,7 @@
 
 **Status:** Planned (ikke påbegynt i v1)  
 **Fase:** 4  
-**Backlog:** `task-8`
+**Backlog:** `task-009`
 
 ## Mål
 Utvide løsningen med mobilapp og **Pixel Watch (Wear OS)** som tracker bevegelse (GPS-spor, høyde, fart, tid) og viser live posisjon på kartet sammen med bratthet, utløpssoner og skredvarsel.

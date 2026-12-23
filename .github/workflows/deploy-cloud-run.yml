@@ -1,0 +1,41 @@
+name: Deploy to Cloud Run
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    name: Deploy Production (Cloud Run)
+    runs-on: ubuntu-latest
+    # Kjører kun når CI på main er grønn (eller ved manuell kjøring) og GCP er konfigurert.
+    if: >-
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') &&
+      vars.GCP_PROJECT_ID != ''
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Deploy to Cloud Run from source
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ vars.CLOUD_RUN_SERVICE || 'playground-sogn' }}
+          region: ${{ vars.GCP_REGION || 'us-central1' }}
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          source: .
+          flags: "--allow-unauthenticated --min-instances=0 --max-instances=2 --memory=512Mi"

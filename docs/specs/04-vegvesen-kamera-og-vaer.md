@@ -60,4 +60,4 @@ Felles `CameraSource`-interface i `src/types/vegvesen.ts` med `provider: "vegves
 - [x] Cachet API-respons (5 min) med `X-Cache` og stale-fallback, samt robust feilhåndtering.
 - [x] Kamera-lag og værstasjonslag på kartet med bilde-modal, detaljpanel og manuell oppdatering.
 - [x] Tydelig merking av gamle (> 60 min) og utilgjengelige bilder/målinger.
-- [x] Enhets- og integrasjonstester med mockede responser.
+- [x] Enhets-, integrasjons- og E2E-tester med mockede responser (`e2e/tests/vegvesen.spec.ts`).

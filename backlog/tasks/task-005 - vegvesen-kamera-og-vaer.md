@@ -25,9 +25,10 @@ Se spesifikasjon: `docs/specs/04-vegvesen-kamera-og-vaer.md`.
 - **Lazy loading & z-order:** Både kamera- og værstasjonslaget starter avslått i `SogndalMap`. Punkter og clustere tegnes over bakgrunnskart, utløpssoner og bratthetskart; cluster-tallslag legges kun til når kartstilen har `glyphs`.
 - **Caching & ferskhet:** 5 min in-memory TTL (`MemoryCache`) med stale-fallback (`X-Cache: HIT|MISS|STALE`). Kameraer og værmålinger eldre enn 60 min merkes som gamle (`stale`), og `ageMinutes`/`freshness` beregnes på nytt mot aktuelt tidspunkt ved cache-hit.
 - **Enheter:** `DEPTH_OF_SNOW` fra Statens vegvesen leveres i millimeter (`mm`) og lagres eksplisitt som `snowDepthMm`. Null-verdier (`0 °C`, `0 m/s`, `0 mm/t`) bevares uendret.
+- **E2E-test (godkjent av bruker):** Lagt til `e2e/tests/vegvesen.spec.ts` med deterministiske mockede svar for vegkameraer, retningsfaner, ferskhets-/feilvarsler, bildeoppdatering med `cacheBuster`, vegværstasjoner og API-validering.
 
 ## Acceptance Criteria
 - [x] `GET /api/vegvesen/cameras` og `GET /api/vegvesen/weather` med filtrering på Sogndal bbox
 - [x] Kamera-lag på kartet med bilde-modal og manuell oppdatering
 - [x] Tydelig merking av gamle/utilgjengelige bilder
-- [x] Enhets- og integrasjonstester med mockede responser
+- [x] Enhets-, integrasjons- og E2E-tester med mockede responser

@@ -8,6 +8,7 @@ Denne filen beskriver reglene alle utviklingsagenter (og utviklere) skal følge 
 - Hvis en funksjonsendring påvirker eksisterende E2E-tester, skal du forklare hva som bør endres og be om tillatelse.
 
 ## 2. Git-flyt (Branch + PR + Auto-merge)
+- **Hent alltid siste versjon av koden før implementering:** Kjør alltid `git fetch origin` før du starter på en oppgave, og opprett nye branches fra oppdatert `origin/main` (f.eks. `git checkout -b <branch> origin/main`). Jobber du videre på en eksisterende branch, synkroniser/rebase mot `origin/main` før du implementerer eller åpner PR. Sjekk også `origin/main` for neste ledige oppgavenummer i `backlog/tasks/` og `docs/specs/` for å unngå nummerkonflikter.
 - **Ingen direkte push til `main`:** `main` er beskyttet av GitHub Ruleset (**Protect main**), og Antigravity remote-miljøets proxy blokkerer også direkte push til `main`.
 - Jobb alltid på en ny branch (`feat/...`, `fix/...`, `ci/...`, `chore/...`, `docs/...`).
 - **Commit fortløpende** i små, logiske steg med tydelige commit-meldinger (Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `ci:`).

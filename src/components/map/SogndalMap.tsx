@@ -20,6 +20,7 @@ import {
 } from "@/config/map-layers";
 import type { SkiSpot } from "@/config/ski-spots";
 import { SOGNDAL_CENTER } from "@/config/sogndal";
+import { VEGVESEN_TRAFIKK_URL } from "@/config/vegvesen";
 import {
   REGOBS_CLUSTER_LAYER_ID,
   REGOBS_POINT_LAYER_ID,
@@ -28,6 +29,20 @@ import {
   getFirstRegobsLayerId,
   syncRegobsMapLayer,
 } from "@/lib/avalanche/regobs-map-layer";
+import {
+  VEGVESEN_CAMERAS_CLUSTER_LAYER_ID,
+  VEGVESEN_CAMERAS_ICON_LAYER_ID,
+  VEGVESEN_CAMERAS_POINT_LAYER_ID,
+  VEGVESEN_CAMERAS_SOURCE_ID,
+  VEGVESEN_WEATHER_CLUSTER_LAYER_ID,
+  VEGVESEN_WEATHER_POINT_LAYER_ID,
+  VEGVESEN_WEATHER_SOURCE_ID,
+  bindVegvesenCamerasInteractions,
+  bindVegvesenWeatherInteractions,
+  getFirstVegvesenLayerId,
+  syncVegvesenCamerasLayer,
+  syncVegvesenWeatherLayer,
+} from "@/lib/vegvesen/vegvesen-map-layer";
 import {
   DEFAULT_MAP_VIEW_STATE,
   FEATURE_LAYER_ORDER,
@@ -42,6 +57,9 @@ import { LayerControlPanel } from "@/components/map/LayerControlPanel";
 import { MapLegend } from "@/components/map/MapLegend";
 import { SkiSpotBar } from "@/components/weather/SkiSpotBar";
 import { WeatherDetailPanel } from "@/components/weather/WeatherDetailPanel";
+import { CameraModal } from "@/components/vegvesen/CameraModal";
+import { VegvesenLayerControls } from "@/components/vegvesen/VegvesenLayerControls";
+import { VegvesenWeatherDetailPanel } from "@/components/vegvesen/VegvesenWeatherDetailPanel";
 import type {
   RegobsCategoryFilter,
   RegobsObservationFeature,
@@ -52,14 +70,46 @@ import type {
   StationsApiResponse,
   WeatherStationObservation,
 } from "@/types/weather";
+import type {
+  VegvesenCameraFeature,
+  VegvesenCamerasResponse,
+  VegvesenWeatherFeature,
+  VegvesenWeatherResponse,
+  VegvesenWeatherStation,
+} from "@/types/vegvesen";
 
 const basemapLayerId = (id: BasemapId) => `basemap-${id}-layer`;
 const basemapSourceId = (id: BasemapId) => `basemap-${id}-source`;
 const overlayLayerId = (id: OverlayLayerId) => `overlay-${id}-layer`;
 const overlaySourceId = (id: OverlayLayerId) => `overlay-${id}-source`;
 
+const NEARBY_WEATHER_MAX_KM = 2.0;
+
 interface SogndalMapProps {
   readonly topLeftExtra?: ReactNode;
+}
+
+function getFirstPointOverlayLayerId(map: maplibregl.Map): string | undefined {
+  return getFirstRegobsLayerId(map) ?? getFirstVegvesenLayerId(map);
+}
+
+function getCameraSitePrefix(cameraId: string): string | null {
+  const match = /^(\d+)_\d+$/.exec(cameraId);
+  return match ? match[1] : null;
+}
+
+function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const r = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  return 2 * r * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 function formatShortObsTime(iso: string): string {
@@ -101,7 +151,7 @@ function ensureBasemapLayer(map: maplibregl.Map, basemap: BasemapId) {
   if (!map.getLayer(layerId)) {
     const firstOverlay =
       OVERLAY_ORDER.map(overlayLayerId).find((id) => map.getLayer(id)) ??
-      getFirstRegobsLayerId(map);
+      getFirstPointOverlayLayerId(map);
     map.addLayer(
       {
         id: layerId,
@@ -144,14 +194,14 @@ function syncOverlayLayer(
     }
 
     if (!map.getLayer(layerId)) {
-      // Sørg for at utløpssoner ligger under bratthet, og at Regobs-punkter alltid ligger øverst
-      const firstRegobsLayer = getFirstRegobsLayerId(map);
+      // Sørg for at utløpssoner ligger under bratthet, og at punktlag (Regobs/Vegvesen) alltid ligger øverst
+      const firstPointLayer = getFirstPointOverlayLayerId(map);
       const beforeId =
         id === "runout"
           ? map.getLayer(overlayLayerId("steepness"))
             ? overlayLayerId("steepness")
-            : firstRegobsLayer
-          : firstRegobsLayer;
+            : firstPointLayer
+          : firstPointLayer;
       map.addLayer(
         {
           id: layerId,
@@ -187,6 +237,16 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const pointMarkerRef = useRef<maplibregl.Marker | null>(null);
   const stationMarkersRef = useRef<maplibregl.Marker[]>([]);
 
+  const camerasEnabledRef = useRef(false);
+  const filteredCamerasRef = useRef<readonly VegvesenCameraFeature[]>([]);
+  const filteredCamerasResponseRef = useRef<VegvesenCamerasResponse | null>(null);
+  const selectedCameraIdRef = useRef<string | null>(null);
+
+  const weatherEnabledRef = useRef(false);
+  const weatherFeaturesRef = useRef<readonly VegvesenWeatherFeature[]>([]);
+  const weatherResponseRef = useRef<VegvesenWeatherResponse | null>(null);
+  const selectedWeatherStationIdRef = useRef<string | null>(null);
+
   const [viewState, setViewState] = useState<MapViewState>(DEFAULT_MAP_VIEW_STATE);
   const [panelOpen, setPanelOpen] = useState(false);
   const [tileWarning, setTileWarning] = useState<string | null>(null);
@@ -206,8 +266,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   // Værvarsel (MET) og målestasjoner (Frost)
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
   const [weatherForecast, setWeatherForecast] = useState<PointWeatherForecast | null>(null);
-  const [weatherLoading, setWeatherLoading] = useState(false);
-  const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [forecastLoading, setForecastLoading] = useState(false);
+  const [forecastError, setForecastError] = useState<string | null>(null);
   const [selectedStation, setSelectedStation] =
     useState<WeatherStationObservation | null>(null);
   const [stationsData, setStationsData] = useState<StationsApiResponse | null>(null);
@@ -215,6 +275,23 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const [stationsError, setStationsError] = useState<string | null>(null);
 
   const stationsEnabled = viewState.featureLayers.includes("stations");
+
+  // Vegvesen-lag starter avslått (lazy loading — ingen kall før brukeren slår dem på)
+  const [camerasEnabled, setCamerasEnabled] = useState(false);
+  const [camerasAvailableOnly, setCamerasAvailableOnly] = useState(false);
+  const [camerasData, setCamerasData] = useState<VegvesenCamerasResponse | null>(null);
+  const [camerasLoading, setCamerasLoading] = useState(false);
+  const [camerasError, setCamerasError] = useState<string | null>(null);
+  const [camerasRefreshTick, setCamerasRefreshTick] = useState(0);
+  const [selectedCamera, setSelectedCamera] = useState<VegvesenCameraFeature | null>(null);
+
+  const [weatherEnabled, setWeatherEnabled] = useState(false);
+  const [weatherData, setWeatherData] = useState<VegvesenWeatherResponse | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [weatherRefreshTick, setWeatherRefreshTick] = useState(0);
+  const [selectedWeatherStation, setSelectedWeatherStation] =
+    useState<VegvesenWeatherFeature | null>(null);
 
   const filteredRegobsData = useMemo<RegobsObservationsResponse | null>(() => {
     if (!regobsData) return null;
@@ -235,6 +312,60 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     };
   }, [regobsData, regobsCategory]);
 
+  const filteredCamerasData = useMemo<VegvesenCamerasResponse | null>(() => {
+    if (!camerasData) return null;
+    if (!camerasAvailableOnly) return camerasData;
+    const features = camerasData.features.filter(
+      (feature) => feature.properties.status === "available",
+    );
+    return {
+      ...camerasData,
+      features,
+      meta: {
+        ...camerasData.meta,
+        availableOnly: true,
+        totalCount: camerasData.meta.totalCount,
+      },
+    };
+  }, [camerasData, camerasAvailableOnly]);
+
+  const siblingCameras = useMemo<readonly VegvesenCameraFeature[]>(() => {
+    if (!selectedCamera || !camerasData) return [];
+    const targetPrefix = getCameraSitePrefix(selectedCamera.id);
+    const targetLat = selectedCamera.properties.lat.toFixed(4);
+    const targetLon = selectedCamera.properties.lon.toFixed(4);
+
+    return camerasData.features.filter((feature) => {
+      const sameSpot =
+        feature.properties.lat.toFixed(4) === targetLat &&
+        feature.properties.lon.toFixed(4) === targetLon;
+      if (sameSpot) return true;
+      if (!targetPrefix) return false;
+      return getCameraSitePrefix(feature.id) === targetPrefix;
+    });
+  }, [selectedCamera, camerasData]);
+
+  const nearbyWeather = useMemo<VegvesenWeatherStation | null>(() => {
+    if (!selectedCamera || !weatherData || weatherData.features.length === 0) {
+      return null;
+    }
+    let closest: VegvesenWeatherStation | null = null;
+    let minDistance = Number.POSITIVE_INFINITY;
+    for (const feature of weatherData.features) {
+      const d = distanceKm(
+        selectedCamera.properties.lat,
+        selectedCamera.properties.lon,
+        feature.properties.lat,
+        feature.properties.lon,
+      );
+      if (d <= NEARBY_WEATHER_MAX_KM && d < minDistance) {
+        minDistance = d;
+        closest = feature.properties;
+      }
+    }
+    return closest;
+  }, [selectedCamera, weatherData]);
+
   useEffect(() => {
     stateRef.current = viewState;
   }, [viewState]);
@@ -246,12 +377,37 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     selectedRegIdRef.current = selectedObservation?.properties.regId ?? null;
   }, [regobsEnabled, filteredRegobsData, selectedObservation]);
 
+  useEffect(() => {
+    camerasEnabledRef.current = camerasEnabled;
+    filteredCamerasResponseRef.current = filteredCamerasData;
+    filteredCamerasRef.current = filteredCamerasData?.features ?? [];
+    selectedCameraIdRef.current = selectedCamera?.id ?? null;
+  }, [camerasEnabled, filteredCamerasData, selectedCamera]);
+
+  useEffect(() => {
+    weatherEnabledRef.current = weatherEnabled;
+    weatherResponseRef.current = weatherData;
+    weatherFeaturesRef.current = weatherData?.features ?? [];
+    selectedWeatherStationIdRef.current = selectedWeatherStation?.id ?? null;
+  }, [weatherEnabled, weatherData, selectedWeatherStation]);
+
   const clearPointMarker = useCallback(() => {
     if (pointMarkerRef.current) {
       pointMarkerRef.current.remove();
       pointMarkerRef.current = null;
     }
   }, []);
+
+  const clearWeatherSelection = useCallback(() => {
+    weatherAbortRef.current?.abort();
+    weatherAbortRef.current = null;
+    setSelectedSpotId(null);
+    setSelectedStation(null);
+    setWeatherForecast(null);
+    setForecastLoading(false);
+    setForecastError(null);
+    clearPointMarker();
+  }, [clearPointMarker]);
 
   const placePointMarker = useCallback(
     (lat: number, lon: number) => {
@@ -269,17 +425,6 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     [clearPointMarker],
   );
 
-  const clearWeatherSelection = useCallback(() => {
-    weatherAbortRef.current?.abort();
-    weatherAbortRef.current = null;
-    setSelectedSpotId(null);
-    setSelectedStation(null);
-    setWeatherForecast(null);
-    setWeatherLoading(false);
-    setWeatherError(null);
-    clearPointMarker();
-  }, [clearPointMarker]);
-
   const fetchWeatherForPoint = useCallback(
     (options: {
       readonly lat: number;
@@ -293,10 +438,12 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       weatherAbortRef.current = controller;
 
       setSelectedObservation(null);
+      setSelectedCamera(null);
+      setSelectedWeatherStation(null);
       setSelectedStation(null);
       setSelectedSpotId(options.spotId ?? null);
-      setWeatherLoading(true);
-      setWeatherError(null);
+      setForecastLoading(true);
+      setForecastError(null);
       setWeatherForecast(null);
       placePointMarker(options.lat, options.lon);
 
@@ -323,11 +470,11 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           if (err instanceof DOMException && err.name === "AbortError") {
             return;
           }
-          setWeatherError("Kunne ikke hente værvarsel fra MET akkurat nå.");
+          setForecastError("Kunne ikke hente værvarsel fra MET akkurat nå.");
         })
         .finally(() => {
           if (!controller.signal.aborted) {
-            setWeatherLoading(false);
+            setForecastLoading(false);
           }
         });
     },
@@ -342,7 +489,47 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const handleSelectObservation = useCallback(
     (feature: RegobsObservationFeature) => {
       clearWeatherSelection();
+      setSelectedCamera(null);
+      setSelectedWeatherStation(null);
       setSelectedObservation(feature);
+      const map = mapRef.current;
+      if (map) {
+        const [lng, lat] = feature.geometry.coordinates;
+        map.easeTo({
+          center: [lng, lat],
+          zoom: Math.max(map.getZoom(), 11.5),
+          duration: 450,
+        });
+      }
+    },
+    [clearWeatherSelection],
+  );
+
+  const handleSelectCamera = useCallback(
+    (feature: VegvesenCameraFeature) => {
+      clearWeatherSelection();
+      setSelectedObservation(null);
+      setSelectedWeatherStation(null);
+      setSelectedCamera(feature);
+      const map = mapRef.current;
+      if (map) {
+        const [lng, lat] = feature.geometry.coordinates;
+        map.easeTo({
+          center: [lng, lat],
+          zoom: Math.max(map.getZoom(), 11.5),
+          duration: 450,
+        });
+      }
+    },
+    [clearWeatherSelection],
+  );
+
+  const handleSelectWeatherStation = useCallback(
+    (feature: VegvesenWeatherFeature) => {
+      clearWeatherSelection();
+      setSelectedObservation(null);
+      setSelectedCamera(null);
+      setSelectedWeatherStation(feature);
       const map = mapRef.current;
       if (map) {
         const [lng, lat] = feature.geometry.coordinates;
@@ -382,10 +569,12 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       weatherAbortRef.current?.abort();
       weatherAbortRef.current = null;
       setSelectedObservation(null);
+      setSelectedCamera(null);
+      setSelectedWeatherStation(null);
       setSelectedSpotId(null);
       setWeatherForecast(null);
-      setWeatherLoading(false);
-      setWeatherError(null);
+      setForecastLoading(false);
+      setForecastError(null);
       clearPointMarker();
       setSelectedStation(station);
     },
@@ -437,6 +626,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     );
 
     let unbindRegobs: (() => void) | null = null;
+    let unbindVegvesenCameras: (() => void) | null = null;
+    let unbindVegvesenWeather: (() => void) | null = null;
 
     map.on("load", () => {
       styleLoadedRef.current = true;
@@ -462,22 +653,53 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           selectedRegIdRef.current,
         );
       }
+      if (weatherEnabledRef.current) {
+        syncVegvesenWeatherLayer(
+          map,
+          weatherResponseRef.current,
+          true,
+          selectedWeatherStationIdRef.current,
+        );
+      }
+      if (camerasEnabledRef.current) {
+        syncVegvesenCamerasLayer(
+          map,
+          filteredCamerasResponseRef.current,
+          true,
+          selectedCameraIdRef.current,
+        );
+      }
       unbindRegobs = bindRegobsMapInteractions(
         map,
         () => filteredFeaturesRef.current,
         handleSelectObservation,
       );
+      unbindVegvesenWeather = bindVegvesenWeatherInteractions(
+        map,
+        () => weatherFeaturesRef.current,
+        handleSelectWeatherStation,
+      );
+      unbindVegvesenCameras = bindVegvesenCamerasInteractions(
+        map,
+        () => filteredCamerasRef.current,
+        handleSelectCamera,
+      );
     });
 
     const handleMapClick = (event: maplibregl.MapMouseEvent) => {
-      const interactiveRegobsLayers = [
+      const interactiveLayers = [
         REGOBS_POINT_LAYER_ID,
         REGOBS_CLUSTER_LAYER_ID,
+        VEGVESEN_CAMERAS_POINT_LAYER_ID,
+        VEGVESEN_CAMERAS_CLUSTER_LAYER_ID,
+        VEGVESEN_CAMERAS_ICON_LAYER_ID,
+        VEGVESEN_WEATHER_POINT_LAYER_ID,
+        VEGVESEN_WEATHER_CLUSTER_LAYER_ID,
       ].filter((id) => Boolean(map.getLayer(id)));
 
-      if (interactiveRegobsLayers.length > 0) {
+      if (interactiveLayers.length > 0) {
         const hitFeatures = map.queryRenderedFeatures(event.point, {
-          layers: interactiveRegobsLayers,
+          layers: interactiveLayers,
         });
         if (hitFeatures.length > 0) {
           return;
@@ -517,6 +739,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     return () => {
       map.off("click", handleMapClick);
       unbindRegobs?.();
+      unbindVegvesenCameras?.();
+      unbindVegvesenWeather?.();
       weatherAbortRef.current?.abort();
       weatherAbortRef.current = null;
       if (pointMarkerRef.current) {
@@ -531,7 +755,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       map.remove();
       mapRef.current = null;
     };
-  }, [handleSelectObservation]);
+  }, [handleSelectObservation, handleSelectCamera, handleSelectWeatherStation]);
 
   useEffect(() => {
     if (!stationsEnabled) {
@@ -707,6 +931,110 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     );
   }, [filteredRegobsData, regobsEnabled, selectedObservation]);
 
+  useEffect(() => {
+    if (!camerasEnabled) {
+      return;
+    }
+
+    const controller = new AbortController();
+    setCamerasLoading(true);
+    setCamerasError(null);
+
+    fetch("/api/vegvesen/cameras", {
+      signal: controller.signal,
+      cache: camerasRefreshTick > 0 ? "no-store" : "default",
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const json = (await response.json()) as VegvesenCamerasResponse;
+        setCamerasData(json);
+        setSelectedCamera((current) =>
+          current ? (json.features.find((item) => item.id === current.id) ?? current) : null,
+        );
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        setCamerasError("Kunne ikke hente vegkameraer fra Statens vegvesen akkurat nå.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setCamerasLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [camerasEnabled, camerasRefreshTick]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleLoadedRef.current) return;
+    if (!camerasEnabled && !map.getSource(VEGVESEN_CAMERAS_SOURCE_ID)) return;
+
+    syncVegvesenCamerasLayer(
+      map,
+      filteredCamerasData,
+      camerasEnabled,
+      selectedCamera?.id ?? null,
+    );
+  }, [filteredCamerasData, camerasEnabled, selectedCamera]);
+
+  useEffect(() => {
+    if (!weatherEnabled) {
+      return;
+    }
+
+    const controller = new AbortController();
+    setWeatherLoading(true);
+    setWeatherError(null);
+
+    fetch("/api/vegvesen/weather", {
+      signal: controller.signal,
+      cache: weatherRefreshTick > 0 ? "no-store" : "default",
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const json = (await response.json()) as VegvesenWeatherResponse;
+        setWeatherData(json);
+        setSelectedWeatherStation((current) =>
+          current ? (json.features.find((item) => item.id === current.id) ?? current) : null,
+        );
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        setWeatherError(
+          "Kunne ikke hente vegværstasjoner fra Statens vegvesen akkurat nå.",
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setWeatherLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [weatherEnabled, weatherRefreshTick]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleLoadedRef.current) return;
+    if (!weatherEnabled && !map.getSource(VEGVESEN_WEATHER_SOURCE_ID)) return;
+
+    syncVegvesenWeatherLayer(
+      map,
+      weatherData,
+      weatherEnabled,
+      selectedWeatherStation?.id ?? null,
+    );
+  }, [weatherData, weatherEnabled, selectedWeatherStation]);
+
   const updateState = useCallback((updater: (prev: MapViewState) => MapViewState) => {
     setViewState((prev) => {
       const next = updater(prev);
@@ -798,11 +1126,44 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     setSelectedObservation(null);
   }, []);
 
+  const handleToggleCameras = useCallback(() => {
+    setCamerasEnabled((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedCamera(null);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleToggleWeather = useCallback(() => {
+    setWeatherEnabled((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedWeatherStation(null);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleRefreshCameras = useCallback(() => {
+    setCamerasRefreshTick((prev) => prev + 1);
+  }, []);
+
+  const handleRefreshWeather = useCallback(() => {
+    setWeatherRefreshTick((prev) => prev + 1);
+  }, []);
+
   const totalRegobsCount = regobsData?.meta.totalCount ?? 0;
   const filteredRegobsCount = filteredRegobsData?.features.length ?? 0;
   const hasWeatherPanel = Boolean(
-    selectedStation || weatherForecast || weatherLoading || weatherError,
+    selectedStation || weatherForecast || forecastLoading || forecastError,
   );
+  const visibleCameras = filteredCamerasData?.features ?? [];
+  const totalCameraCount = camerasData?.meta.totalCount ?? 0;
+  const staleCameraCount = camerasData?.meta.staleCount ?? 0;
+  const unavailableCameraCount = camerasData?.meta.unavailableCount ?? 0;
+  const weatherStations = weatherData?.features ?? [];
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-slate-950">
@@ -935,6 +1296,32 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
               )}
             </div>
           )}
+
+          <div className="pointer-events-auto">
+            <VegvesenLayerControls
+              camerasEnabled={camerasEnabled}
+              onToggleCameras={handleToggleCameras}
+              availableOnly={camerasAvailableOnly}
+              onChangeAvailableOnly={setCamerasAvailableOnly}
+              cameras={visibleCameras}
+              totalCameraCount={totalCameraCount}
+              staleCameraCount={staleCameraCount}
+              unavailableCameraCount={unavailableCameraCount}
+              camerasLoading={camerasLoading}
+              camerasCacheStale={camerasData?.meta.stale ?? false}
+              camerasError={camerasError}
+              selectedCameraId={selectedCamera?.id ?? null}
+              onSelectCamera={handleSelectCamera}
+              weatherEnabled={weatherEnabled}
+              onToggleWeather={handleToggleWeather}
+              weatherStations={weatherStations}
+              weatherLoading={weatherLoading}
+              weatherCacheStale={weatherData?.meta.stale ?? false}
+              weatherError={weatherError}
+              selectedWeatherStationId={selectedWeatherStation?.id ?? null}
+              onSelectWeatherStation={handleSelectWeatherStation}
+            />
+          </div>
         </div>
       </div>
 
@@ -962,7 +1349,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         <MapLegend activeLayers={viewState.layers} />
       </div>
 
-      {/* Nedre midt: detaljpanel for valgt Regobs-observasjon eller vær/målestasjon (kun ett om gangen) */}
+      {/* Nedre midt: detaljpanel for valgt Regobs-observasjon, MET/Frost eller vegværstasjon (kun ett om gangen) */}
       {selectedObservation ? (
         <div className="pointer-events-none fixed bottom-3 left-1/2 z-20 -translate-x-1/2 sm:bottom-4">
           <RegobsDetailPanel
@@ -974,14 +1361,33 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         <div className="pointer-events-none fixed bottom-3 left-1/2 z-20 -translate-x-1/2 sm:bottom-4">
           <WeatherDetailPanel
             forecast={weatherForecast}
-            forecastLoading={weatherLoading}
-            forecastError={weatherError}
+            forecastLoading={forecastLoading}
+            forecastError={forecastError}
             station={selectedStation}
             onRequestStationForecast={handleRequestStationForecast}
             onClose={clearWeatherSelection}
           />
         </div>
+      ) : selectedWeatherStation ? (
+        <div className="pointer-events-none fixed bottom-3 left-1/2 z-20 -translate-x-1/2 sm:bottom-4">
+          <VegvesenWeatherDetailPanel
+            station={selectedWeatherStation}
+            refreshing={weatherLoading}
+            onRefresh={handleRefreshWeather}
+            onClose={() => setSelectedWeatherStation(null)}
+          />
+        </div>
       ) : null}
+
+      <CameraModal
+        camera={selectedCamera}
+        siblingCameras={siblingCameras}
+        nearbyWeather={nearbyWeather}
+        refreshing={camerasLoading}
+        onSelectCamera={handleSelectCamera}
+        onRefresh={handleRefreshCameras}
+        onClose={() => setSelectedCamera(null)}
+      />
 
       {/* Nedre høyre: kildekreditering over/ved siden av MapLibre-kontroller */}
       <div
@@ -1023,6 +1429,15 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           className="underline decoration-slate-500 hover:text-sky-300"
         >
           MET Norway
+        </a>
+        {" · "}
+        <a
+          href={VEGVESEN_TRAFIKK_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline decoration-slate-500 hover:text-sky-300"
+        >
+          Statens vegvesen
         </a>
       </div>
     </div>

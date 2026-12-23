@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createGetMeHandler } from "@/app/api/auth/me/route";
+import { createGetMeHandler } from "@/lib/auth/me-handler";
 import type { Database } from "@/db";
 
 describe("GET /api/auth/me", () => {

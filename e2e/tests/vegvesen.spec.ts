@@ -322,8 +322,8 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
   // Verify camera modal with nearby weather and cacheBuster image
   const modal = page.getByRole("dialog", { name: "Vegkamera" });
   await expect(modal).toBeVisible();
-  await expect(modal.getByText("Rv 5")).toBeVisible();
-  await expect(modal.getByText(/Oppdatert/)).toBeVisible();
+  await expect(modal.getByText("Rv 5", { exact: true })).toBeVisible();
+  await expect(modal.getByText(/Oppdatert \d{2}\.\d{2}\.\d{4}/)).toBeVisible();
   await expect(modal.getByText("Nærmeste vegvær: Rv 55 Turtagrø")).toBeVisible();
 
   const modalImg = modal.locator("img");
@@ -372,7 +372,7 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
   await expect(weatherPanel.getByText("-0,5 °C")).toBeVisible();
   await expect(weatherPanel.getByText("Frostfare på vegbane")).toBeVisible();
   await expect(weatherPanel.getByText("7,4 m/s SV")).toBeVisible();
-  await expect(weatherPanel.getByText("Snø")).toBeVisible();
+  await expect(weatherPanel.getByText("Snø", { exact: true })).toBeVisible();
   await expect(weatherPanel.getByText("4,5 cm")).toBeVisible();
 
   const refreshWeatherResponse = page.waitForResponse("**/api/vegvesen/weather");

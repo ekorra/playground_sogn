@@ -2,7 +2,7 @@
 
 **Status:** Draft / Ready for refinement  
 **Fase:** 1 (MVP)  
-**Backlog:** `task-3`
+**Backlog:** `task-004`
 
 ## Mål
 Vise oppdatert **skredvarsel fra Varsom** for Sogndal / Indre Sogn, og plotte ferske **Regobs-observasjoner** direkte på kartet slik at de kan vurderes sammen med bratthetskart og utløpssoner.

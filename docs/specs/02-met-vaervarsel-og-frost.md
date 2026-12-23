@@ -2,7 +2,7 @@
 
 **Status:** Draft / Ready for refinement  
 **Fase:** 1 (MVP)  
-**Backlog:** `task-2`
+**Backlog:** `task-003`
 
 ## Mål
 Gi brukeren ferskt værvarsel for utvalgte skisteder/topper rundt Sogndal og live måledata (temperatur, vind, snødybde, nedbør) fra nærliggende værstasjoner direkte på kartet.

@@ -1,6 +1,6 @@
 # Spec 03: Skredvarsel (Varsom) og observasjoner (Regobs)
 
-**Status:** Approved / In Development  
+**Status:** Implemented / Pending CI  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-004`
 
@@ -37,26 +37,28 @@ Vise oppdatert **skredvarsel fra Varsom** for Sogndal / **Indre Sogn (`RegionId 
   - Caching: 7 min in-memory TTL per `days`-vindu (ufiltrert råsett caches slik at kategoribytte gjenbruker varm cache), `Cache-Control: public, max-age=300, s-maxage=420, stale-while-revalidate=1800`, `X-Cache: HIT|MISS|STALE`.
   - Stale-fallback ved oppstrømsfeil (`200` + `meta.stale: true` + `X-Cache: STALE`); `502` med `Cache-Control: no-store` dersom cache er tom.
 
-## UI-krav og parallell arkitektur
-- **Parallell utvikling med `task-002` (PR #4):**
-  - Ingen endringer i `SogndalMap.tsx` eller `task-002`-filer i denne leveransen for å unngå merge-konflikter.
-  - Egen interaktiv rute **`/skred`** (`src/app/skred/page.tsx`) med MapLibre-kart (Kartverket `topo`), skredvarsel-kort og Regobs-lag via gjenbrukbar hjelpermodul `src/lib/avalanche/regobs-map-layer.ts` som enkelt kan kobles rett inn i `SogndalMap` etter at PR #4 er merget.
-  - Forsiden (`/`) beholder `<h1>Playground Sogn</h1>` og `<AuthStatus />`, og viser kompakt `<AvalancheForecastCard />` samt lenke til `/skred`.
+## UI-arkitektur (integrert i `SogndalMap` på `/`)
+- **Direkte integrert i `SogndalMap`** etter at `task-002` (PR #4) ble merget til `main`:
+  - **Øvre venstre stabel:** Kompakt tittel (`<h1>Playground Sogn</h1>` + koordinater), kompakt `<AvalancheForecastCard compact />`, og `<AuthStatus />` via `topLeftExtra`-slot.
+  - **Øvre høyre stabel:** `<LayerControlPanel />` (uendret), `<RegobsLayerControls />` (starter avslått for lazy loading) og kollapserbar observasjonsliste når Regobs er aktivert.
+  - **Lagrekkefølge (z-order):** Bakgrunnskart → Utløpssoner (KAST) → Bratthetskart → Regobs GeoJSON-punkter/clustere (`getFirstRegobsLayerId`).
+  - **Nedre midt:** `<RegobsDetailPanel />` når en observasjon velges i kartet eller fra listen (kolliderer ikke med `MapLegend` nede til venstre eller navigasjonskontroller nede til høyre).
+  - **Nedre høyre:** Kildekreditering for Kartverket, NVE / Varsom og Regobs.
 - **Skredvarsel-kort (`AvalancheForecastCard`):**
   - Fargekode etter EAWS (0–5), regionnavn, gyldig dato, merkelapper for utløpt/tendens/hurtigbufret og lenke direkte til `varsom.no`.
   - Utvidbar detaljvisning med dagfaner (3 dager), skredproblemer, himmelretningsrose (`AspectCompass`), høydebånd, ferdselsråd og snødekkenotater.
 - **Regobs-kartlag (`regobs-map-layer.ts`, `RegobsLayerControls`, `RegobsDetailPanel`):**
-  - Togglebart GeoJSON-punktlag med clustering (`clusterMaxZoom: 12`, `clusterRadius: 42`) og kategorifarger.
+  - Togglebart GeoJSON-punktlag med clustering (`clusterMaxZoom: 12`, `clusterRadius: 42`) og kategorifarger. Cluster-tallslag legges kun til når kartstilen har `glyphs`.
   - Filter for tidsrom (**Siste 24t / 3 dager / 7 dager**) og observasjonstype (**Alle / Snøskredaktivitet / Faretegn / Snødekke / Vær / Generelt**).
   - Klikk på observasjon (eller valg fra kollapserbar liste) åpner detaljpanel med sammendrag, strukturerte detaljer, bilder (med fotograf/copyright), observatørkreditering og lenke til `https://www.regobs.no/Registration/{regId}`.
 - **Alltid synlig ansvarsfraskrivelse:** *Alltid sjekk offisielt varsel på varsom.no og gjør egne vurderinger i fjellet.*
 
 ## Akseptansekriterier
-- [ ] Normaliserte typer i `src/types/avalanche.ts` og konfigurasjon i `src/config/avalanche.ts`.
-- [ ] `GET /api/avalanche/forecast` og `GET /api/avalanche/observations` med inputvalidering, caching og stale-fallback.
-- [ ] Kompakt skredvarsel-kort med faregrad (0–5), utvidbare detaljer og lenke til `varsom.no`.
-- [ ] Regobs-observasjoner plottet på kart (`/skred`) med clustering, tids-/kategorifilter og detaljvisning med bilder og kreditering.
-- [ ] Gjenbrukbar MapLibre-lagmodul (`src/lib/avalanche/regobs-map-layer.ts`) klar for integrasjon i `SogndalMap` etter PR #4.
-- [ ] Ansvarsfraskrivelse synlig for brukeren.
-- [ ] Enhetstester for mapping av faregrad, eksposisjon, høydebånd, utløpte varsler, Regobs-kategorier, koordinatvalidering og GeoJSON-konvertering.
-- [ ] Integrasjonstester for API-ruter med mockede Varsom/Regobs-svar (validering, caching, stale-fallback, feilhåndtering).
+- [x] Normaliserte typer i `src/types/avalanche.ts` og konfigurasjon i `src/config/avalanche.ts`.
+- [x] `GET /api/avalanche/forecast` og `GET /api/avalanche/observations` med inputvalidering, caching og stale-fallback.
+- [x] Kompakt skredvarsel-kort med faregrad (0–5), utvidbare detaljer og lenke til `varsom.no`.
+- [x] Regobs-observasjoner plottet direkte i `SogndalMap` (over bratthetskart og utløpssoner) med clustering, tids-/kategorifilter, liste og detaljvisning med bilder og kreditering.
+- [x] Gjenbrukbar MapLibre-lagmodul (`src/lib/avalanche/regobs-map-layer.ts`) med `getFirstRegobsLayerId` for konsistent lagrekkefølge.
+- [x] Ansvarsfraskrivelse synlig for brukeren.
+- [x] Enhetstester for mapping av faregrad, eksposisjon, høydebånd, utløpte varsler, Regobs-kategorier, koordinatvalidering og GeoJSON-konvertering.
+- [x] Integrasjonstester for API-ruter med mockede Varsom/Regobs-svar (validering, caching, stale-fallback, feilhåndtering).

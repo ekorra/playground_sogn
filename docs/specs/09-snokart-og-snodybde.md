@@ -84,11 +84,16 @@ Gi brukeren interaktive snøkartlag rett i `SogndalMap` (uten eksterne lenker el
     - Kreditering: *Snødata: © NVE / seNorge (NLOD)*.
   - Koordineres med øvrige detaljpaneler i `SogndalMap` (Regobs, Vegvesen, Vær) slik at UI-et forblir ryddig.
 
+## Verifiserte endepunktdetaljer (2026-12-23)
+- **NVE seNorge WMS (`GetCapabilities` + `GetMap`):** WMS `1.3.0`, lagnavn `sd` (snødybde) og `sdfsw` (nysnødybde 1 døgn), `CRS=EPSG:3857` fungerer direkte i `GetMap`, `TIME=YYYY-MM-DD` (ISO8601 `P1D`), `FORMAT=image/png`, `TRANSPARENT=TRUE` (256×256 RGBA PNG).
+- **Fargeskalaer (`SENORGE_SD_LEGEND` / `SENORGE_SDFSW_LEGEND`):** Verifisert mot live WMS-fliser og matchet mot GTS-punktverdier i `src/config/snow-layers.ts`.
+- **NVE GTS (`GridTimeSeries`):** `PrognoseStartDate` kan returnere `null`, så prognosedager klassifiseres strengt via `date > todayEuropeOslo`. Prognosehorisonten er bekreftet til `i dag + 9 dager` (fra dag +10 returneres `NoDataValue: 65535`). Koordinater uten gridcelle (vann/fjord) gir HTTP `400` med `"No cell exists"` og mappes til HTTP `404` med norsk brukermelding i `/api/snow/point`.
+
 ## Akseptansekriterier og testkrav
-- [ ] Delte typer i `src/types/snow.ts` og ren WGS84 → UTM33N-konvertering i `src/lib/snow/utm33.ts`.
-- [ ] `GET /api/tiles/senorge/[theme]/[date]/[z]/[x]/[y]` med parametervalidering, caching og feilhåndtering.
-- [ ] `GET /api/snow/point` mot NVE GTS (`sd` og `sdfsw`) med `fra`–`til`-validering, aggregering, caching og `stale: true`-fallback.
-- [ ] Interaktivt snølag i `SogndalMap` (av som standard) med modus (**Aggregert snø** / **Snø fremover**), **10-dagers slider**, fri **`fra`–`til`-periodevelger**, tegnforklaring og klikk-i-kartet for snødybde i begge modus.
-- [ ] Ingen eksterne Windy-lenker eller betalte API-nøkler.
-- [ ] Enhets- og integrasjonstester i `tests/unit/` og `tests/integration/` (UTM33-projeksjon, dato-/periodevalidering, GTS-parsing og summering av `sdfsw`/`NoDataValue`, flisproxy-cache og stale-fallback).
+- [x] Delte typer i `src/types/snow.ts` og ren WGS84 → UTM33N-konvertering i `src/lib/snow/utm33.ts`.
+- [x] `GET /api/tiles/senorge/[theme]/[date]/[z]/[x]/[y]` med parametervalidering, caching og feilhåndtering.
+- [x] `GET /api/snow/point` mot NVE GTS (`sd` og `sdfsw`) med `fra`–`til`-validering, aggregering, caching og `stale: true`-fallback.
+- [x] Interaktivt snølag i `SogndalMap` (av som standard) med modus (**Aggregert snø** / **Snø fremover**), **10-dagers slider**, fri **`fra`–`til`-periodevelger**, tegnforklaring og klikk-i-kartet for snødybde i begge modus.
+- [x] Ingen eksterne Windy-lenker eller betalte API-nøkler.
+- [x] Enhets- og integrasjonstester i `tests/unit/` og `tests/integration/` (UTM33-projeksjon, dato-/periodevalidering, GTS-parsing og summering av `sdfsw`/`NoDataValue`, flisproxy-cache og stale-fallback).
 - [ ] `e2e/` holdes urørt uten eksplisitt godkjenning, og `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` passerer grønt.

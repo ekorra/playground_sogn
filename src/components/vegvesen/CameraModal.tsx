@@ -79,7 +79,7 @@ export function CameraModal({
 
   const handleManualRefresh = () => {
     setFailedKey(null);
-    setCacheBuster(Date.now());
+    setCacheBuster((prev) => Math.max(Date.now(), prev + 1));
     onRefresh();
   };
 

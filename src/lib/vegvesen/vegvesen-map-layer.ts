@@ -62,67 +62,71 @@ function ensureCameraIconImage(map: maplibregl.Map): boolean {
   if (map.hasImage(CAMERA_ICON_ID)) return true;
   if (typeof document === "undefined") return false;
 
-  const size = 28;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return false;
+  try {
+    const size = 28;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return false;
 
-  // Hvit kamera-silhuett med mørk kontrastkant for god lesbarhet på fargede punkter
-  ctx.clearRect(0, 0, size, size);
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
+    // Hvit kamera-silhuett med mørk kontrastkant for god lesbarhet på fargede punkter
+    ctx.clearRect(0, 0, size, size);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
 
-  // Kamerahus + søker
-  ctx.fillStyle = "#0f172a";
-  ctx.strokeStyle = "#0f172a";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(4, 9, 20, 13, 3);
-  ctx.fill();
-  ctx.stroke();
+    // Kamerahus + søker
+    ctx.fillStyle = "#0f172a";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(4, 9, 20, 13, 3);
+    ctx.fill();
+    ctx.stroke();
 
-  ctx.beginPath();
-  ctx.moveTo(9, 9);
-  ctx.lineTo(11, 6);
-  ctx.lineTo(17, 6);
-  ctx.lineTo(19, 9);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(9, 9);
+    ctx.lineTo(11, 6);
+    ctx.lineTo(17, 6);
+    ctx.lineTo(19, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  ctx.fillStyle = "#f8fafc";
-  ctx.beginPath();
-  ctx.roundRect(5, 10, 18, 11, 2.5);
-  ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.roundRect(5, 10, 18, 11, 2.5);
+    ctx.fill();
 
-  ctx.beginPath();
-  ctx.moveTo(10, 10);
-  ctx.lineTo(11.5, 7);
-  ctx.lineTo(16.5, 7);
-  ctx.lineTo(18, 10);
-  ctx.closePath();
-  ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(10, 10);
+    ctx.lineTo(11.5, 7);
+    ctx.lineTo(16.5, 7);
+    ctx.lineTo(18, 10);
+    ctx.closePath();
+    ctx.fill();
 
-  // Linse
-  ctx.fillStyle = "#0f172a";
-  ctx.beginPath();
-  ctx.arc(14, 15.5, 4, 0, Math.PI * 2);
-  ctx.fill();
+    // Linse
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(14, 15.5, 4, 0, Math.PI * 2);
+    ctx.fill();
 
-  ctx.fillStyle = "#f8fafc";
-  ctx.beginPath();
-  ctx.arc(14, 15.5, 1.8, 0, Math.PI * 2);
-  ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.arc(14, 15.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
 
-  const imageData = ctx.getImageData(0, 0, size, size);
-  map.addImage(CAMERA_ICON_ID, {
-    width: size,
-    height: size,
-    data: new Uint8Array(imageData.data),
-  });
-  return true;
+    const imageData = ctx.getImageData(0, 0, size, size);
+    map.addImage(CAMERA_ICON_ID, {
+      width: size,
+      height: size,
+      data: new Uint8Array(imageData.data),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function toCamerasGeoJson(data: VegvesenCamerasResponse | null): GeoJsonDataInput {

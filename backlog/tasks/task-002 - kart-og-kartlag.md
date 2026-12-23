@@ -1,7 +1,7 @@
 ---
 id: task-002
 title: Kart og kartlag – Kartverket topokart, NVE bratthetskart og utløpssoner
-status: To Do
+status: In Progress
 priority: high
 labels:
   - mvp
@@ -12,13 +12,21 @@ dependencies:
 ---
 
 ## Description
-Implementer interaktivt MapLibre GL JS-kart over Sogndal med bakgrunnskart fra Kartverket og togglebare WMS-lag for **bratthetskart** og **utløpssoner for snøskred** fra NVE, inkludert opasitetskontroll, tegnforklaring og URL-synk.
+Implementer interaktivt MapLibre GL JS-kart over Sogndal med bakgrunnskart fra Kartverket (`topo`, `graatone`, `toporaster`), ferdigcachet **NVE bratthetskart** (`Bratthet_2024` WMTS) og uavhengig togglebare **NVE / Varsom KAST utløpssoner** (via server-side proxy `/api/tiles/nve-runout/[z]/[x]/[y]` med caching), inkludert opasitetskontroll, tegnforklaring, URL-synk og E2E-tester.
 
 Se spesifikasjon: `docs/specs/01-kart-og-kartlag.md`.
 
+## Beslutninger (avklart 2026-12-23)
+- **Utløpssoner:** Alternativ A — NVE / Varsom KAST utløpsområder for friluftsferdsel (`layers=show:2,3,4` fra `Bratthet_med_utlop_2024/MapServer/export`), ikke byggesak/NAKSIN.
+- **Flishenting:** Direkte WMTS i nettleser for Kartverket og NVE `Bratthet_2024`; Next.js caching-proxy for dynamiske KAST-utløpsfliser.
+- **Standardtilstand:** `topo` bakgrunnskart, bratthetskart og utløpssoner av som standard (`70 %` opasitet når aktivert).
+- **UI & `e2e/`:** Behold synlig `<h1>Playground Sogn</h1>` i kompakt tittel-chip over kartet. Bruker har godkjent oppdatering av `e2e/` under utvikling og testing av denne oppgaven.
+
 ## Acceptance Criteria
-- [ ] Kartet starter sentrert over Sogndal med Kartverket topokart
-- [ ] Bruker kan skru av/på bratthetskart og utløpssoner uavhengig
-- [ ] Opasitet og bakgrunnskart kan justeres
-- [ ] URL-parametere gjenspeiler posisjon og aktive lag
-- [ ] Enhets- og integrasjonstester er skrevet og passerer
+- [ ] Kartet starter sentrert over Sogndal med Kartverket topokart og synlig `<h1>Playground Sogn</h1>`
+- [ ] Bruker kan skru av/på bratthetskart og utløpssoner (KAST) uavhengig
+- [ ] Opasitet og bakgrunnskart (`topo`, `graatone`, `toporaster`) kan justeres
+- [ ] URL-parametere (`lat`, `lng`, `z`, `base`, `layers`, `so`, `ro`) gjenspeiler posisjon og aktive lag
+- [ ] Tegnforklaring vises for aktive overleggslag med kildekreditering og `varsom.no`-lenke
+- [ ] Server-side tile-proxy `/api/tiles/nve-runout/[z]/[x]/[y]` validerer og cacher KAST-utløpsfliser
+- [ ] Enhets-, integrasjons- og E2E-tester er skrevet og passerer

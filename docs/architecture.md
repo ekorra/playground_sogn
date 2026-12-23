@@ -14,8 +14,9 @@ En kartbasert webapplikasjon for skikjøring i **Sogndal-området**, bygget med 
 flowchart LR
   User["Nettleser / Mobil"] --> Next["Next.js App + API (Cloud Run)"]
   Next --> Map["MapLibre GL JS"]
-  Map --> Kartverket["Kartverket WMTS/WMS (topokart)"]
-  Map --> NVE["NVE WMS (bratthet & utløpssoner)"]
+  Map --> Kartverket["Kartverket WMTS (topokart)"]
+  Map --> NVE_WMTS["NVE Bratthet_2024 WMTS"]
+  Next -->|"Tile Proxy + Cache"| NVE_RUNOUT["NVE KAST utløpssoner (export)"]
 
   Next -->|"Proxy + Cache"| MET["MET Norway (Yr) + Frost API"]
   Next -->|"Proxy + Cache"| Varsom["Varsom / Regobs API"]

@@ -1,7 +1,7 @@
 ---
 id: task-005
 title: Statens vegvesen – vegkameraer og vegværstasjoner
-status: In Progress
+status: In Review
 priority: medium
 labels:
   - mvp
@@ -27,7 +27,7 @@ Se spesifikasjon: `docs/specs/04-vegvesen-kamera-og-vaer.md`.
 - **Enheter:** `DEPTH_OF_SNOW` fra Statens vegvesen leveres i millimeter (`mm`) og lagres eksplisitt som `snowDepthMm`. Null-verdier (`0 °C`, `0 m/s`, `0 mm/t`) bevares uendret.
 
 ## Acceptance Criteria
-- [ ] `GET /api/vegvesen/cameras` og `GET /api/vegvesen/weather` med filtrering på Sogndal bbox
-- [ ] Kamera-lag på kartet med bilde-modal og manuell oppdatering
-- [ ] Tydelig merking av gamle/utilgjengelige bilder
-- [ ] Enhets- og integrasjonstester med mockede responser
+- [x] `GET /api/vegvesen/cameras` og `GET /api/vegvesen/weather` med filtrering på Sogndal bbox
+- [x] Kamera-lag på kartet med bilde-modal og manuell oppdatering
+- [x] Tydelig merking av gamle/utilgjengelige bilder
+- [x] Enhets- og integrasjonstester med mockede responser

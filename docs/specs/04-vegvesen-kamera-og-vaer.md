@@ -1,6 +1,6 @@
 # Spec 04: Statens vegvesen (vegkameraer og værstasjoner)
 
-**Status:** In Progress  
+**Status:** Implemented / Pending CI  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-005`
 
@@ -55,9 +55,9 @@ Felles `CameraSource`-interface i `src/types/vegvesen.ts` med `provider: "vegves
 - **Kildekreditering:** Lenke til `Statens vegvesen` (`https://www.vegvesen.no/trafikk/`) i nedre høyre kildelinje.
 
 ## Akseptansekriterier
-- [ ] `GET /api/vegvesen/cameras` og `GET /api/vegvesen/weather` med filtrering på definert Sogndal bounding box (`src/config/sogndal.ts`).
-- [ ] Delt `CameraSource`-type klargjort for Spec 05 (`task-006`).
-- [ ] Cachet API-respons (5 min) med `X-Cache` og stale-fallback, samt robust feilhåndtering.
-- [ ] Kamera-lag og værstasjonslag på kartet med bilde-modal, detaljpanel og manuell oppdatering.
-- [ ] Tydelig merking av gamle (> 60 min) og utilgjengelige bilder/målinger.
-- [ ] Enhets- og integrasjonstester med mockede responser.
+- [x] `GET /api/vegvesen/cameras` og `GET /api/vegvesen/weather` med filtrering på definert Sogndal bounding box (`src/config/sogndal.ts`).
+- [x] Delt `CameraSource`-type klargjort for Spec 05 (`task-006`).
+- [x] Cachet API-respons (5 min) med `X-Cache` og stale-fallback, samt robust feilhåndtering.
+- [x] Kamera-lag og værstasjonslag på kartet med bilde-modal, detaljpanel og manuell oppdatering.
+- [x] Tydelig merking av gamle (> 60 min) og utilgjengelige bilder/målinger.
+- [x] Enhets- og integrasjonstester med mockede responser.

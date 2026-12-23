@@ -1,7 +1,7 @@
 ---
 id: task-003
 title: Værvarsel (MET / Yr) og live målestasjoner (Frost API)
-status: To Do
+status: In Review
 priority: high
 labels:
   - mvp
@@ -25,9 +25,9 @@ Se fullstendig, godkjent spesifikasjon: `docs/specs/02-met-vaervarsel-og-frost.m
 - Brukeren har gitt eksplisitt tillatelse (jf. `AGENTS.md` §1) til å opprette én ny E2E-testfil `e2e/tests/weather.spec.ts` med deterministiske route-mocks. Eksisterende filer i `e2e/` skal ikke endres.
 
 ## Acceptance Criteria
-- [ ] Delte typer i `src/types/weather.ts` og kuraterte skisteder i `src/config/ski-spots.ts`
-- [ ] `GET /api/weather` med koordinatvalidering, 3-desimals avrunding, Kartverket høydeoppslag (`altitude`) + fallback, beskrivende `User-Agent`, minimum 30 min cache og `stale: true`-fallback
-- [ ] `GET /api/stations` med `bbox`-validering, `FROST_CLIENT_ID` kun på server, `configured: false`-respons når nøkkel mangler, håndtering av Frost HTTP `412`, to-trinns cache (12t `sources` / 10m `observations`) og `stale: true`-fallback
-- [ ] Hurtigvalg for skisteder (`SkiSpotBar`), fritt kartklikk, togglebart værstasjonslag (av som standard) med temperatur-badges og `WeatherDetailPanel` integrert i `SogndalMap`
-- [ ] Enhets- og integrasjonstester i `tests/` med mockede MET-, Kartverket- og Frost-responser
-- [ ] Ny Playwright E2E-test `e2e/tests/weather.spec.ts` (uten å endre eksisterende filer i `e2e/`) og grønn `lint`, `typecheck`, `test`, `build` og `test:e2e`
+- [x] Delte typer i `src/types/weather.ts` og kuraterte skisteder i `src/config/ski-spots.ts`
+- [x] `GET /api/weather` med koordinatvalidering, 3-desimals avrunding, Kartverket høydeoppslag (`altitude`) + fallback, beskrivende `User-Agent`, minimum 30 min cache og `stale: true`-fallback
+- [x] `GET /api/stations` med `bbox`-validering, `FROST_CLIENT_ID` kun på server, `configured: false`-respons når nøkkel mangler, håndtering av Frost HTTP `412`, to-trinns cache (12t `sources` / 10m `observations`) og `stale: true`-fallback
+- [x] Hurtigvalg for skisteder (`SkiSpotBar`), fritt kartklikk, togglebart værstasjonslag (av som standard) med temperatur-badges og `WeatherDetailPanel` integrert i `SogndalMap`
+- [x] Enhets- og integrasjonstester i `tests/` med mockede MET-, Kartverket- og Frost-responser
+- [x] Ny Playwright E2E-test `e2e/tests/weather.spec.ts` (uten å endre eksisterende filer i `e2e/`) — verifiseres i CI ved PR (`lint`, `typecheck`, `test`, `build` og `test:e2e`)

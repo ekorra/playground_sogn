@@ -1,6 +1,6 @@
 # Spec 02: Værvarsel (MET / Yr) og live målestasjoner (Frost)
 
-**Status:** Approved / Ready for implementation  
+**Status:** Implemented (PR pending CI verification)  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-003`
 
@@ -73,9 +73,9 @@ Tilpasses eksisterende kartoppsett på `main` (etter `task-002`, `task-004` og `
 - **Kildekreditering:** Oppdater kartkreditering nederst til høyre til også å inkludere `MET Norway`.
 
 ## Akseptansekriterier og testkrav
-- [ ] Normaliserte TypeScript-typer i `src/types/weather.ts` og kuraterte skisteder i `src/config/ski-spots.ts`.
-- [ ] `GET /api/weather` med koordinatvalidering/-avrunding, Kartverket høydeoppslag + fallback, gyldig `User-Agent`, minimum 30 min cache og `stale: true`-fallback.
-- [ ] `GET /api/stations` med `bbox`-validering, `FROST_CLIENT_ID` kun på server, `configured: false` uten nøkkel, håndtering av Frost HTTP `412`, to-trinns cache og `stale: true`-fallback.
-- [ ] Værstasjonslag (av som standard), hurtigvalg for skisteder, fritt kartklikk og `WeatherDetailPanel` integrert i `SogndalMap` uten konflikt med eksisterende skred-/Regobs-/auth-UI.
-- [ ] Enhets- og integrasjonstester i `tests/unit/` og `tests/integration/` med mockede MET-, Kartverket- og Frost-responser (inkl. feil-, `412`-, `configured: false`- og cache/stale-scenarioer).
-- [ ] Ny Playwright E2E-test i `e2e/tests/weather.spec.ts` (godkjent av bruker; ingen endringer i eksisterende filer i `e2e/`).
+- [x] Normaliserte TypeScript-typer i `src/types/weather.ts` og kuraterte skisteder i `src/config/ski-spots.ts`.
+- [x] `GET /api/weather` med koordinatvalidering/-avrunding, Kartverket høydeoppslag + fallback, gyldig `User-Agent`, minimum 30 min cache og `stale: true`-fallback.
+- [x] `GET /api/stations` med `bbox`-validering, `FROST_CLIENT_ID` kun på server, `configured: false` uten nøkkel, håndtering av Frost HTTP `412`, to-trinns cache og `stale: true`-fallback.
+- [x] Værstasjonslag (av som standard), hurtigvalg for skisteder, fritt kartklikk og `WeatherDetailPanel` integrert i `SogndalMap` uten konflikt med eksisterende skred-/Regobs-/auth-UI.
+- [x] Enhets- og integrasjonstester i `tests/unit/` og `tests/integration/` med mockede MET-, Kartverket- og Frost-responser (inkl. feil-, `412`-, `configured: false`- og cache/stale-scenarioer).
+- [x] Ny Playwright E2E-test i `e2e/tests/weather.spec.ts` (godkjent av bruker; ingen endringer i eksisterende filer i `e2e/`).

@@ -31,8 +31,13 @@ npm run dev
 | `npm run test:e2e` | Kjører Playwright E2E-tester fra beskyttet `e2e/` |
 
 ## Dokumentasjon og oppgaver
-- [AGENTS.md](./AGENTS.md) — Arbeidsregler (inkl. beskyttet `e2e/` og Git push-regel)
+- [AGENTS.md](./AGENTS.md) — Arbeidsregler (inkl. beskyttet `e2e/`, Git/PR-flyt og CI-krav)
 - [docs/architecture.md](./docs/architecture.md) — Arkitektur og stack-valg
 - [docs/testing-strategy.md](./docs/testing-strategy.md) — Teststrategi og testbrukere
 - [docs/specs/](./docs/specs/) — Detaljerte feature-spesifikasjoner
 - [backlog/](./backlog/) — Oppgaveliste i **Backlog.md**-format
+
+## Utviklingsflyt (PR & CI)
+- `main` er beskyttet av GitHub Ruleset (**Protect main**): ingen direkte push, sletting eller force-push.
+- Lag feature-branch → push → opprett PR → `gh pr merge --auto --squash`.
+- Auto-merge skjer automatisk når `Lint, Typecheck, Tests & Build` og `E2E Smoke Tests (Playwright)` er grønne, og branchen slettes etter merge.

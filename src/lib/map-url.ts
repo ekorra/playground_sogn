@@ -9,12 +9,21 @@ import {
 } from "@/config/map-layers";
 import { SOGNDAL_CENTER } from "@/config/sogndal";
 
+export type FeatureLayerId = "stations";
+
+export const FEATURE_LAYER_ORDER: readonly FeatureLayerId[] = ["stations"];
+
+export function isFeatureLayerId(value: string): value is FeatureLayerId {
+  return value === "stations";
+}
+
 export interface MapViewState {
   readonly lat: number;
   readonly lng: number;
   readonly zoom: number;
   readonly basemap: BasemapId;
   readonly layers: readonly OverlayLayerId[];
+  readonly featureLayers: readonly FeatureLayerId[];
   readonly steepnessOpacity: number;
   readonly runoutOpacity: number;
 }
@@ -25,6 +34,7 @@ export const DEFAULT_MAP_VIEW_STATE: MapViewState = {
   zoom: SOGNDAL_CENTER.zoom,
   basemap: DEFAULT_BASEMAP,
   layers: [],
+  featureLayers: [],
   steepnessOpacity: DEFAULT_OVERLAY_OPACITY,
   runoutOpacity: DEFAULT_OVERLAY_OPACITY,
 };
@@ -73,15 +83,19 @@ export function parseMapStateFromSearchParams(
 
   const rawLayers = params.get("layers");
   const layerSet = new Set<OverlayLayerId>();
+  const featureLayerSet = new Set<FeatureLayerId>();
   if (rawLayers) {
     for (const part of rawLayers.split(",")) {
       const trimmed = part.trim();
       if (isOverlayLayerId(trimmed)) {
         layerSet.add(trimmed);
+      } else if (isFeatureLayerId(trimmed)) {
+        featureLayerSet.add(trimmed);
       }
     }
   }
   const layers = OVERLAY_ORDER.filter((id) => layerSet.has(id));
+  const featureLayers = FEATURE_LAYER_ORDER.filter((id) => featureLayerSet.has(id));
 
   const steepnessOpacity = parseOpacity(params.get("so"));
   const runoutOpacity = parseOpacity(params.get("ro"));
@@ -92,6 +106,7 @@ export function parseMapStateFromSearchParams(
     zoom,
     basemap,
     layers,
+    featureLayers,
     steepnessOpacity,
     runoutOpacity,
   };
@@ -116,12 +131,16 @@ export function serializeMapStateToSearchParams(state: MapViewState): URLSearchP
   if (state.basemap !== DEFAULT_MAP_VIEW_STATE.basemap) {
     params.set("base", state.basemap);
   }
-  if (state.layers.length > 0) {
-    const ordered = OVERLAY_ORDER.filter((id) => state.layers.includes(id));
-    if (ordered.length > 0) {
-      params.set("layers", ordered.join(","));
-    }
+
+  const orderedOverlays = OVERLAY_ORDER.filter((id) => state.layers.includes(id));
+  const orderedFeatures = FEATURE_LAYER_ORDER.filter((id) =>
+    state.featureLayers.includes(id),
+  );
+  const combinedLayers = [...orderedOverlays, ...orderedFeatures];
+  if (combinedLayers.length > 0) {
+    params.set("layers", combinedLayers.join(","));
   }
+
   if (Math.round(state.steepnessOpacity) !== DEFAULT_OVERLAY_OPACITY) {
     params.set("so", String(Math.round(clampNumber(state.steepnessOpacity, 0, 100))));
   }

@@ -5,16 +5,29 @@ import {
   STEEPNESS_LEGEND,
   type OverlayLayerId,
 } from "@/config/map-layers";
+import {
+  SENORGE_SDFSW_LEGEND,
+  SENORGE_SD_LEGEND,
+  SNOW_THEME_META,
+} from "@/config/snow-layers";
+import type { SnowLayerTheme } from "@/types/snow";
 
 interface MapLegendProps {
   readonly activeLayers: readonly OverlayLayerId[];
+  readonly snowEnabled?: boolean;
+  readonly snowTheme?: SnowLayerTheme;
 }
 
-export function MapLegend({ activeLayers }: MapLegendProps) {
+export function MapLegend({
+  activeLayers,
+  snowEnabled = false,
+  snowTheme = "sd",
+}: MapLegendProps) {
   const showSteepness = activeLayers.includes("steepness");
   const showRunout = activeLayers.includes("runout");
+  const snowLegend = snowTheme === "sdfsw" ? SENORGE_SDFSW_LEGEND : SENORGE_SD_LEGEND;
 
-  if (!showSteepness && !showRunout) {
+  if (!showSteepness && !showRunout && !snowEnabled) {
     return null;
   }
 
@@ -66,6 +79,35 @@ export function MapLegend({ activeLayers }: MapLegendProps) {
                     style={{ backgroundColor: item.color }}
                   />
                   <span className="text-[11px] font-medium text-slate-100">
+                    {item.label}
+                  </span>
+                  {item.detail && (
+                    <span className="truncate text-[11px] text-slate-400">
+                      {item.detail}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {snowEnabled && (
+          <div
+            className={`space-y-1.5 ${showSteepness || showRunout ? "border-t border-slate-800 pt-2" : ""}`}
+          >
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+              {SNOW_THEME_META[snowTheme].legendTitle}
+            </h2>
+            <ul className="space-y-1">
+              {snowLegend.map((item) => (
+                <li key={item.label} className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-4 shrink-0 rounded-sm border border-white/20"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="font-mono text-[11px] font-medium text-slate-100">
                     {item.label}
                   </span>
                   {item.detail && (

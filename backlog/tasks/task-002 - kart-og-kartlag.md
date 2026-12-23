@@ -1,7 +1,7 @@
 ---
 id: task-002
 title: Kart og kartlag – Kartverket topokart, NVE bratthetskart og utløpssoner
-status: In Progress
+status: Done
 priority: high
 labels:
   - mvp
@@ -23,10 +23,10 @@ Se spesifikasjon: `docs/specs/01-kart-og-kartlag.md`.
 - **UI & `e2e/`:** Behold synlig `<h1>Playground Sogn</h1>` i kompakt tittel-chip over kartet. Bruker har godkjent oppdatering av `e2e/` under utvikling og testing av denne oppgaven.
 
 ## Acceptance Criteria
-- [ ] Kartet starter sentrert over Sogndal med Kartverket topokart og synlig `<h1>Playground Sogn</h1>`
-- [ ] Bruker kan skru av/på bratthetskart og utløpssoner (KAST) uavhengig
-- [ ] Opasitet og bakgrunnskart (`topo`, `graatone`, `toporaster`) kan justeres
-- [ ] URL-parametere (`lat`, `lng`, `z`, `base`, `layers`, `so`, `ro`) gjenspeiler posisjon og aktive lag
-- [ ] Tegnforklaring vises for aktive overleggslag med kildekreditering og `varsom.no`-lenke
-- [ ] Server-side tile-proxy `/api/tiles/nve-runout/[z]/[x]/[y]` validerer og cacher KAST-utløpsfliser
-- [ ] Enhets-, integrasjons- og E2E-tester er skrevet og passerer
+- [x] Kartet starter sentrert over Sogndal med Kartverket topokart og synlig `<h1>Playground Sogn</h1>`
+- [x] Bruker kan skru av/på bratthetskart og utløpssoner (KAST) uavhengig
+- [x] Opasitet og bakgrunnskart (`topo`, `graatone`, `toporaster`) kan justeres
+- [x] URL-parametere (`lat`, `lng`, `z`, `base`, `layers`, `so`, `ro`) gjenspeiler posisjon og aktive lag
+- [x] Tegnforklaring vises for aktive overleggslag med kildekreditering og `varsom.no`-lenke
+- [x] Server-side tile-proxy `/api/tiles/nve-runout/[z]/[x]/[y]` validerer og cacher KAST-utløpsfliser
+- [x] Enhets-, integrasjons- og E2E-tester er skrevet og passerer (PR #4 merget til `main`, `eb2a8e2`)

@@ -13,6 +13,13 @@ Denne filen beskriver reglene alle utviklingsagenter (og utviklere) skal følge 
 - **Commit fortløpende** i små, logiske steg med tydelige commit-meldinger (Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `ci:`).
 - **Spør alltid brukeren før du kjører `git push`** til GitHub (med mindre brukeren allerede har bedt om det i oppgaven).
 - **PR-flyt:** Opprett PR med `gh pr create` og aktiver auto-merge med `gh pr merge --auto --squash` (`allow_auto_merge` og `delete_branch_on_merge` er aktivert på repoet).
+- **Automatisk PR-overvåking og feilretting:** Etter at en PR er opprettet (og auto-merge er aktivert), skal agenten automatisk følge opp PR-en til den enten er **merget** eller stoppet av noe som krever brukerens beslutning:
+  - Overvåk `gh pr view <pr> --json state,mergedAt,mergeStateStatus,statusCheckRollup` til begge CI-sjekkene er ferdige.
+  - Dersom en sjekk feiler: hent feildetaljer (f.eks. via `gh run view --log-failed` eller `gh api repos/<owner>/<repo>/check-runs/<job_id>/annotations`), rett årsaken i samme branch, commit og push på nytt — og fortsett overvåkingen.
+  - Dersom en job henger urimelig lenge (f.eks. treg/låst runner): avbryt og kjør kun den aktuelle jobben på nytt.
+  - Dersom `mergeStateStatus` blir `DIRTY` (konflikt mot `main`): hent `origin/main`, merge/løs konflikten ryddig, push og overvåk ny CI-kjøring.
+  - Hold `e2e/`-regelen (seksjon 1): be alltid om tillatelse før endringer i `e2e/` dersom brukeren ikke allerede har godkjent det for oppgaven.
+  - Når PR-en er merget, oppdater lokal `main` (`git checkout main && git pull --ff-only origin main`).
 - **Påkrevde CI-sjekker (uten krav til manuell godkjenning):**
   - `Lint, Typecheck, Tests & Build`
   - `E2E Smoke Tests (Playwright)`

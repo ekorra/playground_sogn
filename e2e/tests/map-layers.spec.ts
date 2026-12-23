@@ -33,19 +33,21 @@ test("map renders Sogndal layers, toggles overlays, updates legend and syncs URL
   await expect(legend).toBeHidden();
 
   // Toggle steepness layer ON
-  const steepnessCheckbox = page.getByLabel("Bratthetskart");
+  const steepnessCheckbox = page.getByRole("checkbox", { name: /Bratthetskart/ });
   await steepnessCheckbox.check();
   await expect(legend).toBeVisible();
   await expect(legend.getByText("27–30°")).toBeVisible();
   await expect(page).toHaveURL(/layers=steepness/);
 
   // Adjust steepness opacity
-  const steepnessSlider = page.getByLabel("Opasitet for Bratthetskart");
+  const steepnessSlider = page.getByRole("slider", {
+    name: "Opasitet for Bratthetskart",
+  });
   await steepnessSlider.fill("85");
   await expect(page).toHaveURL(/so=85/);
 
   // Toggle runout layer ON independently
-  const runoutCheckbox = page.getByLabel("Utløpssoner (KAST)");
+  const runoutCheckbox = page.getByRole("checkbox", { name: /Utløpssoner \(KAST\)/ });
   await runoutCheckbox.check();
   await expect(legend.getByText("Kort utløp")).toBeVisible();
   await expect(page).toHaveURL(/layers=steepness(%2C|,)runout/);
@@ -56,14 +58,14 @@ test("map renders Sogndal layers, toggles overlays, updates legend and syncs URL
 
   // Reload and verify state is restored from URL
   await page.reload();
-  await expect(page.getByLabel("Bratthetskart")).toBeChecked();
-  await expect(page.getByLabel("Utløpssoner (KAST)")).toBeChecked();
+  await expect(steepnessCheckbox).toBeChecked();
+  await expect(runoutCheckbox).toBeChecked();
   await expect(page.getByRole("radio", { name: "Gråtone" })).toBeChecked();
   await expect(legend).toBeVisible();
 
   // Turn both overlays OFF
-  await page.getByLabel("Bratthetskart").uncheck();
-  await page.getByLabel("Utløpssoner (KAST)").uncheck();
+  await steepnessCheckbox.uncheck();
+  await runoutCheckbox.uncheck();
   await expect(legend).toBeHidden();
   await expect(page).not.toHaveURL(/layers=/);
 });

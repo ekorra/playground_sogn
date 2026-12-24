@@ -38,4 +38,6 @@ jobs:
           region: ${{ vars.GCP_REGION || 'us-central1' }}
           project_id: ${{ vars.GCP_PROJECT_ID }}
           source: .
+          env_vars: |
+            FROST_CLIENT_ID=${{ secrets.FROST_CLIENT_ID }}
           flags: "--allow-unauthenticated --min-instances=0 --max-instances=2 --memory=512Mi"

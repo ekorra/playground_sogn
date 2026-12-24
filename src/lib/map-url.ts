@@ -8,6 +8,7 @@ import {
   type OverlayLayerId,
 } from "@/config/map-layers";
 import { SOGNDAL_CENTER } from "@/config/sogndal";
+import { clampPitch, normalizeBearing } from "@/lib/map/terrain-3d";
 
 export type FeatureLayerId = "stations";
 
@@ -26,6 +27,9 @@ export interface MapViewState {
   readonly featureLayers: readonly FeatureLayerId[];
   readonly steepnessOpacity: number;
   readonly runoutOpacity: number;
+  readonly terrain3d: boolean;
+  readonly pitch: number;
+  readonly bearing: number;
 }
 
 export const DEFAULT_MAP_VIEW_STATE: MapViewState = {
@@ -37,6 +41,9 @@ export const DEFAULT_MAP_VIEW_STATE: MapViewState = {
   featureLayers: [],
   steepnessOpacity: DEFAULT_OVERLAY_OPACITY,
   runoutOpacity: DEFAULT_OVERLAY_OPACITY,
+  terrain3d: false,
+  pitch: 0,
+  bearing: 0,
 };
 
 function clampNumber(value: number, min: number, max: number): number {
@@ -100,6 +107,21 @@ export function parseMapStateFromSearchParams(
   const steepnessOpacity = parseOpacity(params.get("so"));
   const runoutOpacity = parseOpacity(params.get("ro"));
 
+  const raw3d = params.get("3d");
+  const terrain3d = raw3d === "1" || raw3d === "true";
+
+  const rawPitch = params.get("p");
+  const parsedPitch = rawPitch !== null ? Number.parseFloat(rawPitch) : Number.NaN;
+  const pitch = Number.isFinite(parsedPitch)
+    ? clampPitch(parsedPitch)
+    : DEFAULT_MAP_VIEW_STATE.pitch;
+
+  const rawBearing = params.get("b");
+  const parsedBearing = rawBearing !== null ? Number.parseFloat(rawBearing) : Number.NaN;
+  const bearing = Number.isFinite(parsedBearing)
+    ? normalizeBearing(parsedBearing)
+    : DEFAULT_MAP_VIEW_STATE.bearing;
+
   return {
     lat,
     lng,
@@ -109,6 +131,9 @@ export function parseMapStateFromSearchParams(
     featureLayers,
     steepnessOpacity,
     runoutOpacity,
+    terrain3d,
+    pitch,
+    bearing,
   };
 }
 
@@ -146,6 +171,20 @@ export function serializeMapStateToSearchParams(state: MapViewState): URLSearchP
   }
   if (Math.round(state.runoutOpacity) !== DEFAULT_OVERLAY_OPACITY) {
     params.set("ro", String(Math.round(clampNumber(state.runoutOpacity, 0, 100))));
+  }
+
+  if (state.terrain3d) {
+    params.set("3d", "1");
+  }
+
+  const roundedPitch = Math.round(clampPitch(state.pitch));
+  if (roundedPitch > 0) {
+    params.set("p", String(roundedPitch));
+  }
+
+  const roundedBearing = normalizeBearing(Math.round(normalizeBearing(state.bearing)));
+  if (roundedBearing !== 0) {
+    params.set("b", String(roundedBearing));
   }
 
   return params;

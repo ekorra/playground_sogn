@@ -1,6 +1,6 @@
 # Spec 10: 3D-terreng og 3D-navigasjon i nettleser (turplanlegging på PC & mobil)
 
-**Status:** Approved / Ready for implementation  
+**Status:** Implemented  
 **Fase:** 1 / 2 (Kartutvidelse — gratis-først)  
 **Backlog:** `task-013`
 
@@ -66,9 +66,9 @@ Standard MapLibre-navigasjon (`Høyreklikk + dra` / `Ctrl + dra`) er tungvint p�
 - `src/components/map/SogndalMap.tsx` — kobler på `Terrain3DControls`, orbit-drag på venstreklikk når Orbit-modus er aktivt, tastaturlytter og synkronisering av `pitch`/`bearing` i `moveend` + URL.
 
 ## Akseptansekriterier og testkrav
-- [ ] `src/config/terrain.ts`, `src/lib/map/terrain-3d.ts` og `src/lib/map/keyboard-3d.ts` implementert med rene, testbare hjelpefunksjoner.
-- [ ] Kartet starter i 2D som standard, og brukeren kan slå 3D-terreng av/på med én knapp (draperer Kartverket, NVE bratthet, utløpssoner, snøkart og markører korrekt over terrenget).
-- [ ] Intuitiv PC-navigasjon i 3D: veksling mellom **Panorer** og **Roter & vipp (venstreklikk/trackpad)**, `-45°`/`+45°`/Nord opp, pitch-kontroll (`0°–80°`), 360°-sveip, tastatursnarveier (`WASD`/`QE`/`RF`/`N`/`3`) og `?`-hurtighjelp.
-- [ ] `3d`, `p` (pitch) og `b` (bearing) synkroniseres i URL-parametere uten å endre standard tom URL i 2D.
-- [ ] Enhetstester i `tests/unit/terrain-3d.test.ts`, `tests/unit/keyboard-3d.test.ts` og utvidet `tests/unit/map-url.test.ts`.
+- [x] `src/config/terrain.ts`, `src/lib/map/terrain-3d.ts` og `src/lib/map/keyboard-3d.ts` implementert med rene, testbare hjelpefunksjoner.
+- [x] Kartet starter i 2D som standard, og brukeren kan slå 3D-terreng av/på med én knapp (draperer Kartverket, NVE bratthet, utløpssoner, snøkart og markører korrekt over terrenget).
+- [x] Intuitiv PC-navigasjon i 3D: veksling mellom **Panorer** og **Roter & vipp (venstreklikk/trackpad)**, `-45°`/`+45°`/Nord opp, pitch-kontroll (`0°–80°`), 360°-sveip, tastatursnarveier (`WASD`/`QE`/`RF`/`N`/`3`) og `?`-hurtighjelp.
+- [x] `3d`, `p` (pitch) og `b` (bearing) synkroniseres i URL-parametere uten å endre standard tom URL i 2D.
+- [x] Enhetstester i `tests/unit/terrain-3d.test.ts`, `tests/unit/keyboard-3d.test.ts` og utvidet `tests/unit/map-url.test.ts`.
 - [ ] `e2e/` holdes urørt uten eksplisitt godkjenning, og `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` passerer grønt.

@@ -24,6 +24,15 @@ import {
   DEFAULT_SNOW_OPACITY,
   SENORGE_PORTAL_URL,
 } from "@/config/snow-layers";
+import {
+  TERRAIN_DEFAULT_EXAGGERATION,
+  TERRAIN_DEM_CONFIG,
+  TERRAIN_HILLSHADE_LAYER_ID,
+  TERRAIN_MAX_PITCH,
+  TERRAIN_ORBIT_DEGREES_PER_SECOND,
+  type NavigationDragMode,
+  type TerrainExaggeration,
+} from "@/config/terrain";
 import { VEGVESEN_TRAFIKK_URL } from "@/config/vegvesen";
 import {
   REGOBS_CLUSTER_LAYER_ID,
@@ -33,6 +42,14 @@ import {
   getFirstRegobsLayerId,
   syncRegobsMapLayer,
 } from "@/lib/avalanche/regobs-map-layer";
+import { mapKeyEventToCameraAction } from "@/lib/map/keyboard-3d";
+import {
+  clampPitch,
+  computeNext3DEntryPitch,
+  computeOrbitDragCamera,
+  normalizeBearing,
+  syncTerrain3D,
+} from "@/lib/map/terrain-3d";
 import {
   addDays,
   getSkiSeasonStart,
@@ -73,6 +90,7 @@ import { RegobsDetailPanel } from "@/components/avalanche/RegobsDetailPanel";
 import { RegobsLayerControls } from "@/components/avalanche/RegobsLayerControls";
 import { LayerControlPanel } from "@/components/map/LayerControlPanel";
 import { MapLegend } from "@/components/map/MapLegend";
+import { Terrain3DControls } from "@/components/map/Terrain3DControls";
 import { SnowLayerControls } from "@/components/snow/SnowLayerControls";
 import { SnowPointDetailPanel } from "@/components/snow/SnowPointDetailPanel";
 import { SkiSpotBar } from "@/components/weather/SkiSpotBar";
@@ -141,6 +159,20 @@ function getFirstAboveSnowRasterLayerId(map: maplibregl.Map): string | undefined
   );
 }
 
+function getFirstAboveHillshadeLayerId(map: maplibregl.Map): string | undefined {
+  return (
+    (map.getLayer(SNOW_RASTER_LAYER_ID) ? SNOW_RASTER_LAYER_ID : undefined) ??
+    getFirstAboveSnowRasterLayerId(map)
+  );
+}
+
+function getFirstAboveBasemapLayerId(map: maplibregl.Map): string | undefined {
+  return (
+    (map.getLayer(TERRAIN_HILLSHADE_LAYER_ID) ? TERRAIN_HILLSHADE_LAYER_ID : undefined) ??
+    getFirstAboveHillshadeLayerId(map)
+  );
+}
+
 function getCameraSitePrefix(cameraId: string): string | null {
   const match = /^(\d+)_\d+$/.exec(cameraId);
   return match ? match[1] : null;
@@ -177,6 +209,8 @@ function syncUrlWithState(state: MapViewState) {
   const params = serializeMapStateToSearchParams(state);
   const query = params.toString();
   const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+  const currentUrl = `${window.location.pathname}${window.location.search}`;
+  if (nextUrl === currentUrl) return;
   window.history.replaceState(null, "", nextUrl);
 }
 
@@ -197,9 +231,7 @@ function ensureBasemapLayer(map: maplibregl.Map, basemap: BasemapId) {
   }
 
   if (!map.getLayer(layerId)) {
-    const firstOverlay =
-      (map.getLayer(SNOW_RASTER_LAYER_ID) ? SNOW_RASTER_LAYER_ID : undefined) ??
-      getFirstAboveSnowRasterLayerId(map);
+    const firstOverlay = getFirstAboveBasemapLayerId(map);
     map.addLayer(
       {
         id: layerId,
@@ -308,6 +340,32 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [tileWarning, setTileWarning] = useState<string | null>(null);
   const stateRef = useRef<MapViewState>(DEFAULT_MAP_VIEW_STATE);
+
+  // 3D-terreng og PC-navigasjon (2D som standard ved oppstart)
+  const [hillshadeEnabled, setHillshadeEnabled] = useState(false);
+  const [terrainExaggeration, setTerrainExaggeration] = useState<TerrainExaggeration>(
+    TERRAIN_DEFAULT_EXAGGERATION,
+  );
+  const [dragMode, setDragMode] = useState<NavigationDragMode>("pan");
+  const [isOrbitDragging, setIsOrbitDragging] = useState(false);
+  const [orbitPlaying, setOrbitPlaying] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [livePitch, setLivePitch] = useState(0);
+  const [liveBearing, setLiveBearing] = useState(0);
+
+  const hillshadeEnabledRef = useRef(false);
+  const terrainExaggerationRef = useRef<TerrainExaggeration>(
+    TERRAIN_DEFAULT_EXAGGERATION,
+  );
+  const dragModeRef = useRef<NavigationDragMode>("pan");
+  const orbitPlayingRef = useRef(false);
+  const orbitRafRef = useRef<number | null>(null);
+  const orbitLastTimestampRef = useRef<number | null>(null);
+  const isContinuousCameraMotionRef = useRef(false);
+  const suppressNextMapClickRef = useRef(false);
+  const orbitSuppressTimerRef = useRef<number | null>(null);
+  const livePitchRef = useRef(0);
+  const liveBearingRef = useRef(0);
 
   // Regobs-lag starter avslått (lazy loading — ingen unødvendige kall ved første last)
   const [regobsEnabled, setRegobsEnabled] = useState(false);
@@ -514,6 +572,66 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     selectedSnowCoordsRef.current = selectedSnowCoords;
   }, [snowEnabled, snowTheme, snowTileDate, snowOpacity, selectedSnowCoords]);
 
+  useEffect(() => {
+    hillshadeEnabledRef.current = hillshadeEnabled;
+    terrainExaggerationRef.current = terrainExaggeration;
+    dragModeRef.current = dragMode;
+  }, [hillshadeEnabled, terrainExaggeration, dragMode]);
+
+  const commitCameraToStateAndUrl = useCallback((map: maplibregl.Map) => {
+    const center = map.getCenter();
+    const zoom = map.getZoom();
+    const pitch = clampPitch(map.getPitch());
+    const bearing = normalizeBearing(map.getBearing());
+    const roundedPitch = Math.round(pitch);
+    const roundedBearing = normalizeBearing(Math.round(bearing));
+
+    if (livePitchRef.current !== roundedPitch) {
+      livePitchRef.current = roundedPitch;
+      setLivePitch(roundedPitch);
+    }
+    if (liveBearingRef.current !== roundedBearing) {
+      liveBearingRef.current = roundedBearing;
+      setLiveBearing(roundedBearing);
+    }
+
+    const next: MapViewState = {
+      ...stateRef.current,
+      lat: center.lat,
+      lng: center.lng,
+      zoom,
+      pitch,
+      bearing,
+    };
+    stateRef.current = next;
+    setViewState(next);
+    syncUrlWithState(next);
+  }, []);
+
+  const stopOrbitSweep = useCallback(
+    (commit: boolean) => {
+      const wasPlaying = orbitPlayingRef.current;
+      if (orbitRafRef.current !== null) {
+        window.cancelAnimationFrame(orbitRafRef.current);
+        orbitRafRef.current = null;
+      }
+      orbitLastTimestampRef.current = null;
+      if (!wasPlaying) return;
+      orbitPlayingRef.current = false;
+      isContinuousCameraMotionRef.current = false;
+      setOrbitPlaying(false);
+      if (commit && mapRef.current) {
+        commitCameraToStateAndUrl(mapRef.current);
+      }
+    },
+    [commitCameraToStateAndUrl],
+  );
+
+  const stopOrbitSweepRef = useRef(stopOrbitSweep);
+  useEffect(() => {
+    stopOrbitSweepRef.current = stopOrbitSweep;
+  }, [stopOrbitSweep]);
+
   const clearPointMarker = useCallback(() => {
     if (pointMarkerRef.current) {
       pointMarkerRef.current.remove();
@@ -686,6 +804,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
   const handleSelectSkiSpot = useCallback(
     (spot: SkiSpot) => {
+      stopOrbitSweep(false);
       const map = mapRef.current;
       if (map) {
         map.flyTo({
@@ -702,7 +821,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         spotId: spot.id,
       });
     },
-    [fetchWeatherForPoint],
+    [fetchWeatherForPoint, stopOrbitSweep],
   );
 
   const handleSelectStation = useCallback(
@@ -738,8 +857,14 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
   useEffect(() => {
     const initial = parseMapStateFromSearchParams(window.location.search);
+    const initialRoundedPitch = Math.round(clampPitch(initial.pitch));
+    const initialRoundedBearing = normalizeBearing(Math.round(normalizeBearing(initial.bearing)));
     setViewState(initial);
     stateRef.current = initial;
+    livePitchRef.current = initialRoundedPitch;
+    liveBearingRef.current = initialRoundedBearing;
+    setLivePitch(initialRoundedPitch);
+    setLiveBearing(initialRoundedBearing);
 
     if (window.matchMedia("(min-width: 768px)").matches) {
       setPanelOpen(true);
@@ -756,12 +881,19 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       },
       center: [initial.lng, initial.lat],
       zoom: initial.zoom,
+      pitch: initial.pitch,
+      bearing: initial.bearing,
+      maxPitch: TERRAIN_MAX_PITCH,
       minZoom: 3,
       maxZoom: 18,
+      keyboard: false,
       attributionControl: false,
     });
 
-    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), "bottom-right");
+    map.addControl(
+      new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }),
+      "bottom-right",
+    );
     map.addControl(
       new maplibregl.ScaleControl({ maxWidth: 100, unit: "metric" }),
       "bottom-right",
@@ -771,7 +903,29 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     let unbindVegvesenCameras: (() => void) | null = null;
     let unbindVegvesenWeather: (() => void) | null = null;
 
+    const handleStopSweepOnCanvasInteraction = () => {
+      if (orbitPlayingRef.current) {
+        stopOrbitSweepRef.current(true);
+      }
+    };
+
+    const canvas = map.getCanvas();
+    canvas.addEventListener("pointerdown", handleStopSweepOnCanvasInteraction, {
+      passive: true,
+    });
+    canvas.addEventListener("wheel", handleStopSweepOnCanvasInteraction, {
+      passive: true,
+    });
+    canvas.addEventListener("touchstart", handleStopSweepOnCanvasInteraction, {
+      passive: true,
+    });
+
     const handleMapClick = (event: maplibregl.MapMouseEvent) => {
+      if (suppressNextMapClickRef.current) {
+        suppressNextMapClickRef.current = false;
+        return;
+      }
+
       const target = event.originalEvent?.target;
       if (target instanceof Element && target !== map.getCanvas()) {
         return;
@@ -798,6 +952,26 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       });
     };
 
+    const handleMove = () => {
+      const nextPitch = Math.round(clampPitch(map.getPitch()));
+      const nextBearing = normalizeBearing(Math.round(normalizeBearing(map.getBearing())));
+      if (livePitchRef.current !== nextPitch) {
+        livePitchRef.current = nextPitch;
+        setLivePitch(nextPitch);
+      }
+      if (liveBearingRef.current !== nextBearing) {
+        liveBearingRef.current = nextBearing;
+        setLiveBearing(nextBearing);
+      }
+    };
+
+    const handleMoveEnd = () => {
+      if (isContinuousCameraMotionRef.current) {
+        return;
+      }
+      commitCameraToStateAndUrl(map);
+    };
+
     map.on("load", () => {
       styleLoadedRef.current = true;
       const current = stateRef.current;
@@ -814,6 +988,14 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         current.layers.includes("runout"),
         current.runoutOpacity,
       );
+      if (current.terrain3d || hillshadeEnabledRef.current) {
+        syncTerrain3D(map, {
+          enabled: current.terrain3d,
+          exaggeration: terrainExaggerationRef.current,
+          hillshadeEnabled: hillshadeEnabledRef.current,
+          beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
+        });
+      }
       if (snowEnabledRef.current) {
         syncSnowRasterLayer(map, {
           enabled: true,
@@ -871,20 +1053,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     });
 
     map.on("click", handleMapClick);
-
-    map.on("moveend", () => {
-      const center = map.getCenter();
-      const zoom = map.getZoom();
-      const next: MapViewState = {
-        ...stateRef.current,
-        lat: center.lat,
-        lng: center.lng,
-        zoom,
-      };
-      stateRef.current = next;
-      setViewState(next);
-      syncUrlWithState(next);
-    });
+    map.on("move", handleMove);
+    map.on("moveend", handleMoveEnd);
 
     map.on("error", () => {
       setTileWarning(
@@ -895,7 +1065,17 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     mapRef.current = map;
 
     return () => {
+      stopOrbitSweepRef.current(false);
+      if (orbitSuppressTimerRef.current !== null) {
+        window.clearTimeout(orbitSuppressTimerRef.current);
+        orbitSuppressTimerRef.current = null;
+      }
+      canvas.removeEventListener("pointerdown", handleStopSweepOnCanvasInteraction);
+      canvas.removeEventListener("wheel", handleStopSweepOnCanvasInteraction);
+      canvas.removeEventListener("touchstart", handleStopSweepOnCanvasInteraction);
       map.off("click", handleMapClick);
+      map.off("move", handleMove);
+      map.off("moveend", handleMoveEnd);
       unbindRegobs?.();
       unbindVegvesenCameras?.();
       unbindVegvesenWeather?.();
@@ -914,6 +1094,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       mapRef.current = null;
     };
   }, [
+    commitCameraToStateAndUrl,
     handleSelectObservation,
     handleSelectCamera,
     handleSelectWeatherStation,
@@ -1304,11 +1485,15 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   );
 
   const handleResetView = useCallback(() => {
+    stopOrbitSweep(false);
     const map = mapRef.current;
+    const is3d = stateRef.current.terrain3d;
     if (map) {
       map.flyTo({
         center: [SOGNDAL_CENTER.lng, SOGNDAL_CENTER.lat],
         zoom: SOGNDAL_CENTER.zoom,
+        bearing: 0,
+        ...(is3d ? {} : { pitch: 0 }),
         duration: 600,
       });
     }
@@ -1317,8 +1502,385 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       lat: SOGNDAL_CENTER.lat,
       lng: SOGNDAL_CENTER.lng,
       zoom: SOGNDAL_CENTER.zoom,
+      bearing: 0,
+      ...(prev.terrain3d ? {} : { pitch: 0 }),
     }));
-  }, [updateState]);
+  }, [stopOrbitSweep, updateState]);
+
+  const handleToggleTerrain3D = useCallback(() => {
+    stopOrbitSweep(false);
+    const map = mapRef.current;
+
+    if (stateRef.current.terrain3d) {
+      setDragMode("pan");
+      setHelpOpen(false);
+      updateState((prev) => ({
+        ...prev,
+        terrain3d: false,
+        pitch: 0,
+        bearing: 0,
+      }));
+      if (map && styleLoadedRef.current) {
+        syncTerrain3D(map, {
+          enabled: false,
+          exaggeration: terrainExaggerationRef.current,
+          hillshadeEnabled: hillshadeEnabledRef.current,
+          beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
+        });
+      }
+      map?.easeTo({ pitch: 0, bearing: 0, duration: 400 });
+      return;
+    }
+
+    const targetPitch = computeNext3DEntryPitch(
+      map ? map.getPitch() : stateRef.current.pitch,
+    );
+    updateState((prev) => ({
+      ...prev,
+      terrain3d: true,
+      pitch: targetPitch,
+    }));
+    if (map && styleLoadedRef.current) {
+      syncTerrain3D(map, {
+        enabled: true,
+        exaggeration: terrainExaggerationRef.current,
+        hillshadeEnabled: hillshadeEnabledRef.current,
+        beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
+      });
+    }
+    map?.easeTo({ pitch: targetPitch, duration: 500 });
+  }, [stopOrbitSweep, updateState]);
+
+  const handleToggleHillshade = useCallback(() => {
+    setHillshadeEnabled((prev) => !prev);
+  }, []);
+
+  const handleChangeDragMode = useCallback((mode: NavigationDragMode) => {
+    setDragMode(mode);
+  }, []);
+
+  const handleChangePitch = useCallback(
+    (nextPitch: number) => {
+      stopOrbitSweep(false);
+      const clamped = clampPitch(nextPitch);
+      const rounded = Math.round(clamped);
+      if (livePitchRef.current !== rounded) {
+        livePitchRef.current = rounded;
+        setLivePitch(rounded);
+      }
+      mapRef.current?.easeTo({ pitch: clamped, duration: 150 });
+    },
+    [stopOrbitSweep],
+  );
+
+  const handleSelectPitchPreset = useCallback(
+    (presetPitch: number) => {
+      stopOrbitSweep(false);
+      const clamped = clampPitch(presetPitch);
+      mapRef.current?.easeTo({ pitch: clamped, duration: 350 });
+    },
+    [stopOrbitSweep],
+  );
+
+  const handleRotateBy = useCallback(
+    (deltaDeg: number) => {
+      stopOrbitSweep(false);
+      const map = mapRef.current;
+      if (!map) return;
+      map.easeTo({
+        bearing: normalizeBearing(map.getBearing() + deltaDeg),
+        duration: 250,
+      });
+    },
+    [stopOrbitSweep],
+  );
+
+  const handleResetNorth = useCallback(() => {
+    stopOrbitSweep(false);
+    mapRef.current?.easeTo({ bearing: 0, duration: 300 });
+  }, [stopOrbitSweep]);
+
+  const handleToggleOrbitPlaying = useCallback(() => {
+    if (orbitPlayingRef.current) {
+      stopOrbitSweep(true);
+      return;
+    }
+    if (!stateRef.current.terrain3d) return;
+    orbitPlayingRef.current = true;
+    setOrbitPlaying(true);
+  }, [stopOrbitSweep]);
+
+  const handleToggleHelp = useCallback(() => {
+    setHelpOpen((prev) => !prev);
+  }, []);
+
+  const handleCloseHelp = useCallback(() => {
+    setHelpOpen(false);
+  }, []);
+
+  // Synkroniser 3D-terreng og valgfri terrengskygge (lazy-lasting i 2D)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleLoadedRef.current) return;
+    if (
+      !viewState.terrain3d &&
+      !hillshadeEnabled &&
+      !map.getTerrain?.() &&
+      !map.getLayer(TERRAIN_HILLSHADE_LAYER_ID)
+    ) {
+      return;
+    }
+
+    syncTerrain3D(map, {
+      enabled: viewState.terrain3d,
+      exaggeration: terrainExaggeration,
+      hillshadeEnabled,
+      beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
+    });
+  }, [viewState.terrain3d, viewState.basemap, terrainExaggeration, hillshadeEnabled]);
+
+  // 360°-sveip rundt dagens kartsentrum i 3D-modus (uten URL-spam per frame)
+  useEffect(() => {
+    if (!orbitPlaying || !viewState.terrain3d) {
+      return;
+    }
+    const map = mapRef.current;
+    if (!map) {
+      orbitPlayingRef.current = false;
+      setOrbitPlaying(false);
+      return;
+    }
+
+    orbitPlayingRef.current = true;
+    isContinuousCameraMotionRef.current = true;
+    orbitLastTimestampRef.current = null;
+
+    const step = (timestamp: number) => {
+      if (!orbitPlayingRef.current) return;
+      const previous = orbitLastTimestampRef.current;
+      orbitLastTimestampRef.current = timestamp;
+      if (previous !== null) {
+        const dtSec = Math.min(0.1, Math.max(0, (timestamp - previous) / 1000));
+        const nextBearing = normalizeBearing(
+          map.getBearing() + dtSec * TERRAIN_ORBIT_DEGREES_PER_SECOND,
+        );
+        map.jumpTo({ bearing: nextBearing });
+      }
+      orbitRafRef.current = window.requestAnimationFrame(step);
+    };
+
+    orbitRafRef.current = window.requestAnimationFrame(step);
+
+    return () => {
+      if (orbitRafRef.current !== null) {
+        window.cancelAnimationFrame(orbitRafRef.current);
+        orbitRafRef.current = null;
+      }
+      orbitLastTimestampRef.current = null;
+      if (orbitPlayingRef.current) {
+        orbitPlayingRef.current = false;
+        isContinuousCameraMotionRef.current = false;
+        commitCameraToStateAndUrl(map);
+      }
+    };
+  }, [orbitPlaying, viewState.terrain3d, commitCameraToStateAndUrl]);
+
+  // Venstreklikk-modus: «Roter & vipp» (Orbit) for laptop-trackpad og mus
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const orbitActive = viewState.terrain3d && dragMode === "orbit";
+    if (!orbitActive) {
+      map.dragPan.enable();
+      setIsOrbitDragging(false);
+      return;
+    }
+
+    map.dragPan.disable();
+    const canvas = map.getCanvas();
+    let activePointerId: number | null = null;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let moved = false;
+
+    const finishDrag = (shouldCommit: boolean) => {
+      const pointerId = activePointerId;
+      activePointerId = null;
+      if (pointerId !== null) {
+        try {
+          if (canvas.hasPointerCapture?.(pointerId)) {
+            canvas.releasePointerCapture(pointerId);
+          }
+        } catch {
+          // Ignorer hvis pointer capture allerede er frigjort
+        }
+      }
+      const didMove = moved;
+      moved = false;
+      setIsOrbitDragging(false);
+      if (didMove) {
+        isContinuousCameraMotionRef.current = false;
+        suppressNextMapClickRef.current = true;
+        if (orbitSuppressTimerRef.current !== null) {
+          window.clearTimeout(orbitSuppressTimerRef.current);
+        }
+        orbitSuppressTimerRef.current = window.setTimeout(() => {
+          suppressNextMapClickRef.current = false;
+          orbitSuppressTimerRef.current = null;
+        }, 0);
+        if (shouldCommit) {
+          commitCameraToStateAndUrl(map);
+        }
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (activePointerId !== null) {
+        finishDrag(true);
+        return;
+      }
+      if (!event.isPrimary || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      activePointerId = event.pointerId;
+      startX = event.clientX;
+      startY = event.clientY;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      moved = false;
+      try {
+        canvas.setPointerCapture?.(event.pointerId);
+      } catch {
+        // Ignorer hvis nettleser avviser pointer capture
+      }
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      if (activePointerId !== event.pointerId) return;
+      const dx = event.clientX - lastX;
+      const dy = event.clientY - lastY;
+      lastX = event.clientX;
+      lastY = event.clientY;
+
+      if (!moved && Math.hypot(event.clientX - startX, event.clientY - startY) > 4) {
+        moved = true;
+        isContinuousCameraMotionRef.current = true;
+        setIsOrbitDragging(true);
+      }
+
+      if (!moved) return;
+      const next = computeOrbitDragCamera(
+        { bearing: map.getBearing(), pitch: map.getPitch() },
+        { dx, dy },
+      );
+      map.jumpTo({ bearing: next.bearing, pitch: next.pitch });
+    };
+
+    const handlePointerUp = (event: PointerEvent) => {
+      if (activePointerId !== event.pointerId) return;
+      finishDrag(true);
+    };
+
+    const handlePointerCancel = (event: PointerEvent) => {
+      if (activePointerId !== event.pointerId) return;
+      finishDrag(true);
+    };
+
+    canvas.addEventListener("pointerdown", handlePointerDown);
+    canvas.addEventListener("pointermove", handlePointerMove);
+    canvas.addEventListener("pointerup", handlePointerUp);
+    canvas.addEventListener("pointercancel", handlePointerCancel);
+
+    return () => {
+      canvas.removeEventListener("pointerdown", handlePointerDown);
+      canvas.removeEventListener("pointermove", handlePointerMove);
+      canvas.removeEventListener("pointerup", handlePointerUp);
+      canvas.removeEventListener("pointercancel", handlePointerCancel);
+      finishDrag(false);
+      map.dragPan.enable();
+    };
+  }, [viewState.terrain3d, dragMode, commitCameraToStateAndUrl]);
+
+  // Tastaturnavigasjon på PC (ignoreres i inputfelter; Escape propagerer alltid videre)
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const isModifierOnly =
+        event.key === "Shift" ||
+        event.key === "Control" ||
+        event.key === "Meta" ||
+        event.key === "Alt";
+
+      if (orbitPlayingRef.current && !isModifierOnly) {
+        stopOrbitSweepRef.current(true);
+      }
+
+      const action = mapKeyEventToCameraAction(event);
+      if (!action) return;
+
+      const map = mapRef.current;
+      if (!map) return;
+
+      switch (action.type) {
+        case "pan":
+          event.preventDefault();
+          map.panBy([action.dx, action.dy], { duration: 150 });
+          break;
+        case "rotate":
+          event.preventDefault();
+          map.easeTo({
+            bearing: normalizeBearing(map.getBearing() + action.deltaDeg),
+            duration: 180,
+          });
+          break;
+        case "pitch":
+          event.preventDefault();
+          map.easeTo({
+            pitch: clampPitch(map.getPitch() + action.deltaDeg),
+            duration: 180,
+          });
+          break;
+        case "zoom":
+          event.preventDefault();
+          map.zoomTo(Math.min(18, Math.max(3, map.getZoom() + action.delta)), {
+            duration: 180,
+          });
+          break;
+        case "reset-north":
+          event.preventDefault();
+          map.easeTo({ bearing: 0, duration: 300 });
+          break;
+        case "toggle-3d":
+          event.preventDefault();
+          handleToggleTerrain3D();
+          break;
+        case "toggle-drag-mode":
+          if (stateRef.current.terrain3d) {
+            event.preventDefault();
+            setDragMode((prev) => (prev === "pan" ? "orbit" : "pan"));
+          }
+          break;
+        case "toggle-help":
+          if (stateRef.current.terrain3d) {
+            event.preventDefault();
+            setHelpOpen((prev) => !prev);
+          }
+          break;
+        case "escape":
+          // Ikke bruk preventDefault/stopPropagation så CameraModal fortsatt lukkes på Escape
+          setHelpOpen(false);
+          if (dragModeRef.current === "orbit") {
+            setDragMode("pan");
+          }
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleToggleTerrain3D]);
 
   const handleToggleRegobs = useCallback(() => {
     setRegobsEnabled((prev) => {
@@ -1604,7 +2166,15 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       <div
         ref={containerRef}
         data-testid="map-container"
-        className={`h-full w-full ${snowEnabled ? "cursor-crosshair" : ""}`}
+        className={`h-full w-full ${
+          viewState.terrain3d && dragMode === "orbit"
+            ? isOrbitDragging
+              ? "cursor-grabbing"
+              : "cursor-grab"
+            : snowEnabled
+              ? "cursor-crosshair"
+              : ""
+        }`}
         aria-label="Interaktivt kart over Sogndal"
       />
 
@@ -1811,8 +2381,29 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         </div>
       )}
 
-      {/* Nedre venstre: tegnforklaring for aktive skred- og snølag */}
-      <div className="pointer-events-none fixed bottom-3 left-3 z-10 sm:bottom-4 sm:left-4">
+      {/* Nedre venstre: 3D-terreng/navigasjon og tegnforklaring for aktive skred- og snølag */}
+      <div className="pointer-events-none fixed bottom-3 left-3 z-20 flex flex-col items-start gap-2 sm:bottom-4 sm:left-4">
+        <Terrain3DControls
+          terrain3d={viewState.terrain3d}
+          onToggleTerrain3D={handleToggleTerrain3D}
+          hillshadeEnabled={hillshadeEnabled}
+          onToggleHillshade={handleToggleHillshade}
+          dragMode={dragMode}
+          onChangeDragMode={handleChangeDragMode}
+          pitch={livePitch}
+          onChangePitch={handleChangePitch}
+          onSelectPitchPreset={handleSelectPitchPreset}
+          bearing={liveBearing}
+          onRotateBy={handleRotateBy}
+          onResetNorth={handleResetNorth}
+          exaggeration={terrainExaggeration}
+          onChangeExaggeration={setTerrainExaggeration}
+          orbitPlaying={orbitPlaying}
+          onToggleOrbitPlaying={handleToggleOrbitPlaying}
+          helpOpen={helpOpen}
+          onToggleHelp={handleToggleHelp}
+          onCloseHelp={handleCloseHelp}
+        />
         <MapLegend
           activeLayers={viewState.layers}
           snowEnabled={snowEnabled}
@@ -1934,6 +2525,19 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         >
           Statens vegvesen
         </a>
+        {(viewState.terrain3d || hillshadeEnabled) && (
+          <>
+            {" · "}
+            <a
+              href={TERRAIN_DEM_CONFIG.attributionUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-slate-500 hover:text-sky-300"
+            >
+              {TERRAIN_DEM_CONFIG.attribution}
+            </a>
+          </>
+        )}
       </div>
     </div>
   );

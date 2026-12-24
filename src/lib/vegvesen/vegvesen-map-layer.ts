@@ -137,7 +137,7 @@ function toCamerasGeoJson(
   data: readonly CameraFeature[] | VegvesenCamerasResponse | null,
 ): GeoJsonDataInput {
   if (!data) return EMPTY_COLLECTION;
-  const features = Array.isArray(data) ? data : (data as VegvesenCamerasResponse).features;
+  const features: readonly CameraFeature[] = "features" in data ? data.features : data;
   return {
     type: "FeatureCollection",
     features: features.map((feature) => ({

@@ -29,4 +29,4 @@ Se fullstendig, godkjent spesifikasjon: `docs/specs/05-lokale-kamera-sogndal.md`
 - [x] Konfigurasjonsfil `src/config/local-cameras.ts` med validering (`validateLocalCameras`), eksplisitt `embedAllowed`, `attribution`, `pageUrl` og `rightsStatus`
 - [x] `GET /api/cameras/local` med `bbox`-validering og filtrering på `SOGNDAL_BBOX`
 - [x] Integrert i felles kamerapunkt-lag og kameramodal fra `task-005`, med tydelig kildemerking, manuell bildeoppdatering og pen fallback-lenke ved `embedAllowed: false` eller lastefeil
-- [x] Enhets- og integrasjonstester i `tests/unit/local-cameras.test.ts` og `tests/integration/local-cameras-api.test.ts` samt oppdaterte E2E-tester i `e2e/tests/vegvesen.spec.ts` som passerer grønt sammen med `lint`, `typecheck`, `test`, `build` og `test:e2e`
+- [ ] Enhets- og integrasjonstester i `tests/unit/local-cameras.test.ts` og `tests/integration/local-cameras-api.test.ts` samt oppdaterte E2E-tester i `e2e/tests/vegvesen.spec.ts` som passerer grønt sammen med `lint`, `typecheck`, `test`, `build` og `test:e2e`

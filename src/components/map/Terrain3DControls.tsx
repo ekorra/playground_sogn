@@ -95,7 +95,7 @@ export function Terrain3DControls({
   }
 
   return (
-    <div className="pointer-events-auto flex flex-col items-end gap-2">
+    <div className="pointer-events-auto flex flex-col items-start gap-2">
       {helpOpen && (
         <section
           role="region"

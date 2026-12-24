@@ -2381,8 +2381,29 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         </div>
       )}
 
-      {/* Nedre venstre: tegnforklaring for aktive skred- og snølag */}
-      <div className="pointer-events-none fixed bottom-3 left-3 z-10 sm:bottom-4 sm:left-4">
+      {/* Nedre venstre: 3D-terreng/navigasjon og tegnforklaring for aktive skred- og snølag */}
+      <div className="pointer-events-none fixed bottom-3 left-3 z-20 flex flex-col items-start gap-2 sm:bottom-4 sm:left-4">
+        <Terrain3DControls
+          terrain3d={viewState.terrain3d}
+          onToggleTerrain3D={handleToggleTerrain3D}
+          hillshadeEnabled={hillshadeEnabled}
+          onToggleHillshade={handleToggleHillshade}
+          dragMode={dragMode}
+          onChangeDragMode={handleChangeDragMode}
+          pitch={livePitch}
+          onChangePitch={handleChangePitch}
+          onSelectPitchPreset={handleSelectPitchPreset}
+          bearing={liveBearing}
+          onRotateBy={handleRotateBy}
+          onResetNorth={handleResetNorth}
+          exaggeration={terrainExaggeration}
+          onChangeExaggeration={setTerrainExaggeration}
+          orbitPlaying={orbitPlaying}
+          onToggleOrbitPlaying={handleToggleOrbitPlaying}
+          helpOpen={helpOpen}
+          onToggleHelp={handleToggleHelp}
+          onCloseHelp={handleCloseHelp}
+        />
         <MapLegend
           activeLayers={viewState.layers}
           snowEnabled={snowEnabled}
@@ -2444,35 +2465,6 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         onRefresh={handleRefreshCameras}
         onClose={() => setSelectedCamera(null)}
       />
-
-      {/* Nedre høyre: 3D-terreng og navigasjon over kildekreditering */}
-      <div
-        className={`pointer-events-none fixed bottom-9 right-14 ${
-          viewState.terrain3d || helpOpen ? "z-20" : "z-[9]"
-        }`}
-      >
-        <Terrain3DControls
-          terrain3d={viewState.terrain3d}
-          onToggleTerrain3D={handleToggleTerrain3D}
-          hillshadeEnabled={hillshadeEnabled}
-          onToggleHillshade={handleToggleHillshade}
-          dragMode={dragMode}
-          onChangeDragMode={handleChangeDragMode}
-          pitch={livePitch}
-          onChangePitch={handleChangePitch}
-          onSelectPitchPreset={handleSelectPitchPreset}
-          bearing={liveBearing}
-          onRotateBy={handleRotateBy}
-          onResetNorth={handleResetNorth}
-          exaggeration={terrainExaggeration}
-          onChangeExaggeration={setTerrainExaggeration}
-          orbitPlaying={orbitPlaying}
-          onToggleOrbitPlaying={handleToggleOrbitPlaying}
-          helpOpen={helpOpen}
-          onToggleHelp={handleToggleHelp}
-          onCloseHelp={handleCloseHelp}
-        />
-      </div>
 
       {/* Nedre høyre: kildekreditering over/ved siden av MapLibre-kontroller */}
       <div

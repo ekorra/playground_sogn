@@ -17,7 +17,7 @@ Denne filen beskriver reglene alle utviklingsagenter (og utviklere) skal følge 
 - **Påkrevde CI-sjekker (uten krav til manuell godkjenning):**
   - `Lint, Typecheck, Tests & Build`
   - `E2E Smoke Tests (Playwright)`
-  - Begge kjøres automatisk via `.github/workflows/ci.yml` på PR og push til `main`.
+  - Begge kjøres automatisk via `.github/workflows/ci.yml` på PR og push til `main`. PR-er som kun endrer `docs/`, `backlog/` eller rot-`*.md` hopper automatisk over tung bygg/test/E2E (~5–10 s) og utløser ikke ny Cloud Run-deploy.
 - **Ruleset:** `Protect main` hindrer sletting/force-push, krever PR (`required_approving_review_count: 0`) og krever at begge CI-sjekkene er grønne før merge.
 
 ## 3. Spec-first, oppgavestyring og oppdaterte prosjektfiler

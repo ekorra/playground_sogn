@@ -33,7 +33,7 @@ flowchart LR
 | Lag | Teknologi | Begrunnelse (inkl. gratisnivå) |
 | :--- | :--- | :--- |
 | **Web & API** | Next.js (App Router, TypeScript) | Én kodebase, delte typer, innebygd server-side API-lag for proxy/caching og fremtidig mobil/klokke-API. |
-| **Kart** | MapLibre GL JS | Samme kartmotor som `pgpilot.app`. Open-source WebGL, støtter både vektor- og WMS/WMTS-lag, klar for 3D-terreng og offline senere. |
+| **Kart** | MapLibre GL JS | Samme kartmotor som `pgpilot.app`. Open-source WebGL, støtter både vektor- og WMS/WMTS-lag, 3D-terreng (gratis Terrarium DEM) med terrengskygge og PC-navigasjon (Panorer/Orbit, 360°-sveip, tastatur), samt offline senere. |
 | **Styling** | Tailwind CSS | Rask, konsistent mobil-først UI uten ekstra runtime-overhead. |
 | **Testing** | Vitest + Playwright | Vitest til raske enhets- og integrasjonstester; Playwright til ende-til-ende-tester i beskyttet `e2e/`-mappe. |
 | **Hosting** | Google Cloud Run (Docker) | Skalerer til 0 (gratis kvote), fleksibel container som senere kan kjøre jobber. |

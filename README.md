@@ -1,10 +1,10 @@
 # Playground Sogn — Ski-app for Sogndal
 
-Kartbasert webapplikasjon for skikjøring i **Sogndal-området** med bratthetskart, utløpssoner for skred, snøkart fra NVE seNorge (aggregert snø, snø fremover, tidsslider og punkt-snødybde), værvarsel, live målestasjoner, webkameraer og Varsom/Regobs-integrasjon.
+Kartbasert webapplikasjon for skikjøring i **Sogndal-området** med 3D-terreng og PC-navigasjon, bratthetskart, utløpssoner for skred, snøkart fra NVE seNorge (aggregert snø, snø fremover, tidsslider og punkt-snødybde), værvarsel, live målestasjoner, webkameraer og Varsom/Regobs-integrasjon.
 
 ## Teknologistack (gratis-først)
 - **Web & API:** Next.js (App Router, TypeScript) + Tailwind CSS
-- **Kart:** MapLibre GL JS (Kartverket topokart + NVE bratthet, utløpssoner & seNorge snøkart)
+- **Kart:** MapLibre GL JS (Kartverket topokart + AWS/Mapzen Terrarium 3D-terreng + NVE bratthet, utløpssoner & seNorge snøkart)
 - **Testing:** Vitest (unit + integration) og Playwright (`e2e/` – beskyttet mappe)
 - **Hosting & CI/CD:** Google Cloud Run (Docker) + GitHub Actions
 - **Planlagt fase 2:** Firebase Authentication + Neon (PostgreSQL + PostGIS)

@@ -22,7 +22,7 @@ Se fullstendig spesifikasjon: `docs/specs/10-3d-terreng-og-navigasjon.md`.
 - **Lazy-lasting i 2D:** Kartet starter i 2D (`pitch: 0`, `bearing: 0`, `3d` utelatt fra URL) uten å opprette DEM-kilder før brukeren aktiverer **3D** eller **Skygge**. Dermed unngås unødvendige nettverkskall ved oppstart og eksisterende E2E-tester forblir grønne.
 - **Throttling av URL-synk og klikkbeskyttelse:** `isContinuousCameraMotionRef` hindrer `history.replaceState`-spam under 360°-sveip og Orbit-draing, og URL oppdateres én gang når bevegelsen stopper. Slipp etter Orbit-draing (> 4 px) undertrykker etterfølgende kartklikk for vær/snøpunkt.
 - **Tastatur og lagrekkefølge:** MapLibres innebygde `keyboard` er satt til `false` for å unngå dobbelthåndtering mot `src/lib/map/keyboard-3d.ts`. `Escape` propagerer alltid videre uten `preventDefault`/`stopPropagation` slik at `CameraModal` fortsatt lukkes. `terrain-hillshade-layer` holdes alltid over bakgrunnskart og under snø-/skredlag ved bakgrunnskartbytte.
-- **Beskyttet `e2e/`-mappe:** Ingen filer i `e2e/` er opprettet eller endret. Spør brukeren før eventuell ny `e2e/tests/terrain-3d.spec.ts` legges til.
+- **Beskyttet `e2e/`-mappe:** Lagt til `e2e/tests/terrain-3d.spec.ts` etter eksplisitt godkjenning fra brukeren (dekker lazy loading i 2D, 2D/3D-toggle, rotasjonsknapper, pitch-presets, `1.3x` overdrivelse, `?`-hurtighjelp, Orbit- og panoreringsdraing med mus, tastaturnavigasjon, 360°-sveip og URL-gjenoppretting).
 
 ## Implementation Notes
 - Bruk gratis Terrarium DEM (`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`, `encoding: "terrarium"`, `maxzoom: 14`) som standardkilde i `src/config/terrain.ts`, med `exaggeration: 1.0` som standard (ekte helningsproporsjoner).

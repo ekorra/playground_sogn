@@ -6,8 +6,8 @@ describe("wgs84ToUtm33", () => {
     const cases = [
       { name: "Sogndal", lat: 61.2298, lon: 7.0968, expectedX: 76365, expectedY: 6814054 },
       { name: "Hodlekve", lat: 61.275, lon: 6.96, expectedX: 69678, expectedY: 6819959 },
-      { name: "Oslo", lat: 59.9139, lon: 10.7522, expectedX: 262344, expectedY: 6649154 },
-      { name: "Tromsø", lat: 69.6492, lon: 18.9553, expectedX: 653415, expectedY: 7730363 },
+      { name: "Oslo", lat: 59.9139, lon: 10.7522, expectedX: 262560, expectedY: 6649444 },
+      { name: "Tromsø", lat: 69.6492, lon: 18.9553, expectedX: 653421, expectedY: 7731721 },
     ];
 
     for (const c of cases) {

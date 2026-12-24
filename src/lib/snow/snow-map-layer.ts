@@ -24,7 +24,7 @@ function isGeoJsonSource(
 
 function hasSetTiles(
   source: maplibregl.Source | undefined,
-): source is maplibregl.RasterTileSource & { setTiles: (tiles: string[]) => unknown } {
+): source is maplibregl.Source & { setTiles: (tiles: string[]) => unknown } {
   return (
     source !== undefined &&
     "setTiles" in source &&
@@ -191,6 +191,10 @@ export function syncSnowPointMarker(
   }
 
   const visibility = show ? "visible" : "none";
-  map.setLayoutProperty(SNOW_POINT_HALO_LAYER_ID, "visibility", visibility);
-  map.setLayoutProperty(SNOW_POINT_MARKER_LAYER_ID, "visibility", visibility);
+  if (map.getLayer(SNOW_POINT_HALO_LAYER_ID)) {
+    map.setLayoutProperty(SNOW_POINT_HALO_LAYER_ID, "visibility", visibility);
+  }
+  if (map.getLayer(SNOW_POINT_MARKER_LAYER_ID)) {
+    map.setLayoutProperty(SNOW_POINT_MARKER_LAYER_ID, "visibility", visibility);
+  }
 }

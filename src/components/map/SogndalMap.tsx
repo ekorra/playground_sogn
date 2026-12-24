@@ -966,6 +966,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     const nextMarkers: maplibregl.Marker[] = [];
 
     for (const station of stationsData.stations) {
+      const wrapper = document.createElement("div");
       const button = document.createElement("button");
       button.type = "button";
       button.setAttribute("data-testid", `station-marker-${station.id}`);
@@ -988,7 +989,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       const isSelected = selectedStation?.id === station.id;
 
       button.className = [
-        "cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold shadow-lg transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300",
+        "block cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold shadow-lg transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300",
         isCold
           ? "border-sky-300 bg-sky-600/95 text-white"
           : station.temperatureC !== null
@@ -1011,7 +1012,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         handleSelectStation(station);
       });
 
-      const marker = new maplibregl.Marker({ element: button })
+      wrapper.appendChild(button);
+      const marker = new maplibregl.Marker({ element: wrapper })
         .setLngLat([station.lon, station.lat])
         .addTo(map);
       nextMarkers.push(marker);

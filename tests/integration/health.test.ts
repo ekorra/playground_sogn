@@ -1,8 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { GET } from "@/app/api/health/route";
 
 describe("GET /api/health", () => {
-  it("returns HTTP 200 with ok status and no-store cache header", async () => {
+  const originalCommitSha = process.env.APP_COMMIT_SHA;
+  const originalRevision = process.env.K_REVISION;
+
+  afterEach(() => {
+    if (originalCommitSha === undefined) {
+      delete process.env.APP_COMMIT_SHA;
+    } else {
+      process.env.APP_COMMIT_SHA = originalCommitSha;
+    }
+    if (originalRevision === undefined) {
+      delete process.env.K_REVISION;
+    } else {
+      process.env.K_REVISION = originalRevision;
+    }
+  });
+
+  it("returns HTTP 200 with ok status, version metadata, and no-store cache header", async () => {
+    delete process.env.APP_COMMIT_SHA;
+    delete process.env.K_REVISION;
+
     const response = await GET();
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -10,6 +29,23 @@ describe("GET /api/health", () => {
     const body = await response.json();
     expect(body.status).toBe("ok");
     expect(body.service).toBe("playground-sogn");
+    expect(typeof body.version).toBe("string");
+    expect(body.commitSha).toBeNull();
+    expect(body.shortSha).toBeNull();
+    expect(body.revision).toBeNull();
     expect(typeof body.timestamp).toBe("string");
+  });
+
+  it("exposes APP_COMMIT_SHA (with shortSha) and Cloud Run K_REVISION when set", async () => {
+    process.env.APP_COMMIT_SHA = "8ccf84c45ba1463be6e5ed533a2a11731b7c2a54";
+    process.env.K_REVISION = "playground-sogn-00012-abc";
+
+    const response = await GET();
+    expect(response.status).toBe(200);
+
+    const body = await response.json();
+    expect(body.commitSha).toBe("8ccf84c45ba1463be6e5ed533a2a11731b7c2a54");
+    expect(body.shortSha).toBe("8ccf84c");
+    expect(body.revision).toBe("playground-sogn-00012-abc");
   });
 });

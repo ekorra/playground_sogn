@@ -339,7 +339,39 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const [viewState, setViewState] = useState<MapViewState>(DEFAULT_MAP_VIEW_STATE);
   const [panelOpen, setPanelOpen] = useState(false);
   const [tileWarning, setTileWarning] = useState<string | null>(null);
+  const [buildInfo, setBuildInfo] = useState<{
+    readonly version: string;
+    readonly commitSha: string | null;
+    readonly shortSha: string | null;
+    readonly revision: string | null;
+  } | null>(null);
   const stateRef = useRef<MapViewState>(DEFAULT_MAP_VIEW_STATE);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/health", { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const json = (await response.json()) as {
+          version?: unknown;
+          commitSha?: unknown;
+          shortSha?: unknown;
+          revision?: unknown;
+        };
+        if (typeof json.version === "string") {
+          setBuildInfo({
+            version: json.version,
+            commitSha: typeof json.commitSha === "string" ? json.commitSha : null,
+            shortSha: typeof json.shortSha === "string" ? json.shortSha : null,
+            revision: typeof json.revision === "string" ? json.revision : null,
+          });
+        }
+      })
+      .catch(() => {
+        // Diskret: ignorer feil ved henting av versjonsmetadata
+      });
+    return () => controller.abort();
+  }, []);
 
   // 3D-terreng og PC-navigasjon (2D som standard ved oppstart)
   const [hillshadeEnabled, setHillshadeEnabled] = useState(false);
@@ -2182,9 +2214,27 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       <div className="pointer-events-none fixed inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 sm:p-4">
         <div className="pointer-events-none flex max-h-[calc(100dvh-2rem)] w-[min(21rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto">
           <header className="pointer-events-auto w-fit rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2 shadow-lg backdrop-blur">
-            <h1 className="text-base font-bold tracking-tight text-slate-100 sm:text-lg">
-              Playground Sogn
-            </h1>
+            <div className="flex items-baseline gap-2">
+              <h1 className="text-base font-bold tracking-tight text-slate-100 sm:text-lg">
+                Playground Sogn
+              </h1>
+              {buildInfo && (
+                <span
+                  data-testid="app-version"
+                  title={[
+                    `v${buildInfo.version}`,
+                    buildInfo.commitSha ? `commit ${buildInfo.commitSha}` : null,
+                    buildInfo.revision ? `rev ${buildInfo.revision}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  className="font-mono text-[10px] text-slate-500"
+                >
+                  v{buildInfo.version}
+                  {buildInfo.shortSha ? ` · ${buildInfo.shortSha}` : ""}
+                </span>
+              )}
+            </div>
             <p className="font-mono text-[11px] text-slate-400">
               Sogndal · {viewState.lat.toFixed(3)}°N, {viewState.lng.toFixed(3)}°E · z
               {viewState.zoom.toFixed(1)}

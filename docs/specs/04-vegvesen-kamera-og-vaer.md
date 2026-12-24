@@ -1,6 +1,6 @@
 # Spec 04: Statens vegvesen (vegkameraer og værstasjoner)
 
-**Status:** Implemented / Pending CI  
+**Status:** Implemented  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-005`
 

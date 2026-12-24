@@ -1,6 +1,6 @@
 # Spec 05: Sogndal Skisenter og lokale webkameraer
 
-**Status:** Implemented / Pending CI  
+**Status:** Implemented  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-006`
 

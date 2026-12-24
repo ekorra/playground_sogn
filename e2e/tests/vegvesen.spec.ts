@@ -147,6 +147,98 @@ const CAMERAS_FIXTURE = {
   },
 };
 
+const EMPTY_LOCAL_CAMERAS_FIXTURE = {
+  bbox: SOGNDAL_BBOX,
+  fetchedAt: "2026-12-23T12:00:00.000Z",
+  count: 0,
+  cameras: [],
+};
+
+const LOCAL_CAMERAS_FIXTURE = {
+  bbox: SOGNDAL_BBOX,
+  fetchedAt: "2026-12-23T12:00:00.000Z",
+  count: 3,
+  cameras: [
+    {
+      id: "hodlekve-skisenter",
+      name: "Sogndal Skisenter – Hodlekve",
+      area: "Sogndalsdalen",
+      provider: "local",
+      lat: 61.285,
+      lon: 6.993,
+      elevationM: 475,
+      direction: null,
+      orientation: null,
+      roadNumber: null,
+      roadLabel: null,
+      imageUrl:
+        "https://cdn.norwaylive.tv/snapshots/6637b019-aeab-4a45-b671-f1f9bae39d09/kam2utsnitt1.jpg",
+      pageUrl: "https://www.sogndalskisenter.no/sno-og-vaer",
+      updatedAt: null,
+      publicationTime: null,
+      status: "available",
+      rawAvailability: null,
+      freshness: "unknown",
+      ageMinutes: null,
+      attribution: "Sogndal Skisenter / Norway Live",
+      embedAllowed: true,
+      rightsStatus: "public-page-attribution",
+      rightsNotes: "Offentlig stillbilde via Norway Live.",
+    },
+    {
+      id: "rindabotn-skisenter",
+      name: "Sogndal Skisenter – Rindabotn",
+      area: "Sogndalsdalen",
+      provider: "local",
+      lat: 61.3045,
+      lon: 6.9685,
+      elevationM: 980,
+      direction: null,
+      orientation: null,
+      roadNumber: null,
+      roadLabel: null,
+      imageUrl:
+        "https://cdn.norwaylive.tv/snapshots/6637b019-aeab-4a45-b671-f1f9bae39d09/kam1utsnitt1.jpg",
+      pageUrl: "https://www.sogndalskisenter.no/sno-og-vaer",
+      updatedAt: null,
+      publicationTime: null,
+      status: "available",
+      rawAvailability: null,
+      freshness: "unknown",
+      ageMinutes: null,
+      attribution: "Sogndal Skisenter / Norway Live",
+      embedAllowed: true,
+      rightsStatus: "public-page-attribution",
+      rightsNotes: "Offentlig stillbilde via Norway Live.",
+    },
+    {
+      id: "link-only-demo",
+      name: "Link-only Testkamera",
+      area: "Hafslo",
+      provider: "local",
+      lat: 61.32,
+      lon: 7.21,
+      elevationM: 325,
+      direction: null,
+      orientation: null,
+      roadNumber: null,
+      roadLabel: null,
+      imageUrl: null,
+      pageUrl: "https://www.sognskisenter.no/webcams",
+      updatedAt: null,
+      publicationTime: null,
+      status: "available",
+      rawAvailability: null,
+      freshness: "unknown",
+      ageMinutes: null,
+      attribution: "Sogn Skisenter (Heggmyrane)",
+      embedAllowed: false,
+      rightsStatus: "link-only",
+      rightsNotes: "Test av ren kildelenke.",
+    },
+  ],
+};
+
 const WEATHER_FIXTURE = {
   type: "FeatureCollection",
   features: [
@@ -226,6 +318,7 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
   page,
 }) => {
   let cameraFetchCount = 0;
+  let localCameraFetchCount = 0;
   let weatherFetchCount = 0;
 
   await page.route("https://cache.kartverket.no/**", (route) =>
@@ -255,6 +348,14 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
       body: JSON.stringify(CAMERAS_FIXTURE),
     });
   });
+  await page.route("**/api/cameras/local**", (route) => {
+    localCameraFetchCount += 1;
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(EMPTY_LOCAL_CAMERAS_FIXTURE),
+    });
+  });
   await page.route("**/api/vegvesen/weather**", (route) => {
     weatherFetchCount += 1;
     route.fulfill({
@@ -269,23 +370,25 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
 
   // Verify lazy loading before toggling either layer
   const vegvesenControls = page.getByRole("region", {
-    name: "Lag fra Statens vegvesen",
+    name: "Kameraer og vegvær",
   });
   await expect(vegvesenControls).toBeVisible();
 
-  const camerasCheckbox = vegvesenControls.getByRole("checkbox", { name: "Vegkameraer" });
+  const camerasCheckbox = vegvesenControls.getByRole("checkbox", { name: "Webkameraer" });
   const weatherCheckbox = vegvesenControls.getByRole("checkbox", {
     name: "Vegværstasjoner",
   });
   await expect(camerasCheckbox).not.toBeChecked();
   await expect(weatherCheckbox).not.toBeChecked();
   expect(cameraFetchCount).toBe(0);
+  expect(localCameraFetchCount).toBe(0);
   expect(weatherFetchCount).toBe(0);
 
   // Toggle cameras ON
   const initialCamerasResponse = page.waitForResponse("**/api/vegvesen/cameras");
+  const initialLocalResponse = page.waitForResponse("**/api/cameras/local");
   await camerasCheckbox.check();
-  await initialCamerasResponse;
+  await Promise.all([initialCamerasResponse, initialLocalResponse]);
   await expect(vegvesenControls.getByText("3/3")).toBeVisible();
   await expect(
     vegvesenControls.getByText("1 utilgjengelige · 1 gamle (> 60 min)"),
@@ -295,13 +398,14 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
   ).toBeVisible();
 
   // Filter to available cameras only and back to all
-  await vegvesenControls.getByRole("button", { name: "Tilgjengelige" }).click();
+  const statusGroup = vegvesenControls.getByRole("group", { name: "Kamerastatus" });
+  await statusGroup.getByRole("button", { name: "Tilgjengelige" }).click();
   await expect(vegvesenControls.getByText("2/3")).toBeVisible();
   await expect(
     vegvesenControls.getByRole("button", { name: "Vis kameraer (2)" }),
   ).toBeVisible();
 
-  await vegvesenControls.getByRole("button", { name: "Alle" }).click();
+  await statusGroup.getByRole("button", { name: "Alle" }).click();
   await expect(vegvesenControls.getByText("3/3")).toBeVisible();
 
   // Toggle road weather stations ON
@@ -315,7 +419,7 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
   // Open camera list and select Sogndalsfjøra (Kaupanger)
   await vegvesenControls.getByRole("button", { name: "Vis kameraer (3)" }).click();
   const cameraList = vegvesenControls.getByRole("list", {
-    name: "Liste over vegkameraer",
+    name: "Liste over kameraer",
   });
   await cameraList.getByRole("button", { name: /Sogndalsfjøra.*Kaupanger/ }).click();
 
@@ -393,9 +497,199 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
   ).toBeHidden();
 });
 
-test("validates availableOnly query parameter on Vegvesen cameras API route", async ({
+test("displays local cameras alongside Vegvesen with source filter, object-contain image refresh, and link-only fallbacks", async ({
+  page,
+}) => {
+  const singleVegvesenFixture = {
+    ...CAMERAS_FIXTURE,
+    features: [CAMERAS_FIXTURE.features[0]],
+    meta: {
+      ...CAMERAS_FIXTURE.meta,
+      totalCount: 1,
+      availableCount: 1,
+      unavailableCount: 0,
+      staleCount: 0,
+    },
+  };
+
+  await page.route("https://cache.kartverket.no/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("https://gis3.nve.no/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("**/api/tiles/nve-runout/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("**/api/avalanche/forecast**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(MINIMAL_FORECAST_FIXTURE),
+    }),
+  );
+  await page.route("**/api/vegvesen/cameras**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(singleVegvesenFixture),
+    }),
+  );
+  await page.route("**/api/cameras/local**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(LOCAL_CAMERAS_FIXTURE),
+    }),
+  );
+  await page.route("https://cdn.norwaylive.tv/**", (route) => {
+    if (route.request().url().includes("kam1utsnitt1")) {
+      return route.fulfill({ status: 500, body: "Upstream image error" });
+    }
+    return route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG });
+  });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  const controls = page.getByRole("region", { name: "Kameraer og vegvær" });
+  const initialResponses = Promise.all([
+    page.waitForResponse("**/api/vegvesen/cameras"),
+    page.waitForResponse("**/api/cameras/local"),
+  ]);
+  await controls.getByRole("checkbox", { name: "Webkameraer" }).check();
+  await initialResponses;
+
+  await expect(controls.getByText("4/4")).toBeVisible();
+
+  const sourceGroup = controls.getByRole("group", { name: "Kilde" });
+  await sourceGroup.getByRole("button", { name: "Vegvesen" }).click();
+  await expect(controls.getByText("1/1")).toBeVisible();
+
+  await sourceGroup.getByRole("button", { name: "Lokale" }).click();
+  await expect(controls.getByText("3/3")).toBeVisible();
+
+  await controls.getByRole("button", { name: "Vis kameraer (3)" }).click();
+  const cameraList = controls.getByRole("list", { name: "Liste over kameraer" });
+
+  // Open Hodlekve: direct embed with object-contain, attribution, source link, and ?t= refresh
+  await cameraList.getByRole("button", { name: /Hodlekve/ }).click();
+  const localModal = page.getByRole("dialog", { name: "Lokalt webkamera" });
+  await expect(localModal).toBeVisible();
+  await expect(localModal.getByText("Lokalt kamera", { exact: true })).toBeVisible();
+  await expect(localModal.getByText(/Sogndal Skisenter \/ Norway Live/).first()).toBeVisible();
+  await expect(localModal.getByRole("link", { name: "Åpne hos kilde ↗" })).toHaveAttribute(
+    "href",
+    "https://www.sogndalskisenter.no/sno-og-vaer",
+  );
+
+  const img = localModal.locator("img");
+  await expect(img).toBeVisible();
+  await expect(img).toHaveClass(/object-contain/);
+  const initialSrc = await img.getAttribute("src");
+  expect(initialSrc).toContain("kam2utsnitt1.jpg?t=");
+
+  const refreshLocal = page.waitForResponse("**/api/cameras/local");
+  await localModal.getByRole("button", { name: "Oppdater bilde" }).click();
+  await refreshLocal;
+  const refreshedSrc = await img.getAttribute("src");
+  expect(refreshedSrc).toContain("?t=");
+  expect(refreshedSrc).not.toBe(initialSrc);
+
+  await localModal.getByRole("button", { name: "Lukk kamera" }).click();
+
+  // Open Rindabotn: image fails (HTTP 500) -> automatic onError fallback to link-only
+  await cameraList.getByRole("button", { name: /Rindabotn/ }).click();
+  await expect(localModal).toBeVisible();
+  await expect(
+    localModal.getByRole("link", { name: "Se webkamera hos kilde ↗" }),
+  ).toHaveAttribute("href", "https://www.sogndalskisenter.no/sno-og-vaer");
+  await expect(localModal.locator("img")).toHaveCount(0);
+
+  await localModal.getByRole("button", { name: "Lukk kamera" }).click();
+
+  // Open link-only camera: embedAllowed: false -> link-only card with source link
+  await cameraList.getByRole("button", { name: /Link-only Testkamera/ }).click();
+  await expect(localModal).toBeVisible();
+  await expect(
+    localModal.getByRole("link", { name: "Se webkamera hos kilde ↗" }),
+  ).toHaveAttribute("href", "https://www.sognskisenter.no/webcams");
+  await expect(localModal.locator("img")).toHaveCount(0);
+});
+
+test("keeps local cameras available when Vegvesen cameras API fails", async ({ page }) => {
+  await page.route("https://cache.kartverket.no/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("https://gis3.nve.no/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("**/api/tiles/nve-runout/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("**/api/avalanche/forecast**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(MINIMAL_FORECAST_FIXTURE),
+    }),
+  );
+  await page.route("**/api/vegvesen/cameras**", (route) =>
+    route.fulfill({
+      status: 502,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "Upstream unavailable" }),
+    }),
+  );
+  await page.route("**/api/cameras/local**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(LOCAL_CAMERAS_FIXTURE),
+    }),
+  );
+  await page.route("https://cdn.norwaylive.tv/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  const controls = page.getByRole("region", { name: "Kameraer og vegvær" });
+  const responses = Promise.all([
+    page.waitForResponse("**/api/vegvesen/cameras"),
+    page.waitForResponse("**/api/cameras/local"),
+  ]);
+  await controls.getByRole("checkbox", { name: "Webkameraer" }).check();
+  await responses;
+
+  await expect(controls.getByRole("alert")).toContainText(
+    "Kunne ikke hente vegkameraer fra Statens vegvesen akkurat nå.",
+  );
+  await expect(controls.getByText("3/3")).toBeVisible();
+
+  await controls.getByRole("button", { name: "Vis kameraer (3)" }).click();
+  await controls
+    .getByRole("list", { name: "Liste over kameraer" })
+    .getByRole("button", { name: /Hodlekve/ })
+    .click();
+
+  const localModal = page.getByRole("dialog", { name: "Lokalt webkamera" });
+  await expect(localModal).toBeVisible();
+  await expect(localModal.locator("img")).toBeVisible();
+});
+
+test("validates query parameters on Vegvesen and local camera API routes", async ({
   request,
 }) => {
   const response = await request.get("/api/vegvesen/cameras?availableOnly=invalid");
   expect(response.status()).toBe(400);
+
+  const localOk = await request.get("/api/cameras/local");
+  expect(localOk.status()).toBe(200);
+  const localBody = await localOk.json();
+  expect(localBody.count).toBe(5);
+
+  const localBad = await request.get("/api/cameras/local?bbox=invalid");
+  expect(localBad.status()).toBe(400);
 });

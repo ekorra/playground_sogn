@@ -2,19 +2,28 @@
 
 import { useEffect, useState } from "react";
 import {
+  LOCAL_CAMERA_BADGE_CLASS,
+  VEGVESEN_SOURCE_BADGE_CLASS,
+} from "@/config/local-cameras";
+import {
   CAMERA_FRESHNESS_META,
   VEGVESEN_SHORT_ATTRIBUTION,
   formatAgeLabel,
   formatCameraAvailabilityReason,
 } from "@/config/vegvesen";
-import type { VegvesenCameraFeature, VegvesenWeatherStation } from "@/types/vegvesen";
+import {
+  buildRefreshableImageUrl,
+  resolveCameraDisplayMode,
+} from "@/lib/cameras/local-cameras";
+import type { CameraFeature } from "@/types/cameras";
+import type { VegvesenWeatherStation } from "@/types/vegvesen";
 
 interface CameraModalProps {
-  readonly camera: VegvesenCameraFeature | null;
-  readonly siblingCameras: readonly VegvesenCameraFeature[];
+  readonly camera: CameraFeature | null;
+  readonly siblingCameras: readonly CameraFeature[];
   readonly nearbyWeather: VegvesenWeatherStation | null;
   readonly refreshing: boolean;
-  readonly onSelectCamera: (feature: VegvesenCameraFeature) => void;
+  readonly onSelectCamera: (feature: CameraFeature) => void;
   readonly onRefresh: () => void;
   readonly onClose: () => void;
 }
@@ -31,11 +40,6 @@ function formatNorwegianDateTime(iso: string | null): string | null {
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
-}
-
-function buildImageSrc(baseUrl: string, cacheBuster: number): string {
-  const separator = baseUrl.includes("?") ? "&" : "?";
-  return `${baseUrl}${separator}cacheBuster=${cacheBuster}`;
 }
 
 export function CameraModal({
@@ -66,22 +70,59 @@ export function CameraModal({
   }
 
   const cam = camera.properties;
+  const isLocal = cam.provider === "local";
   const meta = CAMERA_FRESHNESS_META[cam.freshness];
   const reasonLabel = formatCameraAvailabilityReason(cam.rawAvailability);
   const formattedTime = formatNorwegianDateTime(cam.updatedAt);
   const ageLabel = formatAgeLabel(cam.ageMinutes);
   const currentImageKey = `${cam.id}-${cacheBuster}`;
   const imageLoadFailed = failedKey === currentImageKey;
+  const displayMode = resolveCameraDisplayMode(cam, imageLoadFailed);
+  const isVegvesenUnavailable = !isLocal && cam.status === "unavailable";
 
-  const canShowImage =
-    cam.embedAllowed && cam.imageUrl !== null && cam.status !== "unavailable";
-  const imageSrc = canShowImage && cam.imageUrl ? buildImageSrc(cam.imageUrl, cacheBuster) : null;
+  const imageSrc =
+    !isVegvesenUnavailable && displayMode === "embed" && cam.imageUrl
+      ? buildRefreshableImageUrl(
+          cam.imageUrl,
+          cacheBuster,
+          isLocal ? "t" : "cacheBuster",
+        )
+      : null;
+
+  const directionLabel = cam.orientation ?? cam.direction ?? null;
+
+  const subtitleParts: string[] = [];
+  if (isLocal) {
+    if (cam.area) subtitleParts.push(cam.area);
+    if (cam.elevationM !== null) subtitleParts.push(`${cam.elevationM} moh.`);
+    if (directionLabel) subtitleParts.push(`Retning: ${directionLabel}`);
+    subtitleParts.push(cam.attribution);
+  } else {
+    if (cam.area) subtitleParts.push(cam.area);
+    if (cam.elevationM !== null) subtitleParts.push(`${cam.elevationM} moh.`);
+    if (directionLabel) subtitleParts.push(`Retning: ${directionLabel}`);
+    subtitleParts.push(VEGVESEN_SHORT_ATTRIBUTION);
+    subtitleParts.push(
+      formattedTime ? `Oppdatert ${formattedTime}` : "Tidspunkt ukjent",
+    );
+  }
+
+  const subtitleText =
+    subtitleParts.join(" · ") + (!isLocal && ageLabel ? ` (${ageLabel} siden)` : "");
 
   const handleManualRefresh = () => {
     setFailedKey(null);
     setCacheBuster((prev) => Math.max(Date.now(), prev + 1));
     onRefresh();
   };
+
+  const linkOnlyMetadata = [
+    cam.area ?? null,
+    cam.elevationM !== null ? `${cam.elevationM} moh.` : null,
+    cam.attribution,
+  ]
+    .filter((item): item is string => Boolean(item))
+    .join(" · ");
 
   return (
     <div
@@ -95,30 +136,34 @@ export function CameraModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Vegkamera"
+        aria-label={isLocal ? "Lokalt webkamera" : "Vegkamera"}
         className="max-h-[90dvh] w-[min(42rem,100%)] overflow-y-auto rounded-2xl border border-slate-700/90 bg-slate-900 text-slate-100 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-800 px-4 py-3.5 sm:px-5">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-semibold text-slate-100">{cam.name}</h2>
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                  isLocal ? LOCAL_CAMERA_BADGE_CLASS : VEGVESEN_SOURCE_BADGE_CLASS
+                }`}
+              >
+                {isLocal ? "Lokalt kamera" : "Statens vegvesen"}
+              </span>
               {cam.roadLabel && (
                 <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-medium text-slate-200">
                   {cam.roadLabel}
                 </span>
               )}
-              <span
-                className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
-              >
-                {meta.label}
-              </span>
+              {!isLocal && (
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
+                >
+                  {meta.label}
+                </span>
+              )}
             </div>
-            <p className="text-xs text-slate-400">
-              {cam.orientation ? `Retning: ${cam.orientation} · ` : ""}
-              {cam.provider === "vegvesen" ? VEGVESEN_SHORT_ATTRIBUTION : "Lokalt kamera"}
-              {formattedTime ? ` · Oppdatert ${formattedTime}` : " · Tidspunkt ukjent"}
-              {ageLabel ? ` (${ageLabel} siden)` : ""}
-            </p>
+            <p className="text-xs text-slate-400">{subtitleText}</p>
           </div>
 
           <button
@@ -140,9 +185,10 @@ export function CameraModal({
             >
               {siblingCameras.map((sibling, index) => {
                 const selected = sibling.id === camera.id;
-                const tabLabel = sibling.properties.orientation
-                  ? sibling.properties.orientation
-                  : `Retning ${index + 1}`;
+                const tabLabel =
+                  sibling.properties.orientation ??
+                  sibling.properties.direction ??
+                  `Retning ${index + 1}`;
                 return (
                   <button
                     key={sibling.id}
@@ -166,7 +212,7 @@ export function CameraModal({
             </div>
           )}
 
-          {cam.freshness === "unavailable" && (
+          {!isLocal && cam.freshness === "unavailable" && (
             <div
               role="alert"
               className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-200"
@@ -176,7 +222,7 @@ export function CameraModal({
             </div>
           )}
 
-          {cam.freshness === "stale" && (
+          {!isLocal && cam.freshness === "stale" && (
             <div
               role="status"
               className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs text-amber-200"
@@ -187,7 +233,7 @@ export function CameraModal({
             </div>
           )}
 
-          {cam.freshness === "unknown" && (
+          {!isLocal && cam.freshness === "unknown" && (
             <div
               role="status"
               className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs text-sky-200"
@@ -198,49 +244,55 @@ export function CameraModal({
           )}
 
           <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-            {!cam.embedAllowed ? (
-              <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-                <p className="text-sm text-slate-300">
-                  Direkte visning er ikke tillatt for dette kameraet.
-                </p>
-                <a
-                  href={cam.pageUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-lg border border-sky-500/50 bg-sky-500/20 px-3.5 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/30"
-                >
-                  Åpne hos kilden ↗
-                </a>
-              </div>
-            ) : cam.status === "unavailable" || !imageSrc ? (
+            {isVegvesenUnavailable ? (
               <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
                 <p className="text-sm font-medium text-rose-200">{reasonLabel}</p>
                 <p className="text-xs text-slate-400">
                   Prøv manuell oppdatering senere eller sjekk trafikkartet hos Statens vegvesen.
                 </p>
               </div>
-            ) : imageLoadFailed ? (
+            ) : displayMode === "link-only" || !imageSrc ? (
               <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-                <p className="text-sm font-medium text-amber-200">
-                  Kunne ikke laste kamerabilde fra kilden akkurat nå.
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-slate-100">{cam.name}</p>
+                  {linkOnlyMetadata && (
+                    <p className="text-xs text-slate-400">{linkOnlyMetadata}</p>
+                  )}
+                </div>
+                <p className="max-w-md text-xs text-slate-300">
+                  {imageLoadFailed
+                    ? "Kunne ikke laste kamerabilde direkte fra kilden akkurat nå."
+                    : "Direkte bildevisning er deaktivert for dette kameraet. Åpne kildesiden for å se oppdatert bilde."}
                 </p>
-                <button
-                  type="button"
-                  onClick={handleManualRefresh}
-                  className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-100 hover:bg-slate-700"
-                >
-                  Prøv igjen
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <a
+                    href={cam.pageUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-lg border border-violet-400/50 bg-violet-500/20 px-3.5 py-2 text-xs font-semibold text-violet-100 transition hover:bg-violet-500/30"
+                  >
+                    Se webkamera hos kilde ↗
+                  </a>
+                  {imageLoadFailed && cam.embedAllowed && cam.imageUrl && (
+                    <button
+                      type="button"
+                      onClick={handleManualRefresh}
+                      className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-100 transition hover:bg-slate-700"
+                    >
+                      Prøv igjen
+                    </button>
+                  )}
+                </div>
               </div>
             ) : (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 key={currentImageKey}
                 src={imageSrc}
-                alt={`Vegkamera: ${cam.name}${cam.orientation ? ` mot ${cam.orientation}` : ""}`}
+                alt={`${isLocal ? "Lokalt webkamera" : "Vegkamera"}: ${cam.name}${directionLabel ? ` mot ${directionLabel}` : ""}`}
                 referrerPolicy="no-referrer"
                 onError={() => setFailedKey(currentImageKey)}
-                className="aspect-[4/3] w-full bg-slate-950 object-contain"
+                className="aspect-[16/9] w-full bg-slate-950 object-contain"
               />
             )}
           </div>
@@ -277,7 +329,9 @@ export function CameraModal({
             <div className="space-y-0.5 text-[11px] text-slate-400">
               <p>{cam.attribution}</p>
               <p className="text-[10px] text-slate-500">
-                Merk: Oppdateringstidspunkt viser siste katalogmetadata, ikke garantert opptakstidspunkt.
+                {isLocal
+                  ? "Bildet lastes direkte fra kilden uten server-side proxy og vises ubeskåret med kreditering."
+                  : "Merk: Oppdateringstidspunkt viser siste katalogmetadata, ikke garantert opptakstidspunkt."}
               </p>
             </div>
 
@@ -288,7 +342,7 @@ export function CameraModal({
                 rel="noopener noreferrer"
                 className="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
               >
-                Vegvesen trafikk ↗
+                {isLocal ? "Åpne hos kilde ↗" : "Vegvesen trafikk ↗"}
               </a>
               <button
                 type="button"

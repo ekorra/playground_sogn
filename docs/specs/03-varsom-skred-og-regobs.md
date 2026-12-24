@@ -1,6 +1,6 @@
 # Spec 03: Skredvarsel (Varsom) og observasjoner (Regobs)
 
-**Status:** Implemented / Pending CI  
+**Status:** Implemented  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-004`
 

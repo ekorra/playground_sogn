@@ -1,6 +1,6 @@
 # Spec 09: Snøkartlag (aggregert snø og snø fremover) med tidsslider, periodevelger og punkt-snødybde
 
-**Status:** Approved / Ready for implementation  
+**Status:** Implemented  
 **Fase:** 1 / 2 (Kartutvidelse — gratis-først)  
 **Backlog:** `task-012`
 
@@ -96,4 +96,4 @@ Gi brukeren interaktive snøkartlag rett i `SogndalMap` (uten eksterne lenker el
 - [x] Interaktivt snølag i `SogndalMap` (av som standard) med modus (**Aggregert snø** / **Snø fremover**), **10-dagers slider**, fri **`fra`–`til`-periodevelger**, tegnforklaring og klikk-i-kartet for snødybde i begge modus.
 - [x] Ingen eksterne Windy-lenker eller betalte API-nøkler.
 - [x] Enhets- og integrasjonstester i `tests/unit/` og `tests/integration/` (UTM33-projeksjon, dato-/periodevalidering, GTS-parsing og summering av `sdfsw`/`NoDataValue`, flisproxy-cache og stale-fallback).
-- [ ] `e2e/` holdes urørt uten eksplisitt godkjenning, og `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` passerer grønt.
+- [x] `e2e/` holdes urørt uten eksplisitt godkjenning, og `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` passerer grønt.

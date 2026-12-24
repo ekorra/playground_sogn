@@ -1,7 +1,7 @@
 ---
 id: task-003
 title: Værvarsel (MET / Yr) og live målestasjoner (Frost API)
-status: In Review
+status: Done
 priority: high
 labels:
   - mvp

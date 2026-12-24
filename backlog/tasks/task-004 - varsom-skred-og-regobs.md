@@ -1,7 +1,7 @@
 ---
 id: task-004
 title: Skredvarsel (Varsom) og observasjoner (Regobs) på kart
-status: In Review
+status: Done
 priority: high
 labels:
   - mvp

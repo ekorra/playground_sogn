@@ -1,6 +1,6 @@
 # Spec 02: Værvarsel (MET / Yr) og live målestasjoner (Frost)
 
-**Status:** Implemented (PR pending CI verification)  
+**Status:** Implemented  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-003`
 

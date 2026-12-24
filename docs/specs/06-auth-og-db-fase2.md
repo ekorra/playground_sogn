@@ -1,6 +1,6 @@
 # Spec 06: Autentisering, testbrukere og database-grunnmur (Fase 2)
 
-**Status:** In Progress  
+**Status:** Partially Implemented (`task-007` Done, `task-011` To Do)  
 **Fase:** 2  
 **Backlog:** `task-007` (grunnmur), `task-011` (favorittsteder med PostGIS)
 

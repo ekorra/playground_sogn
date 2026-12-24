@@ -1,7 +1,7 @@
 ---
 id: task-005
 title: Statens vegvesen – vegkameraer og vegværstasjoner
-status: In Review
+status: Done
 priority: medium
 labels:
   - mvp

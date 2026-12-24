@@ -1,7 +1,7 @@
 ---
 id: task-007
 title: Autentisering, testbrukere og database-grunnmur (Firebase Auth + Neon PostGIS)
-status: In Progress
+status: Done
 priority: low
 labels:
   - phase-2
@@ -20,8 +20,8 @@ Favorittsteder i kartet (`favorite_locations`) er splittet ut i `task-011`.
 Se spesifikasjon: `docs/specs/06-auth-og-db-fase2.md`.
 
 ## Acceptance Criteria
-- [ ] Drizzle ORM + PostGIS-migrering (`postgis`-extension + `users`-tabell) på plass
-- [ ] Server-side verifisering av Firebase JWT (`Authorization: Bearer <token>`) og `GET /api/auth/me`
-- [ ] Minimal innloggingskomponent i UI (Google Sign-In + Auth Emulator-støtte)
-- [ ] Isolert seed-script for testbrukere med harde guardrails (aldri mot prod)
-- [ ] Enhets-, integrasjons- og E2E-tester + CI med PostGIS-container passerer
+- [x] Drizzle ORM + PostGIS-migrering (`postgis`-extension + `users`-tabell) på plass
+- [x] Server-side verifisering av Firebase JWT (`Authorization: Bearer <token>`) og `GET /api/auth/me`
+- [x] Minimal innloggingskomponent i UI (Google Sign-In + Auth Emulator-støtte)
+- [x] Isolert seed-script for testbrukere med harde guardrails (aldri mot prod)
+- [x] Enhets-, integrasjons- og E2E-tester + CI med PostGIS-container passerer

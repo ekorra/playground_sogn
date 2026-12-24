@@ -10,34 +10,82 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    name: Lint, Typecheck, Tests & Build
+  changes:
+    name: Detect changed paths
     runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for non-documentation changes
+        id: filter
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          elif [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ] || [ -z "${{ github.event.before }}" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          else
+            CHANGED=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" || true)
+          fi
+
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          if [ -z "$CHANGED" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          elif echo "$CHANGED" | grep -qvE '^(backlog/|docs/|[^/]+\.md$)'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  verify:
+    name: Lint, Typecheck, Tests & Build
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip verify on docs/backlog-only changes
+        if: needs.changes.outputs.code != 'true'
+        run: echo "Kun dokumentasjon/backlog endret — hopper over lint, typecheck, tester og bygg."
+
+      - name: Checkout repository
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
+        if: needs.changes.outputs.code == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Install dependencies
+        if: needs.changes.outputs.code == 'true'
         run: npm ci || npm install
 
       - name: Lint
+        if: needs.changes.outputs.code == 'true'
         run: npm run lint
 
       - name: Typecheck
+        if: needs.changes.outputs.code == 'true'
         run: npm run typecheck
 
       - name: Unit & integration tests (Vitest)
+        if: needs.changes.outputs.code == 'true'
         run: npm run test
 
       - name: Build Next.js app
+        if: needs.changes.outputs.code == 'true'
         run: npm run build
 
       - name: Upload Next.js build artifact
+        if: needs.changes.outputs.code == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: next-build
@@ -49,7 +97,8 @@ jobs:
 
   e2e:
     name: E2E Smoke Tests (Playwright)
-    needs: verify
+    needs: [changes, verify]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:

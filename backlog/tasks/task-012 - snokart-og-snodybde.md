@@ -1,7 +1,7 @@
 ---
 id: task-012
 title: Snøkartlag (NVE seNorge) – aggregert snø, snø fremover, tidsslider og punkt-snødybde
-status: In Review
+status: Done
 priority: medium
 labels:
   - map
@@ -37,4 +37,4 @@ Se fullstendig spesifikasjon: `docs/specs/09-snokart-og-snodybde.md`.
 - [x] `GET /api/snow/point` mot NVE GTS (`sd` og `sdfsw`) med valgfri `fra`–`til`-periode, aggregering, caching og `stale: true`-fallback
 - [x] Snøkart-UI i `SogndalMap` (av som standard) med modus (**Aggregert snø** / **Snø fremover**), **10-dagers tidsslider**, fri **`fra`–`til`-periodevelger**, opasitet og tegnforklaring
 - [x] Klikk i kartet viser snødybde (`cm`), akkumulert nysnø (`cm`), netto endring og dag-for-dag oversikt for begge modus
-- [ ] Enhets- og integrasjonstester i `tests/` som passerer grønt sammen med `lint`, `typecheck`, `test`, `build` og `test:e2e`
+- [x] Enhets- og integrasjonstester i `tests/` som passerer grønt sammen med `lint`, `typecheck`, `test`, `build` og `test:e2e`

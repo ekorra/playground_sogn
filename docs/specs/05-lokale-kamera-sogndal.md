@@ -1,6 +1,6 @@
 # Spec 05: Sogndal Skisenter og lokale webkameraer
 
-**Status:** Approved / Ready for implementation (avhenger av `task-005`)  
+**Status:** Implemented / Pending CI  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-006`
 
@@ -25,16 +25,18 @@ Alle kameraer i v1 ligger innenfor `SOGNDAL_BBOX` (`src/config/sogndal.ts`):
 - **Automatisk fallback ved lastefeil (`onError`):** Dersom et direktebilde feiler å laste (nedetid, endret URL eller hotlink-blokkering), bytter kameramodalen automatisk til `"link-only"`-visning med tydelig knapp **«Se webkamera hos kilde ↗»** til `pageUrl`.
 
 ## Datamodell (delt med Spec 04 / `task-005`)
-Felles `CameraSource`-interface i `src/types/cameras.ts` (`provider: "vegvesen" | "local"`):
-- `id`, `name`, `area?`, `provider`, `lat`, `lon`, `elevationM`, `direction?`, `imageUrl`, `pageUrl`, `updatedAt`, `attribution`, `embedAllowed`, `rightsStatus?`, `rightsNotes?`.
+Felles `CameraSource`-interface i `src/types/cameras.ts` (`provider: "vegvesen" | "local"`), re-eksportert av `src/types/vegvesen.ts`:
+- `id`, `name`, `area?`, `provider`, `lat`, `lon`, `elevationM`, `direction?`, `orientation`, `roadNumber`, `roadLabel`, `imageUrl`, `pageUrl`, `updatedAt`, `publicationTime`, `status`, `rawAvailability`, `freshness`, `ageMinutes`, `attribution`, `embedAllowed`, `rightsStatus?`, `rightsNotes?`.
 
 ## Konfigurasjon, hjelpere og API
 - **`src/config/local-cameras.ts`:**
-  - Eksporterer `LOCAL_CAMERAS: readonly CameraSource[]` og `validateLocalCameras(cameras): string[]` (validerer unike ID-er, `provider === "local"`, koordinater innenfor `SOGNDAL_BBOX`, `https://`-protokoll på `pageUrl`/`imageUrl`, ikke-tom `attribution`, og at `embedAllowed: true` krever ikke-null `imageUrl`).
+  - Eksporterer `LOCAL_CAMERAS: readonly CameraSource[]` og `validateLocalCameras(cameras): string[]` (validerer unike ID-er, `provider === "local"`, koordinater innenfor `SOGNDAL_BBOX`, `https://`-protokoll på `pageUrl`/`imageUrl`, ikke-tom `attribution`, gyldig `rightsStatus`, og at `embedAllowed: true` krever ikke-null `imageUrl`).
 - **`src/lib/cameras/local-cameras.ts`:**
   - `getLocalCameras(bbox?)` — filtrerer på `isWithinBbox` (standard `SOGNDAL_BBOX`).
+  - `parseBboxParam(raw)` — validerer `minLon,minLat,maxLon,maxLat` i WGS84.
+  - `localCameraToFeature(camera)` — pakker `CameraSource` som GeoJSON `Point`-feature.
   - `resolveCameraDisplayMode(camera, imageLoadFailed)` — returnerer `"embed"` kun når `camera.embedAllowed && Boolean(camera.imageUrl) && !imageLoadFailed`, ellers `"link-only"`.
-  - `buildRefreshableImageUrl(imageUrl, timestampMs)` — legger til cache-busting query-parameter (`t=<ms>`) for manuell oppdatering uten å ødelegge eksisterende query-streng.
+  - `buildRefreshableImageUrl(imageUrl, timestampMs, paramName?)` — legger til cache-busting query-parameter (`t=<ms>`, eller `cacheBuster=<ms>` for Vegvesen) for manuell oppdatering uten å ødelegge eksisterende query-streng.
 - **`GET /api/cameras/local[?bbox=minLon,minLat,maxLon,maxLat]`:**
   - Returnerer `{ bbox, fetchedAt, count, cameras: CameraSource[] }` med `Cache-Control: public, max-age=300, stale-while-revalidate=1800`.
   - Returnerer `400` med `Cache-Control: no-store` ved ugyldig `bbox`.
@@ -42,14 +44,14 @@ Felles `CameraSource`-interface i `src/types/cameras.ts` (`provider: "vegvesen" 
 ## UI-krav (integrert med `task-005` i `SogndalMap`)
 - Gjenbruk felles kamerapunkt-lag og kameramodal fra `task-005` — ingen duplisering.
 - Hent `/api/cameras/local` lazy sammen med `/api/vegvesen/cameras` (via `Promise.allSettled` slik at lokale kameraer vises uavhengig av om Vegvesen-API-et feiler).
-- Vis tydelig visuell forskjell på kilde (`Lokalt kamera` vs. `Statens vegvesen`) på markør/badge og i modal, samt enkel kildefiltrering (**Alle / Vegvesen / Lokale**) der det passer inn i kamerakontrollen.
+- Vis tydelig visuell forskjell på kilde (`Lokalt kamera` vs. `Statens vegvesen`) på markør/badge og i modal, samt enkel kildefiltrering (**Alle / Vegvesen / Lokale**) i kamerakontrollen (`Kameraer og vegvær`).
 - I kameramodalen:
   - `"embed"`-modus: ubeskåret `<img>` (`object-contain`), stedsnavn, område, høyde (`moh.`), attribusjon, knapp for manuell oppdatering og lenke **«Åpne hos kilde ↗»**.
   - `"link-only"`-modus (`embedAllowed: false` eller `onError`): pent kort med metadata, attribusjon og primærknapp **«Se webkamera hos kilde ↗»** (`target="_blank" rel="noopener noreferrer"`).
 
 ## Akseptansekriterier og testkrav
-- [ ] Rettighetsmatrise dokumentert i Spec 05 og speilet i `src/config/local-cameras.ts` med eksplisitt `embedAllowed`, `attribution`, `pageUrl`, `rightsStatus` og `rightsNotes`.
-- [ ] `GET /api/cameras/local` med `bbox`-validering og filtrering på `SOGNDAL_BBOX`.
-- [ ] Lokale kameraer integrert i felles kamerapunkt-lag og kameramodal fra `task-005`, tydelig merket med kilde og med automatisk fallback-lenke når `embedAllowed: false` eller bildet feiler å laste.
-- [ ] Enhets- og integrasjonstester i `tests/unit/local-cameras.test.ts` og `tests/integration/local-cameras-api.test.ts` (validering av katalog, `resolveCameraDisplayMode`, `buildRefreshableImageUrl`, `bbox`-filtrering og `400`-feilhåndtering).
-- [ ] `e2e/` holdes urørt (ingen endringer i beskyttet E2E-mappe for denne oppgaven), og `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` passerer grønt.
+- [x] Rettighetsmatrise dokumentert i Spec 05 og speilet i `src/config/local-cameras.ts` med eksplisitt `embedAllowed`, `attribution`, `pageUrl`, `rightsStatus` og `rightsNotes`.
+- [x] `GET /api/cameras/local` med `bbox`-validering og filtrering på `SOGNDAL_BBOX`.
+- [x] Lokale kameraer integrert i felles kamerapunkt-lag og kameramodal fra `task-005`, tydelig merket med kilde og med automatisk fallback-lenke når `embedAllowed: false` eller bildet feiler å laste.
+- [x] Enhets- og integrasjonstester i `tests/unit/local-cameras.test.ts` og `tests/integration/local-cameras-api.test.ts` (validering av katalog, `resolveCameraDisplayMode`, `buildRefreshableImageUrl`, `bbox`-filtrering og `400`-feilhåndtering).
+- [x] E2E-tester oppdatert i `e2e/tests/vegvesen.spec.ts` (eksplisitt godkjent av bruker) for felles kamerakontroll, kildefiltrering, direktebilde/fallback og uavhengig `Promise.allSettled`-feilhåndtering.

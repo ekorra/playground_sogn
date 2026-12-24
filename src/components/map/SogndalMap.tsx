@@ -20,6 +20,10 @@ import {
 } from "@/config/map-layers";
 import type { SkiSpot } from "@/config/ski-spots";
 import { SOGNDAL_CENTER } from "@/config/sogndal";
+import {
+  DEFAULT_SNOW_OPACITY,
+  SENORGE_PORTAL_URL,
+} from "@/config/snow-layers";
 import { VEGVESEN_TRAFIKK_URL } from "@/config/vegvesen";
 import {
   REGOBS_CLUSTER_LAYER_ID,
@@ -29,6 +33,19 @@ import {
   getFirstRegobsLayerId,
   syncRegobsMapLayer,
 } from "@/lib/avalanche/regobs-map-layer";
+import {
+  addDays,
+  getSkiSeasonStart,
+  getSliderDatesForMode,
+  getTodayEuropeOslo,
+  validateSnowPeriod,
+} from "@/lib/snow/dates";
+import {
+  SNOW_POINT_HALO_LAYER_ID,
+  SNOW_RASTER_LAYER_ID,
+  syncSnowPointMarker,
+  syncSnowRasterLayer,
+} from "@/lib/snow/snow-map-layer";
 import {
   VEGVESEN_CAMERAS_CLUSTER_LAYER_ID,
   VEGVESEN_CAMERAS_ICON_LAYER_ID,
@@ -50,11 +67,14 @@ import {
   serializeMapStateToSearchParams,
   type MapViewState,
 } from "@/lib/map-url";
+import { localCameraToFeature } from "@/lib/cameras/local-cameras";
 import { AvalancheForecastCard } from "@/components/avalanche/AvalancheForecastCard";
 import { RegobsDetailPanel } from "@/components/avalanche/RegobsDetailPanel";
 import { RegobsLayerControls } from "@/components/avalanche/RegobsLayerControls";
 import { LayerControlPanel } from "@/components/map/LayerControlPanel";
 import { MapLegend } from "@/components/map/MapLegend";
+import { SnowLayerControls } from "@/components/snow/SnowLayerControls";
+import { SnowPointDetailPanel } from "@/components/snow/SnowPointDetailPanel";
 import { SkiSpotBar } from "@/components/weather/SkiSpotBar";
 import { WeatherDetailPanel } from "@/components/weather/WeatherDetailPanel";
 import { CameraModal } from "@/components/vegvesen/CameraModal";
@@ -66,12 +86,22 @@ import type {
   RegobsObservationsResponse,
 } from "@/types/avalanche";
 import type {
+  CameraFeature,
+  CameraSourceFilter,
+  LocalCamerasResponse,
+} from "@/types/cameras";
+import type {
+  SnowLayerTheme,
+  SnowMapMode,
+  SnowPointResponse,
+  SnowPresetId,
+} from "@/types/snow";
+import type {
   PointWeatherForecast,
   StationsApiResponse,
   WeatherStationObservation,
 } from "@/types/weather";
 import type {
-  VegvesenCameraFeature,
   VegvesenCamerasResponse,
   VegvesenWeatherFeature,
   VegvesenWeatherResponse,
@@ -85,12 +115,30 @@ const overlaySourceId = (id: OverlayLayerId) => `overlay-${id}-source`;
 
 const NEARBY_WEATHER_MAX_KM = 2.0;
 
+const INTERACTIVE_MARKER_LAYER_IDS = [
+  REGOBS_POINT_LAYER_ID,
+  REGOBS_CLUSTER_LAYER_ID,
+  VEGVESEN_CAMERAS_POINT_LAYER_ID,
+  VEGVESEN_CAMERAS_ICON_LAYER_ID,
+  VEGVESEN_CAMERAS_CLUSTER_LAYER_ID,
+  VEGVESEN_WEATHER_POINT_LAYER_ID,
+  VEGVESEN_WEATHER_CLUSTER_LAYER_ID,
+] as const;
+
 interface SogndalMapProps {
   readonly topLeftExtra?: ReactNode;
 }
 
 function getFirstPointOverlayLayerId(map: maplibregl.Map): string | undefined {
   return getFirstRegobsLayerId(map) ?? getFirstVegvesenLayerId(map);
+}
+
+function getFirstAboveSnowRasterLayerId(map: maplibregl.Map): string | undefined {
+  return (
+    OVERLAY_ORDER.map(overlayLayerId).find((id) => Boolean(map.getLayer(id))) ??
+    (map.getLayer(SNOW_POINT_HALO_LAYER_ID) ? SNOW_POINT_HALO_LAYER_ID : undefined) ??
+    getFirstPointOverlayLayerId(map)
+  );
 }
 
 function getCameraSitePrefix(cameraId: string): string | null {
@@ -150,8 +198,8 @@ function ensureBasemapLayer(map: maplibregl.Map, basemap: BasemapId) {
 
   if (!map.getLayer(layerId)) {
     const firstOverlay =
-      OVERLAY_ORDER.map(overlayLayerId).find((id) => map.getLayer(id)) ??
-      getFirstPointOverlayLayerId(map);
+      (map.getLayer(SNOW_RASTER_LAYER_ID) ? SNOW_RASTER_LAYER_ID : undefined) ??
+      getFirstAboveSnowRasterLayerId(map);
     map.addLayer(
       {
         id: layerId,
@@ -194,8 +242,10 @@ function syncOverlayLayer(
     }
 
     if (!map.getLayer(layerId)) {
-      // Sørg for at utløpssoner ligger under bratthet, og at punktlag (Regobs/Vegvesen) alltid ligger øverst
-      const firstPointLayer = getFirstPointOverlayLayerId(map);
+      // Sørg for at utløpssoner ligger under bratthet, og at punktlag (Snøpunkt/Regobs/Vegvesen) alltid ligger øverst
+      const firstPointLayer =
+        (map.getLayer(SNOW_POINT_HALO_LAYER_ID) ? SNOW_POINT_HALO_LAYER_ID : undefined) ??
+        getFirstPointOverlayLayerId(map);
       const beforeId =
         id === "runout"
           ? map.getLayer(overlayLayerId("steepness"))
@@ -238,14 +288,21 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const stationMarkersRef = useRef<maplibregl.Marker[]>([]);
 
   const camerasEnabledRef = useRef(false);
-  const filteredCamerasRef = useRef<readonly VegvesenCameraFeature[]>([]);
-  const filteredCamerasResponseRef = useRef<VegvesenCamerasResponse | null>(null);
+  const filteredCamerasRef = useRef<readonly CameraFeature[]>([]);
   const selectedCameraIdRef = useRef<string | null>(null);
 
   const weatherEnabledRef = useRef(false);
   const weatherFeaturesRef = useRef<readonly VegvesenWeatherFeature[]>([]);
   const weatherResponseRef = useRef<VegvesenWeatherResponse | null>(null);
   const selectedWeatherStationIdRef = useRef<string | null>(null);
+
+  const snowEnabledRef = useRef(false);
+  const snowThemeRef = useRef<SnowLayerTheme>("sd");
+  const snowTileDateRef = useRef("");
+  const snowOpacityRef = useRef(DEFAULT_SNOW_OPACITY);
+  const selectedSnowCoordsRef = useRef<{ readonly lat: number; readonly lng: number } | null>(
+    null,
+  );
 
   const [viewState, setViewState] = useState<MapViewState>(DEFAULT_MAP_VIEW_STATE);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -276,14 +333,18 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
   const stationsEnabled = viewState.featureLayers.includes("stations");
 
-  // Vegvesen-lag starter avslått (lazy loading — ingen kall før brukeren slår dem på)
+  // Kamera- og vegværlag starter avslått (lazy loading — ingen kall før brukeren slår dem på)
   const [camerasEnabled, setCamerasEnabled] = useState(false);
+  const [cameraSourceFilter, setCameraSourceFilter] =
+    useState<CameraSourceFilter>("all");
   const [camerasAvailableOnly, setCamerasAvailableOnly] = useState(false);
   const [camerasData, setCamerasData] = useState<VegvesenCamerasResponse | null>(null);
+  const [localCameras, setLocalCameras] = useState<readonly CameraFeature[]>([]);
   const [camerasLoading, setCamerasLoading] = useState(false);
   const [camerasError, setCamerasError] = useState<string | null>(null);
+  const [localCamerasError, setLocalCamerasError] = useState<string | null>(null);
   const [camerasRefreshTick, setCamerasRefreshTick] = useState(0);
-  const [selectedCamera, setSelectedCamera] = useState<VegvesenCameraFeature | null>(null);
+  const [selectedCamera, setSelectedCamera] = useState<CameraFeature | null>(null);
 
   const [weatherEnabled, setWeatherEnabled] = useState(false);
   const [weatherData, setWeatherData] = useState<VegvesenWeatherResponse | null>(null);
@@ -292,6 +353,31 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const [weatherRefreshTick, setWeatherRefreshTick] = useState(0);
   const [selectedWeatherStation, setSelectedWeatherStation] =
     useState<VegvesenWeatherFeature | null>(null);
+
+  // NVE seNorge snøkartlag starter avslått (lazy loading — ingen flis- eller GTS-kall før aktivering)
+  const [todayOslo] = useState<string>(() => getTodayEuropeOslo());
+  const [snowEnabled, setSnowEnabled] = useState(false);
+  const [snowMode, setSnowMode] = useState<SnowMapMode>("aggregated");
+  const [snowTheme, setSnowTheme] = useState<SnowLayerTheme>("sd");
+  const [snowOpacity, setSnowOpacity] = useState(DEFAULT_SNOW_OPACITY);
+  const [snowPeriodFrom, setSnowPeriodFrom] = useState<string>(() =>
+    addDays(getTodayEuropeOslo(), -9),
+  );
+  const [snowPeriodTo, setSnowPeriodTo] = useState<string>(() => getTodayEuropeOslo());
+  const [snowSelectedDate, setSnowSelectedDate] = useState<string>(() =>
+    getTodayEuropeOslo(),
+  );
+  const [snowTileDate, setSnowTileDate] = useState<string>(() => getTodayEuropeOslo());
+  const [snowPlaying, setSnowPlaying] = useState(false);
+  const [selectedSnowCoords, setSelectedSnowCoords] = useState<{
+    readonly lat: number;
+    readonly lng: number;
+  } | null>(null);
+  const [snowPointData, setSnowPointData] = useState<SnowPointResponse | null>(null);
+  const [snowPointLoading, setSnowPointLoading] = useState(false);
+  const [snowPointError, setSnowPointError] = useState<string | null>(null);
+  const [snowPointRetryable, setSnowPointRetryable] = useState(false);
+  const [snowRefreshTick, setSnowRefreshTick] = useState(0);
 
   const filteredRegobsData = useMemo<RegobsObservationsResponse | null>(() => {
     if (!regobsData) return null;
@@ -312,30 +398,34 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     };
   }, [regobsData, regobsCategory]);
 
-  const filteredCamerasData = useMemo<VegvesenCamerasResponse | null>(() => {
-    if (!camerasData) return null;
-    if (!camerasAvailableOnly) return camerasData;
-    const features = camerasData.features.filter(
+  const allCameras = useMemo<readonly CameraFeature[]>(() => {
+    return [...localCameras, ...(camerasData?.features ?? [])];
+  }, [localCameras, camerasData]);
+
+  const sourceFilteredCameras = useMemo<readonly CameraFeature[]>(() => {
+    if (cameraSourceFilter === "all") return allCameras;
+    return allCameras.filter(
+      (feature) => feature.properties.provider === cameraSourceFilter,
+    );
+  }, [allCameras, cameraSourceFilter]);
+
+  const filteredCameras = useMemo<readonly CameraFeature[]>(() => {
+    if (!camerasAvailableOnly) return sourceFilteredCameras;
+    return sourceFilteredCameras.filter(
       (feature) => feature.properties.status === "available",
     );
-    return {
-      ...camerasData,
-      features,
-      meta: {
-        ...camerasData.meta,
-        availableOnly: true,
-        totalCount: camerasData.meta.totalCount,
-      },
-    };
-  }, [camerasData, camerasAvailableOnly]);
+  }, [sourceFilteredCameras, camerasAvailableOnly]);
 
-  const siblingCameras = useMemo<readonly VegvesenCameraFeature[]>(() => {
-    if (!selectedCamera || !camerasData) return [];
-    const targetPrefix = getCameraSitePrefix(selectedCamera.id);
+  const siblingCameras = useMemo<readonly CameraFeature[]>(() => {
+    if (!selectedCamera) return [];
+    const targetProvider = selectedCamera.properties.provider;
+    const targetPrefix =
+      targetProvider === "vegvesen" ? getCameraSitePrefix(selectedCamera.id) : null;
     const targetLat = selectedCamera.properties.lat.toFixed(4);
     const targetLon = selectedCamera.properties.lon.toFixed(4);
 
-    return camerasData.features.filter((feature) => {
+    return allCameras.filter((feature) => {
+      if (feature.properties.provider !== targetProvider) return false;
       const sameSpot =
         feature.properties.lat.toFixed(4) === targetLat &&
         feature.properties.lon.toFixed(4) === targetLon;
@@ -343,7 +433,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       if (!targetPrefix) return false;
       return getCameraSitePrefix(feature.id) === targetPrefix;
     });
-  }, [selectedCamera, camerasData]);
+  }, [selectedCamera, allCameras]);
 
   const nearbyWeather = useMemo<VegvesenWeatherStation | null>(() => {
     if (!selectedCamera || !weatherData || weatherData.features.length === 0) {
@@ -366,6 +456,32 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     return closest;
   }, [selectedCamera, weatherData]);
 
+  const snowSliderDates = useMemo(
+    () => getSliderDatesForMode(snowMode, snowPeriodTo, todayOslo),
+    [snowMode, snowPeriodTo, todayOslo],
+  );
+
+  const snowPeriodValidation = useMemo(
+    () => validateSnowPeriod(snowPeriodFrom, snowPeriodTo, todayOslo),
+    [snowPeriodFrom, snowPeriodTo, todayOslo],
+  );
+
+  const snowActivePreset = useMemo<SnowPresetId | null>(() => {
+    if (snowPeriodFrom === addDays(todayOslo, -9) && snowPeriodTo === todayOslo) {
+      return "10d";
+    }
+    if (snowPeriodFrom === addDays(todayOslo, -29) && snowPeriodTo === todayOslo) {
+      return "30d";
+    }
+    if (snowPeriodFrom === getSkiSeasonStart(todayOslo) && snowPeriodTo === todayOslo) {
+      return "season";
+    }
+    if (snowPeriodFrom === todayOslo && snowPeriodTo === addDays(todayOslo, 9)) {
+      return "forecast10d";
+    }
+    return null;
+  }, [snowPeriodFrom, snowPeriodTo, todayOslo]);
+
   useEffect(() => {
     stateRef.current = viewState;
   }, [viewState]);
@@ -379,10 +495,9 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
   useEffect(() => {
     camerasEnabledRef.current = camerasEnabled;
-    filteredCamerasResponseRef.current = filteredCamerasData;
-    filteredCamerasRef.current = filteredCamerasData?.features ?? [];
+    filteredCamerasRef.current = filteredCameras;
     selectedCameraIdRef.current = selectedCamera?.id ?? null;
-  }, [camerasEnabled, filteredCamerasData, selectedCamera]);
+  }, [camerasEnabled, filteredCameras, selectedCamera]);
 
   useEffect(() => {
     weatherEnabledRef.current = weatherEnabled;
@@ -390,6 +505,14 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     weatherFeaturesRef.current = weatherData?.features ?? [];
     selectedWeatherStationIdRef.current = selectedWeatherStation?.id ?? null;
   }, [weatherEnabled, weatherData, selectedWeatherStation]);
+
+  useEffect(() => {
+    snowEnabledRef.current = snowEnabled;
+    snowThemeRef.current = snowTheme;
+    snowTileDateRef.current = snowTileDate;
+    snowOpacityRef.current = snowOpacity;
+    selectedSnowCoordsRef.current = selectedSnowCoords;
+  }, [snowEnabled, snowTheme, snowTileDate, snowOpacity, selectedSnowCoords]);
 
   const clearPointMarker = useCallback(() => {
     if (pointMarkerRef.current) {
@@ -440,6 +563,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       setSelectedObservation(null);
       setSelectedCamera(null);
       setSelectedWeatherStation(null);
+      setSelectedSnowCoords(null);
       setSelectedStation(null);
       setSelectedSpotId(options.spotId ?? null);
       setForecastLoading(true);
@@ -486,11 +610,26 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     fetchWeatherForPointRef.current = fetchWeatherForPoint;
   }, [fetchWeatherForPoint]);
 
+  const handleSelectSnowPoint = useCallback(
+    (lat: number, lng: number) => {
+      clearWeatherSelection();
+      setSelectedObservation(null);
+      setSelectedCamera(null);
+      setSelectedWeatherStation(null);
+      setSelectedSnowCoords({ lat, lng });
+      setSnowPointData(null);
+      setSnowPointError(null);
+      setSnowPointRetryable(false);
+    },
+    [clearWeatherSelection],
+  );
+
   const handleSelectObservation = useCallback(
     (feature: RegobsObservationFeature) => {
       clearWeatherSelection();
       setSelectedCamera(null);
       setSelectedWeatherStation(null);
+      setSelectedSnowCoords(null);
       setSelectedObservation(feature);
       const map = mapRef.current;
       if (map) {
@@ -506,10 +645,11 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   );
 
   const handleSelectCamera = useCallback(
-    (feature: VegvesenCameraFeature) => {
+    (feature: CameraFeature) => {
       clearWeatherSelection();
       setSelectedObservation(null);
       setSelectedWeatherStation(null);
+      setSelectedSnowCoords(null);
       setSelectedCamera(feature);
       const map = mapRef.current;
       if (map) {
@@ -529,6 +669,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       clearWeatherSelection();
       setSelectedObservation(null);
       setSelectedCamera(null);
+      setSelectedSnowCoords(null);
       setSelectedWeatherStation(feature);
       const map = mapRef.current;
       if (map) {
@@ -571,6 +712,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       setSelectedObservation(null);
       setSelectedCamera(null);
       setSelectedWeatherStation(null);
+      setSelectedSnowCoords(null);
       setSelectedSpotId(null);
       setWeatherForecast(null);
       setForecastLoading(false);
@@ -629,6 +771,33 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     let unbindVegvesenCameras: (() => void) | null = null;
     let unbindVegvesenWeather: (() => void) | null = null;
 
+    const handleMapClick = (event: maplibregl.MapMouseEvent) => {
+      const target = event.originalEvent?.target;
+      if (target instanceof Element && target !== map.getCanvas()) {
+        return;
+      }
+
+      const activeLayers = INTERACTIVE_MARKER_LAYER_IDS.filter((id) =>
+        Boolean(map.getLayer(id)),
+      );
+      if (activeLayers.length > 0) {
+        const hits = map.queryRenderedFeatures(event.point, { layers: activeLayers });
+        if (hits.length > 0) {
+          return;
+        }
+      }
+
+      if (snowEnabledRef.current) {
+        handleSelectSnowPoint(event.lngLat.lat, event.lngLat.lng);
+        return;
+      }
+
+      fetchWeatherForPointRef.current({
+        lat: event.lngLat.lat,
+        lon: event.lngLat.lng,
+      });
+    };
+
     map.on("load", () => {
       styleLoadedRef.current = true;
       const current = stateRef.current;
@@ -645,6 +814,21 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         current.layers.includes("runout"),
         current.runoutOpacity,
       );
+      if (snowEnabledRef.current) {
+        syncSnowRasterLayer(map, {
+          enabled: true,
+          theme: snowThemeRef.current,
+          date: snowTileDateRef.current,
+          opacityPercent: snowOpacityRef.current,
+          beforeLayerId: getFirstAboveSnowRasterLayerId(map),
+        });
+        syncSnowPointMarker(
+          map,
+          selectedSnowCoordsRef.current,
+          true,
+          getFirstPointOverlayLayerId(map),
+        );
+      }
       if (regobsEnabledRef.current) {
         syncRegobsMapLayer(
           map,
@@ -664,7 +848,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       if (camerasEnabledRef.current) {
         syncVegvesenCamerasLayer(
           map,
-          filteredCamerasResponseRef.current,
+          filteredCamerasRef.current,
           true,
           selectedCameraIdRef.current,
         );
@@ -685,32 +869,6 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         handleSelectCamera,
       );
     });
-
-    const handleMapClick = (event: maplibregl.MapMouseEvent) => {
-      const interactiveLayers = [
-        REGOBS_POINT_LAYER_ID,
-        REGOBS_CLUSTER_LAYER_ID,
-        VEGVESEN_CAMERAS_POINT_LAYER_ID,
-        VEGVESEN_CAMERAS_CLUSTER_LAYER_ID,
-        VEGVESEN_CAMERAS_ICON_LAYER_ID,
-        VEGVESEN_WEATHER_POINT_LAYER_ID,
-        VEGVESEN_WEATHER_CLUSTER_LAYER_ID,
-      ].filter((id) => Boolean(map.getLayer(id)));
-
-      if (interactiveLayers.length > 0) {
-        const hitFeatures = map.queryRenderedFeatures(event.point, {
-          layers: interactiveLayers,
-        });
-        if (hitFeatures.length > 0) {
-          return;
-        }
-      }
-
-      fetchWeatherForPointRef.current({
-        lat: event.lngLat.lat,
-        lon: event.lngLat.lng,
-      });
-    };
 
     map.on("click", handleMapClick);
 
@@ -755,7 +913,12 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       map.remove();
       mapRef.current = null;
     };
-  }, [handleSelectObservation, handleSelectCamera, handleSelectWeatherStation]);
+  }, [
+    handleSelectObservation,
+    handleSelectCamera,
+    handleSelectWeatherStation,
+    handleSelectSnowPoint,
+  ]);
 
   useEffect(() => {
     if (!stationsEnabled) {
@@ -837,6 +1000,12 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         .join(" ");
 
       button.textContent = badgeText;
+      button.addEventListener("pointerdown", (event) => {
+        event.stopPropagation();
+      });
+      button.addEventListener("mousedown", (event) => {
+        event.stopPropagation();
+      });
       button.addEventListener("click", (event) => {
         event.stopPropagation();
         handleSelectStation(station);
@@ -937,28 +1106,67 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     }
 
     const controller = new AbortController();
+    const fetchCache: RequestCache = camerasRefreshTick > 0 ? "no-store" : "default";
     setCamerasLoading(true);
     setCamerasError(null);
+    setLocalCamerasError(null);
 
-    fetch("/api/vegvesen/cameras", {
-      signal: controller.signal,
-      cache: camerasRefreshTick > 0 ? "no-store" : "default",
-    })
-      .then(async (response) => {
+    Promise.allSettled([
+      fetch("/api/vegvesen/cameras", {
+        signal: controller.signal,
+        cache: fetchCache,
+      }).then(async (response) => {
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
-        const json = (await response.json()) as VegvesenCamerasResponse;
-        setCamerasData(json);
-        setSelectedCamera((current) =>
-          current ? (json.features.find((item) => item.id === current.id) ?? current) : null,
-        );
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === "AbortError") {
-          return;
+        return (await response.json()) as VegvesenCamerasResponse;
+      }),
+      fetch("/api/cameras/local", {
+        signal: controller.signal,
+        cache: fetchCache,
+      }).then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
         }
-        setCamerasError("Kunne ikke hente vegkameraer fra Statens vegvesen akkurat nå.");
+        return (await response.json()) as LocalCamerasResponse;
+      }),
+    ])
+      .then(([vegvesenResult, localResult]) => {
+        if (controller.signal.aborted) return;
+
+        let latestVegvesen: readonly CameraFeature[] = [];
+        let latestLocal: readonly CameraFeature[] = [];
+
+        if (vegvesenResult.status === "fulfilled") {
+          setCamerasData(vegvesenResult.value);
+          latestVegvesen = vegvesenResult.value.features;
+        } else {
+          const reason: unknown = vegvesenResult.reason;
+          if (!(reason instanceof DOMException && reason.name === "AbortError")) {
+            setCamerasError(
+              "Kunne ikke hente vegkameraer fra Statens vegvesen akkurat nå.",
+            );
+          }
+        }
+
+        if (localResult.status === "fulfilled") {
+          latestLocal = localResult.value.cameras.map(localCameraToFeature);
+          setLocalCameras(latestLocal);
+        } else {
+          const reason: unknown = localResult.reason;
+          if (!(reason instanceof DOMException && reason.name === "AbortError")) {
+            setLocalCamerasError("Kunne ikke hente lokale webkameraer akkurat nå.");
+          }
+        }
+
+        const updatedCombined = [...latestLocal, ...latestVegvesen];
+        if (updatedCombined.length > 0) {
+          setSelectedCamera((current) =>
+            current
+              ? (updatedCombined.find((item) => item.id === current.id) ?? current)
+              : null,
+          );
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -976,11 +1184,11 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
     syncVegvesenCamerasLayer(
       map,
-      filteredCamerasData,
+      filteredCameras,
       camerasEnabled,
       selectedCamera?.id ?? null,
     );
-  }, [filteredCamerasData, camerasEnabled, selectedCamera]);
+  }, [filteredCameras, camerasEnabled, selectedCamera]);
 
   useEffect(() => {
     if (!weatherEnabled) {
@@ -1154,15 +1362,239 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     setWeatherRefreshTick((prev) => prev + 1);
   }, []);
 
+  // Debounce flis-dato ved draing på tidsslider for å unngå storm av WMS-forespørsler
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSnowTileDate(snowSelectedDate);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [snowSelectedDate]);
+
+  // Avspilling av 10-dagers tidsslider (stopper når laget slås av)
+  useEffect(() => {
+    if (!snowEnabled || !snowPlaying || snowSliderDates.length === 0) {
+      return;
+    }
+    const interval = window.setInterval(() => {
+      setSnowSelectedDate((current) => {
+        const idx = snowSliderDates.indexOf(current);
+        if (idx < 0 || idx >= snowSliderDates.length - 1) {
+          return snowSliderDates[0];
+        }
+        return snowSliderDates[idx + 1];
+      });
+    }, 900);
+    return () => window.clearInterval(interval);
+  }, [snowEnabled, snowPlaying, snowSliderDates]);
+
+  // Synkroniser NVE seNorge WMS rasterlag
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleLoadedRef.current) return;
+    if (!snowEnabled && !map.getLayer(SNOW_RASTER_LAYER_ID)) return;
+
+    syncSnowRasterLayer(map, {
+      enabled: snowEnabled,
+      theme: snowTheme,
+      date: snowTileDate,
+      opacityPercent: snowOpacity,
+      beforeLayerId: getFirstAboveSnowRasterLayerId(map),
+    });
+  }, [snowEnabled, snowTheme, snowTileDate, snowOpacity]);
+
+  // Synkroniser valgt snødybdepunkt-markør
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleLoadedRef.current) return;
+    if (!snowEnabled && !map.getLayer(SNOW_POINT_HALO_LAYER_ID)) return;
+
+    syncSnowPointMarker(
+      map,
+      selectedSnowCoords,
+      snowEnabled,
+      getFirstPointOverlayLayerId(map),
+    );
+  }, [snowEnabled, selectedSnowCoords]);
+
+  // Hent punkt-tidsserie fra NVE GTS når snølaget er aktivt og punkt er valgt
+  useEffect(() => {
+    if (!snowEnabled || !selectedSnowCoords || !snowPeriodValidation.ok) {
+      return;
+    }
+
+    const controller = new AbortController();
+    setSnowPointLoading(true);
+    setSnowPointError(null);
+    setSnowPointRetryable(false);
+
+    const params = new URLSearchParams({
+      lat: selectedSnowCoords.lat.toFixed(5),
+      lon: selectedSnowCoords.lng.toFixed(5),
+      from: snowPeriodValidation.from,
+      to: snowPeriodValidation.to,
+    });
+
+    fetch(`/api/snow/point?${params.toString()}`, {
+      signal: controller.signal,
+      cache: snowRefreshTick > 0 ? "no-store" : "default",
+    })
+      .then(async (response) => {
+        if (response.status === 404) {
+          let message =
+            "Ingen snødata for dette punktet (vann eller utenfor NVE-rutenettet). Klikk på land.";
+          try {
+            const payload = (await response.json()) as { error?: string };
+            if (typeof payload.error === "string" && payload.error.trim() !== "") {
+              message = payload.error;
+            }
+          } catch {
+            // Bruk standardmelding
+          }
+          setSnowPointData(null);
+          setSnowPointError(message);
+          setSnowPointRetryable(false);
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const json = (await response.json()) as SnowPointResponse;
+        setSnowPointData(json);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        setSnowPointError("Kunne ikke hente snødata fra NVE seNorge akkurat nå.");
+        setSnowPointRetryable(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setSnowPointLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [snowEnabled, selectedSnowCoords, snowPeriodValidation, snowRefreshTick]);
+
+  const handleToggleSnow = useCallback(() => {
+    setSnowEnabled((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSnowPlaying(false);
+        setSelectedSnowCoords(null);
+        setSnowPointData(null);
+        setSnowPointError(null);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleChangeSnowMode = useCallback(
+    (nextMode: SnowMapMode) => {
+      setSnowPlaying(false);
+      setSnowMode(nextMode);
+      if (nextMode === "forecast") {
+        setSnowTheme("sdfsw");
+        setSnowPeriodFrom(todayOslo);
+        setSnowPeriodTo(addDays(todayOslo, 9));
+        setSnowSelectedDate(todayOslo);
+      } else {
+        setSnowTheme("sd");
+        setSnowPeriodFrom(addDays(todayOslo, -9));
+        setSnowPeriodTo(todayOslo);
+        setSnowSelectedDate(todayOslo);
+      }
+    },
+    [todayOslo],
+  );
+
+  const handleChangeSnowTheme = useCallback((nextTheme: SnowLayerTheme) => {
+    setSnowTheme(nextTheme);
+  }, []);
+
+  const handleSelectSnowDate = useCallback((date: string) => {
+    setSnowPlaying(false);
+    setSnowSelectedDate(date);
+  }, []);
+
+  const handleToggleSnowPlaying = useCallback(() => {
+    setSnowPlaying((prev) => !prev);
+  }, []);
+
+  const handleChangeSnowPeriodFrom = useCallback((nextFrom: string) => {
+    setSnowPeriodFrom(nextFrom);
+  }, []);
+
+  const handleChangeSnowPeriodTo = useCallback(
+    (nextTo: string) => {
+      setSnowPeriodTo(nextTo);
+      if (snowMode === "aggregated" && nextTo) {
+        const nextSliderDates = getSliderDatesForMode("aggregated", nextTo, todayOslo);
+        if (nextSliderDates.length > 0 && !nextSliderDates.includes(snowSelectedDate)) {
+          setSnowSelectedDate(nextSliderDates[nextSliderDates.length - 1]);
+        }
+      }
+    },
+    [snowMode, todayOslo, snowSelectedDate],
+  );
+
+  const handleApplySnowPreset = useCallback(
+    (preset: SnowPresetId) => {
+      setSnowPlaying(false);
+      if (preset === "10d") {
+        setSnowMode("aggregated");
+        setSnowPeriodFrom(addDays(todayOslo, -9));
+        setSnowPeriodTo(todayOslo);
+        setSnowSelectedDate(todayOslo);
+      } else if (preset === "30d") {
+        setSnowMode("aggregated");
+        setSnowPeriodFrom(addDays(todayOslo, -29));
+        setSnowPeriodTo(todayOslo);
+        setSnowSelectedDate(todayOslo);
+      } else if (preset === "season") {
+        setSnowMode("aggregated");
+        setSnowPeriodFrom(getSkiSeasonStart(todayOslo));
+        setSnowPeriodTo(todayOslo);
+        setSnowSelectedDate(todayOslo);
+      } else if (preset === "forecast10d") {
+        setSnowMode("forecast");
+        setSnowPeriodFrom(todayOslo);
+        setSnowPeriodTo(addDays(todayOslo, 9));
+        setSnowSelectedDate(todayOslo);
+      }
+    },
+    [todayOslo],
+  );
+
+  const handleRetrySnowPoint = useCallback(() => {
+    setSnowRefreshTick((prev) => prev + 1);
+  }, []);
+
+  const handleCloseSnowPanel = useCallback(() => {
+    setSelectedSnowCoords(null);
+    setSnowPointData(null);
+    setSnowPointError(null);
+    setSnowPointRetryable(false);
+  }, []);
+
   const totalRegobsCount = regobsData?.meta.totalCount ?? 0;
   const filteredRegobsCount = filteredRegobsData?.features.length ?? 0;
   const hasWeatherPanel = Boolean(
     selectedStation || weatherForecast || forecastLoading || forecastError,
   );
-  const visibleCameras = filteredCamerasData?.features ?? [];
-  const totalCameraCount = camerasData?.meta.totalCount ?? 0;
-  const staleCameraCount = camerasData?.meta.staleCount ?? 0;
-  const unavailableCameraCount = camerasData?.meta.unavailableCount ?? 0;
+  const visibleCameras = filteredCameras;
+  const totalCameraCount = sourceFilteredCameras.length;
+  const staleCameraCount = sourceFilteredCameras.filter(
+    (feature) =>
+      feature.properties.provider === "vegvesen" &&
+      feature.properties.freshness === "stale",
+  ).length;
+  const unavailableCameraCount = sourceFilteredCameras.filter(
+    (feature) =>
+      feature.properties.provider === "vegvesen" &&
+      feature.properties.status === "unavailable",
+  ).length;
   const weatherStations = weatherData?.features ?? [];
 
   return (
@@ -1170,11 +1602,11 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       <div
         ref={containerRef}
         data-testid="map-container"
-        className="h-full w-full"
+        className={`h-full w-full ${snowEnabled ? "cursor-crosshair" : ""}`}
         aria-label="Interaktivt kart over Sogndal"
       />
 
-      {/* Øvre overlay: venstre stabel (tittel, hurtigvalg skisteder, Varsom-varsel, AuthStatus) og høyre stabel (kartlag, Regobs) */}
+      {/* Øvre overlay: venstre stabel (tittel, hurtigvalg skisteder, Varsom-varsel, AuthStatus) og høyre stabel (kartlag, snøkart, Regobs) */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 sm:p-4">
         <div className="pointer-events-none flex max-h-[calc(100dvh-2rem)] w-[min(21rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto">
           <header className="pointer-events-auto w-fit rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2 shadow-lg backdrop-blur">
@@ -1225,6 +1657,32 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
             stationsError={stationsError}
             onResetView={handleResetView}
           />
+
+          <div className="pointer-events-auto">
+            <SnowLayerControls
+              enabled={snowEnabled}
+              onToggleEnabled={handleToggleSnow}
+              mode={snowMode}
+              onChangeMode={handleChangeSnowMode}
+              theme={snowTheme}
+              onChangeTheme={handleChangeSnowTheme}
+              todayOslo={todayOslo}
+              sliderDates={snowSliderDates}
+              selectedDate={snowSelectedDate}
+              onSelectDate={handleSelectSnowDate}
+              playing={snowPlaying}
+              onTogglePlaying={handleToggleSnowPlaying}
+              periodFrom={snowPeriodFrom}
+              periodTo={snowPeriodTo}
+              periodError={snowPeriodValidation.ok ? null : snowPeriodValidation.error}
+              activePreset={snowActivePreset}
+              onChangePeriodFrom={handleChangeSnowPeriodFrom}
+              onChangePeriodTo={handleChangeSnowPeriodTo}
+              onApplyPreset={handleApplySnowPreset}
+              opacity={snowOpacity}
+              onChangeOpacity={setSnowOpacity}
+            />
+          </div>
 
           <div className="pointer-events-auto">
             <RegobsLayerControls
@@ -1301,6 +1759,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
             <VegvesenLayerControls
               camerasEnabled={camerasEnabled}
               onToggleCameras={handleToggleCameras}
+              cameraSourceFilter={cameraSourceFilter}
+              onChangeCameraSourceFilter={setCameraSourceFilter}
               availableOnly={camerasAvailableOnly}
               onChangeAvailableOnly={setCamerasAvailableOnly}
               cameras={visibleCameras}
@@ -1308,8 +1768,13 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
               staleCameraCount={staleCameraCount}
               unavailableCameraCount={unavailableCameraCount}
               camerasLoading={camerasLoading}
-              camerasCacheStale={camerasData?.meta.stale ?? false}
-              camerasError={camerasError}
+              camerasCacheStale={
+                cameraSourceFilter !== "local" && (camerasData?.meta.stale ?? false)
+              }
+              camerasError={cameraSourceFilter === "local" ? null : camerasError}
+              localCamerasError={
+                cameraSourceFilter === "vegvesen" ? null : localCamerasError
+              }
               selectedCameraId={selectedCamera?.id ?? null}
               onSelectCamera={handleSelectCamera}
               weatherEnabled={weatherEnabled}
@@ -1344,12 +1809,16 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         </div>
       )}
 
-      {/* Nedre venstre: tegnforklaring for aktive skredlag */}
+      {/* Nedre venstre: tegnforklaring for aktive skred- og snølag */}
       <div className="pointer-events-none fixed bottom-3 left-3 z-10 sm:bottom-4 sm:left-4">
-        <MapLegend activeLayers={viewState.layers} />
+        <MapLegend
+          activeLayers={viewState.layers}
+          snowEnabled={snowEnabled}
+          snowTheme={snowTheme}
+        />
       </div>
 
-      {/* Nedre midt: detaljpanel for valgt Regobs-observasjon, MET/Frost eller vegværstasjon (kun ett om gangen) */}
+      {/* Nedre midt: detaljpanel for valgt Regobs-observasjon, MET/Frost, vegværstasjon eller snøpunkt (kun ett om gangen) */}
       {selectedObservation ? (
         <div className="pointer-events-none fixed bottom-3 left-1/2 z-20 -translate-x-1/2 sm:bottom-4">
           <RegobsDetailPanel
@@ -1375,6 +1844,21 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
             refreshing={weatherLoading}
             onRefresh={handleRefreshWeather}
             onClose={() => setSelectedWeatherStation(null)}
+          />
+        </div>
+      ) : snowEnabled && selectedSnowCoords ? (
+        <div className="pointer-events-none fixed bottom-3 left-1/2 z-20 -translate-x-1/2 sm:bottom-4">
+          <SnowPointDetailPanel
+            coords={selectedSnowCoords}
+            mode={snowMode}
+            selectedDate={snowSelectedDate}
+            data={snowPointData}
+            loading={snowPointLoading}
+            error={snowPointError}
+            retryable={snowPointRetryable}
+            onSelectDate={handleSelectSnowDate}
+            onRetry={handleRetrySnowPoint}
+            onClose={handleCloseSnowPanel}
           />
         </div>
       ) : null}
@@ -1411,6 +1895,15 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           className="underline decoration-slate-500 hover:text-sky-300"
         >
           NVE / Varsom
+        </a>
+        {" · "}
+        <a
+          href={SENORGE_PORTAL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline decoration-slate-500 hover:text-sky-300"
+        >
+          seNorge
         </a>
         {" · "}
         <a

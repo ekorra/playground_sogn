@@ -1,47 +1,23 @@
 import type { BoundingBox } from "@/config/sogndal";
+import type {
+  CameraFeature,
+  CameraFreshness,
+  CameraProvider,
+  CameraSource,
+  CameraStatus,
+} from "@/types/cameras";
 
-export type CameraProvider = "vegvesen" | "local";
-
-export type CameraStatus = "available" | "unavailable" | "unknown";
-
-export type CameraFreshness = "fresh" | "stale" | "unavailable" | "unknown";
+export type {
+  CameraFeature,
+  CameraFreshness,
+  CameraProvider,
+  CameraSource,
+  CameraStatus,
+};
 
 export type WeatherFreshness = "fresh" | "stale" | "unknown";
 
-/**
- * Delt kamerakontrakt mellom Spec 04 (Statens vegvesen) og Spec 05 (lokale kameraer).
- */
-export interface CameraSource {
-  readonly id: string;
-  readonly name: string;
-  readonly provider: CameraProvider;
-  readonly lat: number;
-  readonly lon: number;
-  readonly elevationM: number | null;
-  readonly orientation: string | null;
-  readonly roadNumber: string | null;
-  readonly roadLabel: string | null;
-  readonly imageUrl: string | null;
-  readonly pageUrl: string;
-  readonly updatedAt: string | null;
-  readonly publicationTime: string | null;
-  readonly status: CameraStatus;
-  readonly rawAvailability: string | null;
-  readonly freshness: CameraFreshness;
-  readonly ageMinutes: number | null;
-  readonly attribution: string;
-  readonly embedAllowed: boolean;
-}
-
-export interface VegvesenCameraFeature {
-  readonly type: "Feature";
-  readonly id: string;
-  readonly geometry: {
-    readonly type: "Point";
-    readonly coordinates: readonly [number, number];
-  };
-  readonly properties: CameraSource;
-}
+export type VegvesenCameraFeature = CameraFeature;
 
 export interface VegvesenCamerasResponse {
   readonly type: "FeatureCollection";

@@ -20,7 +20,7 @@ Se fullstendig spesifikasjon: `docs/specs/09-snokart-og-snodybde.md`.
 ## Beslutninger (verifisert 2026-12-23)
 - **WMS `1.3.0` (`seNorgeGrid_png`):** Verifisert `GetCapabilities` og live `GetMap` for lagene `sd` (snødybde) og `sdfsw` (nysnødybde 1 døgn) med `CRS=EPSG:3857`, `TIME=YYYY-MM-DD`, `FORMAT=image/png` og `TRANSPARENT=TRUE`.
 - **NVE GTS (`GridTimeSeries`):** `PrognoseStartDate` kan være `null`, så prognosedager klassifiseres via `date > todayEuropeOslo` (ren UTC-aritmetikk for datointervaller). Koordinater uten gridcelle (vann/fjord) gir HTTP `400` (`"No cell exists"`) og mappes til HTTP `404` med norsk brukermelding.
-- **Lazy loading & klikk-prioritet:** Snøkartlaget starter avslått i `SogndalMap` uten flis- eller GTS-kall. Kartklikk sjekker aktive Regobs- og Vegvesen-markørlag via `queryRenderedFeatures` før punkt-snødybde velges, slik at eksisterende klikk-interaksjoner alltid har prioritet.
+- **Lazy loading & klikk-prioritet:** Snøkartlaget starter avslått i `SogndalMap` uten flis- eller GTS-kall. Kartklikk hopper over Frost-stasjonsmarkører (`target !== map.getCanvas()`) og sjekker aktive Regobs- og Vegvesen-/kamera-markørlag (`INTERACTIVE_MARKER_LAYER_IDS`) via `queryRenderedFeatures` før punkt-snødybde velges. Når snøkartet er aktivt går fritt kartklikk til `/api/snow/point`; når det er av går fritt kartklikk til `/api/weather` (`task-003`).
 - **Caching:** Historiske WMS-fliser caches i 24 t (`max-age=43200`), dagens og prognosefliser i 30 min (`max-age=900`). GTS punktdata caches per 1 × 1 km UTM 33N-celle i 6 t (historikk) eller 15 min (i dag/prognose) med `stale: true`-fallback.
 - **Beskyttet `e2e/`-mappe:** Ingen filer i `e2e/` er opprettet eller endret. Spør brukeren før eventuell ny `e2e/tests/snow.spec.ts` legges til.
 

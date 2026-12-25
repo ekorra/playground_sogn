@@ -23,6 +23,8 @@ Se fullstendig, godkjent spesifikasjon: `docs/specs/02-met-vaervarsel-og-frost.m
 - `stations`-laget skal være skrudd **av som standard** (aktiveres i `LayerControlPanel` og støttes i `layers=` URL-parameter uten å endre standard tom URL).
 - Fritt kartklikk for punkt-varsel skal ikke trigges når brukeren klikker på en aktiv Regobs-observasjon/cluster eller en stasjonsmarkør, og kun ett detaljpanel (`WeatherDetailPanel` eller `RegobsDetailPanel`) skal vises om gangen.
 - Brukeren har gitt eksplisitt tillatelse (jf. `AGENTS.md` §1) til å opprette én ny E2E-testfil `e2e/tests/weather.spec.ts` med deterministiske route-mocks. Eksisterende filer i `e2e/` skal ikke endres.
+- **MapLibre v5 + Tailwind v4 markør-fiks (PR #10):** Frost-stasjonenes `<button>` (med `block` og `hover:scale-105`) er pakket inn i en ren ytre `<div>`-wrapper før den sendes til `new maplibregl.Marker({ element: wrapper })`, slik at Tailwind v4s frittstående `scale` ikke forskyver MapLibres `transform: translate(...)` ved hover og MapLibre ikke overskriver knappens norske `aria-label`. Propagering stoppes på `pointerdown`, `mousedown` og `click`.
+- **Klikk-prioritet og panelkoordinering etter merge:** Felles `handleMapClick` i `SogndalMap` sjekker `target !== map.getCanvas()` og `INTERACTIVE_MARKER_LAYER_IDS` (Regobs, Vegvesen/lokale kameraer, vegvær), prioriterer punkt-snødybde (`/api/snow/point`) når NVE seNorge snøkart er aktivt og faller ellers til `/api/weather`. Kun ett nedre detaljpanel vises om gangen (`RegobsDetailPanel`, `WeatherDetailPanel`, `VegvesenWeatherDetailPanel` eller `SnowPointDetailPanel`).
 
 ## Acceptance Criteria
 - [x] Delte typer i `src/types/weather.ts` og kuraterte skisteder i `src/config/ski-spots.ts`

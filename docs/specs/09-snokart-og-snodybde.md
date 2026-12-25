@@ -15,7 +15,7 @@ Gi brukeren interaktive snøkartlag rett i `SogndalMap` (uten eksterne lenker el
 1. **NVE seNorge Snø og klima WMS (`https://kart.nve.no/enterprise/services/seNorgeGrid_png/ImageServer/WMSServer`)**
    - Åpent OGC WMS-endepunkt uten autentisering (NLOD), 1 × 1 km høydekorrigert rutenett over hele Norge (samme grunnlag som `senorge.no` og `xgeo.no`).
    - Leverer daglige rasterkart for snødybde (`sd`) og nysnø (`sdfsw` / `sdfsw3d` / `sdfsw7d`) inkludert prognosedager.
-   - *Verifiseringssteg i oppstart av implementasjon:* Kall `GetCapabilities` på `seNorgeGrid_png` (og sjekk eksakte WMS-lagnavn / `TIME`-parameterformat) og dokumenter dem i `src/config/snow-layers.ts`.
+   - *Verifiserte endepunktdetaljer:* Se `## Verifiserte endepunktdetaljer (2026-12-23)` og `src/config/snow-layers.ts` for eksakte WMS-lagnavn (`sd`, `sdfsw`), `TIME`-format og fargeskalaer.
    - Kalles via vår egen server-side flisproxy (`/api/tiles/senorge/[theme]/[date]/[z]/[x]/[y]`) med `MemoryCache` (samme arkitekturmønster som `/api/tiles/nve-runout/[z]/[x]/[y]`).
 2. **NVE GridTimeSeries API — GTS (`https://gts.nve.no/api`)**
    - Åpent REST-API uten autentisering (NLOD / CC BY 3.0):
@@ -75,7 +75,7 @@ Gi brukeren interaktive snøkartlag rett i `SogndalMap` (uten eksterne lenker el
   - **Fri `fra`–`til`-periodevelger:**
     - To datovelgere (`Fra dato` og `Til dato`) pluss hurtigvalg (f.eks. `10 d`, `30 d`, `Sesong`, `+10 d fremover`) slik at brukeren kan velge en så lang periode de vil (innenfor gyldig område fra 1960 til `i dag + 9`).
 - **Klikk i kart for snødybde (begge modus):**
-  - Når snølaget er aktivt og brukeren klikker på kartet (uten å treffe Regobs-/Vegvesen-/stasjonsmarkører), plasseres en punktmarkør og `GET /api/snow/point` hentes for valgt `fra`–`til`-periode.
+  - Når snølaget er aktivt og brukeren klikker på kartet (uten å treffe Regobs-/Vegvesen-/kamera- eller Frost-stasjonsmarkører), har punkt-snødybde (`/api/snow/point`) prioritet over fritt værklikk (`/api/weather`): en punktmarkør plasseres og `GET /api/snow/point` hentes for valgt `fra`–`til`-periode. (Når snølaget er avslått, går fritt kartklikk til `/api/weather`.)
   - Kompakt **Snødybde-detaljpanel (`SnowPointDetailPanel`)** viser:
     - Koordinater og grid-høyde (`moh.` fra NVE seNorge)
     - **Snødybde på valgt slider-dag (`cm`)** + evt. forskjell fra startdato (`Δ cm`)

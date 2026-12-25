@@ -5,7 +5,7 @@ Prosjektet bruker tre testlag for å sikre kvalitet i hele kjeden fra ren logikk
 ## 1. Enhetstester (`tests/unit/`)
 - **Verktøy:** Vitest
 - **Hva som testes:**
-  - Datatransformasjoner og parsere (MET, Frost, Varsom, Regobs, Vegvesen)
+  - Datatransformasjoner og parsere (MET, Frost, Varsom, Regobs, Vegvesen, lokale kameraer, NVE seNorge snødata: UTM33N-projeksjon, dato-/periodevalidering, GTS-parsing, WMS)
   - Cache-logikk (TTL, nøkkelgenerering, stale-fallback ved feil)
   - Geografiske hjelpere (bounding box for Sogndal, koordinatformatering)
   - Validering av input og miljøkonfigurasjon
@@ -14,7 +14,7 @@ Prosjektet bruker tre testlag for å sikre kvalitet i hele kjeden fra ren logikk
 ## 2. Integrasjonstester (`tests/integration/`)
 - **Verktøy:** Vitest (med mockede HTTP-kall / fixtures)
 - **Hva som testes:**
-  - Next.js API-ruter (`/api/health`, `/api/weather`, `/api/stations`, `/api/avalanche`, `/api/cameras`, osv.)
+  - Next.js API-ruter (`/api/health`, `/api/weather`, `/api/stations`, `/api/avalanche`, `/api/cameras`, `/api/tiles/senorge/...`, `/api/snow/point`, osv.)
   - Riktig HTTP-statuskode, JSON-kontrakt, `Cache-Control`-headere og feilhåndtering når eksterne API-er er nede eller svarer tregt
   - Ingen eksterne nettverkskall i CI (alle eksterne API-er mockes deterministisk)
 - **Kjøring:** `npm run test:integration`

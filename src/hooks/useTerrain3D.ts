@@ -354,6 +354,8 @@ export function useTerrain3D({
   // Tastaturnavigasjon på PC (ignoreres i inputfelter; Escape propagerer alltid videre)
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+
       const isModifierOnly =
         event.key === "Shift" ||
         event.key === "Control" ||

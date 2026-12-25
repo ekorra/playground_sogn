@@ -1,7 +1,7 @@
 ---
 id: task-018
 title: Del opp SogndalMap i hooks og innfør én felles valgmodell
-status: To Do
+status: Done
 priority: high
 labels:
   - map
@@ -52,11 +52,11 @@ Nytt utseende, ny tekst, ny klikkoppførsel, nye avhengigheter. Ikke innfør glo
 - Alle eksisterende tester i `tests/` og `e2e/` skal passere **uten endring**. Det er beviset på at oppførselen er lik.
 
 ## Acceptance Criteria
-- [ ] Ingen synlig endring i UI
-- [ ] `SogndalMap.tsx` er under 500 linjer, og ingen ny fil er over 500 linjer
-- [ ] Bare ett valg kan være aktivt om gangen, sikret av typen
-- [ ] Kartet opprettes én gang per sidelasting
-- [ ] Lazy loading er uendret: ingen nye kall ved oppstart
-- [ ] Standard URL er tom, og gamle lenker virker
-- [ ] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`
-- [ ] `docs/architecture.md` beskriver `src/hooks/`
+- [x] Ingen synlig endring i UI
+- [x] `SogndalMap.tsx` er under 500 linjer, og ingen ny fil er over 500 linjer
+- [x] Bare ett valg kan være aktivt om gangen, sikret av typen
+- [x] Kartet opprettes én gang per sidelasting
+- [x] Lazy loading er uendret: ingen nye kall ved oppstart
+- [x] Standard URL er tom, og gamle lenker virker
+- [x] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`
+- [x] `docs/architecture.md` beskriver `src/hooks/`

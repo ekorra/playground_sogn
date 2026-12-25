@@ -26,6 +26,7 @@ Prosjektet bruker tre testlag for å sikre kvalitet i hele kjeden fra ren logikk
   - At appen laster uten konsollfeil
   - At kartcontaineren og lagkontrollene vises og kan slås av/på
   - At `/api/health` svarer OK
+  - Eksterne API-er, kartfliser og bildeendepunkter mockes deterministisk, med presise locators (`{ exact: true }` ved behov) for å unngå strict-mode-kollisjoner
   - *(Senere)* Autentiserte flyter med isolerte testbrukere
 - **Kjøring:** `npm run test:e2e` (starter appen lokalt via `playwright.config.ts`)
 

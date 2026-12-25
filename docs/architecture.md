@@ -23,7 +23,7 @@ flowchart LR
   Next -->|"Proxy + Cache"| KARTVERKET_HOYDE["Kartverket Høydedata API (terrenghøyde)"]
   Next -->|"Proxy + Cache"| MET["MET Norway (Yr) + Frost API"]
   Next -->|"Proxy + Cache"| Varsom["Varsom / Regobs API"]
-  Next -->|"Proxy + Cache"| Vegvesen["Statens vegvesen API"]
+  Next -->|"Proxy + Cache"| Vegvesen["Statens vegvesen OGC API Features (NLOD; stillbilder direkte i nettleser)"]
   Next -->|"Katalog + Cache"| Cams["Lokale kameraer (bilder direkte i nettleser i v1)"]
 
   Next -.->|"Fase 2"| Auth["Firebase Auth"]

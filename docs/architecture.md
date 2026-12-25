@@ -20,7 +20,7 @@ flowchart LR
   Next -->|"Tile Proxy + Cache"| NVE_RUNOUT["NVE KAST utløpssoner (export)"]
   Next -->|"Tile Proxy + Cache"| NVE_SENORGE["NVE seNorge WMS + GTS (snøkart & snødybde)"]
 
-  Next -->|"Proxy + Cache"| KARTVERKET_HOYDE["Kartverket Høydedata API (terrenghøyde)"]
+  Next -->|"Proxy + Cache"| KARTVERKET_HOYDE["Kartverket Høydedata & Stedsnavn API (høyde & stedssøk)"]
   Next -->|"Proxy + Cache"| MET["MET Norway (Yr) + Frost API"]
   Next -->|"Proxy + Cache"| Varsom["Varsom v6.3.2 (Indre Sogn 3029) + Regobs v5 (NLOD)"]
   Next -->|"Proxy + Cache"| Vegvesen["Statens vegvesen OGC API Features (NLOD; stillbilder direkte i nettleser)"]
@@ -52,12 +52,12 @@ flowchart LR
 playground_sogn/
 ├── src/
 │   ├── app/                  # Next.js App Router (sider og API-ruter)
-│   │   └── api/              # Server-side proxy/caching mot eksterne API-er og auth
-│   ├── components/           # UI-, skall-, tema-, punkt- og kartkomponenter (point/PointCard, PointWeather, PointSnow, PointAvalanche; weather/StationDetail; themes/AvalancheTheme, SnowTheme, WeatherTheme, CameraTheme; shell/DesktopShell, DayStrip, ThemeNav, MapControls, MobileShell, MobileDialogs, MobileKartvalgPanel, BottomSheet, BottomNav; MapLibre, paneler, AuthStatus)
-│   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er, temaer, DAY_STRIP_REFERENCE_SPOT_ID)
+│   │   └── api/              # Server-side proxy/caching mot eksterne API-er (inkl. /api/places) og auth
+│   ├── components/           # UI-, skall-, tema-, punkt-, søk- og kartkomponenter (search/PlaceSearch; point/PointCard, PointWeather, PointSnow, PointAvalanche; weather/StationDetail; themes/AvalancheTheme, SnowTheme, WeatherTheme, CameraTheme; shell/DesktopShell, DayStrip, ThemeNav, MapControls, MobileShell, MobileDialogs, MobileKartvalgPanel, BottomSheet, BottomNav; MapLibre, paneler, AuthStatus)
+│   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er, temaer, places, DAY_STRIP_REFERENCE_SPOT_ID)
 │   ├── db/                   # Drizzle ORM skjema, klient og migreringskjører
 │   ├── hooks/                # Kart-, skall- og datahooks (useSelectedDay, useDayStripSnow, useAvalancheForecast, usePointDetails, useMyLocation, useMediaQuery, useVisualViewport, useMobileShellState, useMapSelection, useMapViewState, useSnowLayer, useRegobs, useCameras, useRoadWeather, useStations, useTerrain3D, useTodayOslo, useBuildInfo)
-│   ├── lib/                  # Felles hjelpere (cache, auth/JWT, day-strip, point-card, geolocation/tracker, avalanche/elevation-match, avalanche/expositions, kartlagrekkefølge, orbit-drag, URL-tilstand inkl. dag=, ui/sheet, fetch med retry)
+│   ├── lib/                  # Felles hjelpere (cache m/valgfri LRU maxEntries, places/search, geolocation/tracker, auth/JWT, day-strip, point-card, avalanche/elevation-match, avalanche/expositions, kartlagrekkefølge, orbit-drag, URL-tilstand inkl. dag=, ui/sheet, fetch med retry)
 │   └── types/                # Delte TypeScript-typer/kontrakter (inkl. felles MapSelection)
 ├── drizzle/                  # Versjonerte SQL-migreringer (PostGIS + tabeller)
 ├── scripts/                  # Drift- og seed-scripts (med prod-guardrails)

@@ -175,4 +175,32 @@ describe("mapKeyEventToCameraAction", () => {
     ).toBeNull();
     expect(mapKeyEventToCameraAction({ key: "x" })).toBeNull();
   });
+
+  it("ignores navigation and camera shortcuts when the place search combobox input is focused", () => {
+    const searchInputTarget = {
+      tagName: "INPUT",
+      getAttribute: (name: string) => {
+        if (name === "type") return "search";
+        if (name === "role") return "combobox";
+        return null;
+      },
+    };
+
+    expect(isEditableEventTarget(searchInputTarget)).toBe(true);
+    for (const event of [
+      { key: "w", target: searchInputTarget },
+      { key: "a", target: searchInputTarget },
+      { key: "s", target: searchInputTarget },
+      { key: "d", target: searchInputTarget },
+      { key: "ArrowDown", target: searchInputTarget },
+      { key: "ArrowUp", target: searchInputTarget },
+      { key: "3", target: searchInputTarget },
+      { key: "n", target: searchInputTarget },
+      { key: "?", target: searchInputTarget },
+      { key: "Escape", target: searchInputTarget },
+      { key: " ", code: "Space", target: searchInputTarget },
+    ]) {
+      expect(mapKeyEventToCameraAction(event)).toBeNull();
+    }
+  });
 });

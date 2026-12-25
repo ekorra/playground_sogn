@@ -27,6 +27,8 @@ export function MapAttributionLinks({
         Kartverket
       </a>
       {" · "}
+      <span>Stedsnavn: © Kartverket</span>
+      {" · "}
       <a
         href="https://www.varsom.no"
         target="_blank"

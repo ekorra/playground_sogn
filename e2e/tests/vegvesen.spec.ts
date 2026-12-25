@@ -475,8 +475,8 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
     name: "Detaljer for vegværstasjon",
   });
   await expect(weatherPanel).toBeVisible();
-  await expect(weatherPanel.getByText("-4,2 °C")).toBeVisible();
-  await expect(weatherPanel.getByText("-0,5 °C")).toBeVisible();
+  await expect(weatherPanel.getByText(/[−-]4,2 °C/)).toBeVisible();
+  await expect(weatherPanel.getByText(/[−-]0,5 °C/)).toBeVisible();
   await expect(weatherPanel.getByText("Frostfare på vegbane")).toBeVisible();
   await expect(weatherPanel.getByText("7,4 m/s SV")).toBeVisible();
   await expect(weatherPanel.getByText("Snø", { exact: true })).toBeVisible();

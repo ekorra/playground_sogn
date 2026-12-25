@@ -1,7 +1,7 @@
 ---
 id: task-024
 title: Tema Vær – sammenlign toppene og se målestasjoner
-status: To Do
+status: Done
 priority: medium
 labels:
   - weather
@@ -21,28 +21,30 @@ Se spesifikasjon: `docs/specs/12-redesign-web-og-mobil.md`, «Temaene → Vær»
 
 ## Implementation Notes
 1. **`src/components/themes/WeatherTheme.tsx`** erstatter `SkiSpotBar`. Regionen beholder navnet «Hurtigvalg for skisteder og topper».
-2. **Data:** bruk `/api/weather/spots` fra `task-027` hvis den er merget. Hvis ikke, hent de sju stedene med `/api/weather` når temaet åpnes første gang, med `Promise.allSettled`. Hent ikke før temaet er åpnet.
-3. **Rad:** navn og høyde, værikon, temperatur, vind med retning, og kast når det er høyt. Minst 44 px høy, hele raden er én knapp. Navn for skjermleser: «Togga, 1205 moh., tåke, minus 1 grad, vind 8 meter per sekund fra vest, kast 14».
+2. **Data:** bruker `/api/weather/spots` fra `task-027` med lazy henting når Vær-temaet åpnes.
+3. **Rad:** navn og høyde, værikon (`WeatherIcon`), temperatur, vind med retning, og kast når det er minst 3 m/s over middelvinden. Minst 48 px høy (`min-h-12`), hele raden er én knapp. Navn for skjermleser via `formatSpotRowAriaLabel`: «Togga, 1205 moh., tåke, minus 1 grad, vind 8 meter per sekund fra vest, kast 14».
 4. **Sortering:** høyest først. Rekkefølgen er lik uansett vær.
-5. **Vindkast:** vises når det er minst 3 m/s over middelvinden.
-6. **Tallformat:** norsk (`−4,2 °C`, ekte minustegn). Værpanelet bruker punktum i dag, vegværpanelet komma. Samle i `src/lib/format.ts` og bruk den i begge.
-7. **Målestasjoner:** `LayerSwitch` «Værstasjoner (Frost)». Når laget er på, vises stasjonene i en liste med målt temperatur, vind, snødybde og måletid. I dag kan de bare nås ved å treffe markøren i kartet.
-8. **Målt og varslet må ikke forveksles.** Merk stasjoner med «Målt kl. 08:20» og varsel med «Varsel fra MET».
-9. Ikke konfigurert Frost: behold dagens tekst.
-10. `WeatherDetailPanel` for punkt bygges om i `task-029`.
+5. **Vindkast:** vises når det er minst 3 m/s over middelvinden (`shouldShowWindGust` i `src/lib/format.ts`, med flytetallstoleranse for f.eks. `8.1 - 5.1`).
+6. **Tallformat:** norsk (`−4,2 °C`, ekte minustegn `U+2212`, tankestrek `–` ved manglende verdier, `-0.04` rundes til `0`). Samlet i `src/lib/format.ts` og brukt i `WeatherTheme.tsx`, `WeatherDetailPanel.tsx`, `VegvesenWeatherDetailPanel.tsx` og Frost-markørene i `useStations.ts`.
+7. **Målestasjoner:** `LayerSwitch` «Værstasjoner (Frost)» + «Vegvær» under «Vis i kartet». Når Frost-laget er på, vises stasjonene i en inline liste (`Liste over Frost-målestasjoner`) med målt temperatur, vind, snødybde og måletid. Valg velger stasjonen og panorerer kartet dit (`handleSelectStationFromList`).
+8. **Målt og varslet må ikke forveksles.** Stasjoner merkes med «Målt kl. HH:mm» (og «Målte data (Frost)») og varsel med «Varsel fra MET».
+9. Ikke konfigurert Frost: beholder dagens tekst.
+10. `WeatherDetailPanel` beholder `embedded?: boolean` og tåler eldre E2E-fixtures uten `days[]`. Ombygging av punktkort gjøres i `task-029`.
 
-## E2E (beskyttet, krever godkjenning først)
-`weather.spec.ts` forventer `-4.2 °C`, `-2.4 °C`, knapp med navn `/Hodlekve/` og `altitude=475`. Tallformatet endrer de to første. Resten skal passere.
+## E2E (godkjent av bruker)
+- `e2e/tests/weather.spec.ts` oppdatert med deterministisk mock for `/api/weather/spots`, lazy-load-sjekk, sortering høyest først, partiell stedsfeil, norsk tallformat (`−4,2 °C`, `−2,4 °C`, `0°`), vindkastterskel, inline Frost-liste og `Varsel fra MET`.
+- `e2e/tests/vegvesen.spec.ts` linje 478–479 oppdatert til `/[−-]4,2 °C/` og `/[−-]0,5 °C/` for å matche `U+2212` på tvers av parallelle Wave 5-PR-er.
 
 ## Tester
-- Enhet: `format.ts` (minus, komma, null-verdier, avrunding av −0,04 til 0), radnavn, terskel for kast.
+- Enhet: `tests/unit/format.test.ts` (minus, komma, null-verdier, avrunding av −0,04 til 0, radnavn, terskel for kast, Oslo-tider og designtoken-invarianter for `WeatherTheme.tsx`).
+- E2E: `e2e/tests/weather.spec.ts` + `e2e/tests/vegvesen.spec.ts`.
 
 ## Acceptance Criteria
-- [ ] Alle sju steder kan sammenlignes i én visning uten klikk
-- [ ] Ett sted som feiler, viser «Ikke tilgjengelig» uten å skjule de andre
-- [ ] Valg flyr kartet til riktig topp og åpner detaljene
-- [ ] Målestasjoner kan nås fra liste, ikke bare fra kartet
-- [ ] Målte og varslede verdier er tydelig merket
-- [ ] Tallformat er likt i hele appen
-- [ ] Ingen værkall før temaet er åpnet
-- [ ] E2E er endret bare etter godkjenning, og alle sjekker er grønne
+- [x] Alle sju steder kan sammenlignes i én visning uten klikk
+- [x] Ett sted som feiler, viser «Ikke tilgjengelig» uten å skjule de andre
+- [x] Valg flyr kartet til riktig topp og åpner detaljene
+- [x] Målestasjoner kan nås fra liste, ikke bare fra kartet
+- [x] Målte og varslede verdier er tydelig merket
+- [x] Tallformat er likt i hele appen
+- [x] Ingen værkall før temaet er åpnet
+- [x] E2E er endret bare etter godkjenning, og alle sjekker er grønne

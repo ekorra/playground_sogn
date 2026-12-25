@@ -64,18 +64,19 @@ Hurtigvalg innenfor `SOGNDAL_BBOX` med forhåndskjent høyde (`elevationM`), sli
 
 ## UI-arkitektur (integrert i `SogndalMap` på `/`)
 Tilpasses eksisterende kartoppsett på `main` (etter `task-002`, `task-004` og `task-007`):
-- **Værstasjoner-lag (av som standard):**
-  - Aktiveres av brukeren i `LayerControlPanel` under seksjonen **«Vær & målestasjoner»** (**Værstasjoner (Frost)**).
-  - Støttes i URL-synk (`layers=...,stations` via `featureLayers` i `map-url.ts`), mens `OverlayLayerId` forblir `"steepness" | "runout"` og standard URL forblir helt tom (`""`) når ingen lag er aktive (bevarer eksisterende `e2e/tests/map-layers.spec.ts` uendret).
-  - Hentes lazy fra `/api/stations` først når laget aktiveres. Dersom `configured === false`, vises en diskret infotekst i kontrollpanelet uten feilmelding.
-  - Tegnes som tilgjengelige DOM-knappmarkører der `<button type="button" data-testid="station-marker-<id>" aria-label="Værstasjon <navn>: ...">` (med `block`) er pakket inn i en ren ytre `<div>`-wrapper som sendes til `new maplibregl.Marker({ element: wrapper })`. Dette hindrer at Tailwind v4 `hover:scale-105` multipliserer MapLibres inline `transform: translate(...)` ved hover og at MapLibre overskriver `aria-label` på knappen. Knappen viser fargekodet temperatur-badge (blå ved `<= 0 °C`) og stopper propagering på `pointerdown`, `mousedown` og `click`.
-- **Hurtigvalg og fritt kartklikk for punkt-varsel:**
-  - Kompakt hurtigvalgsrad (`SkiSpotBar`) i øvre venstre stabel med `SOGNDAL_SKI_SPOTS`. Valg flyr kartet til stedet, setter markør for valgt punkt og henter `/api/weather` med forhåndskjent `altitude` og `label`.
+- **Vær-tema (`WeatherTheme`, `task-024`):**
+  - Erstatter `SkiSpotBar` i Vær-temaet (regionen beholder navnet *«Hurtigvalg for skisteder og topper»*).
+  - Henter `GET /api/weather/spots` **lazy** først når Vær-temaet åpnes (ingen kall på standard `/` ved last).
+  - Viser alle sju stedene i `SOGNDAL_SKI_SPOTS` sortert **høyest først**, med `WeatherIcon`, avrundet temperatur, vind/retning og vindkast (kun når kast er `>= 3 m/s` over middelvinden). Enkeltsteder som feiler viser *«Ikke tilgjengelig»* uten å skjule øvrige steder.
+  - Samler `LayerSwitch`-brytere for **Værstasjoner (Frost)** og **Vegvær** under *«Vis i kartet»*. Når Frost er slått på, vises en inline liste (*«Liste over Frost-målestasjoner»*) med målt temperatur, vind, snødybde og måletid (*«Målt kl. HH:mm»*), tydelig skilt fra *«Varsel fra MET»*. Valg velger stasjonen og panorerer kartet dit (`handleSelectStationFromList`). Dersom `configured === false`, vises infoteksten uten feilmelding.
   - Fritt klikk på kartflaten setter punkt-markør og henter `/api/weather?lat=<lat>&lon=<lon>` (med `AbortController` ved raske klikk), men **ignorerer** klikk utenfor kart-canvas (`target !== map.getCanvas()`, f.eks. Frost-stasjonsmarkører) og treff i `INTERACTIVE_MARKER_LAYER_IDS` (Regobs, Vegvesen/lokale kameraer og vegvær via `queryRenderedFeatures`). Når NVE seNorge snøkart er aktivt, går fritt kartklikk til punkt-snødybde (`/api/snow/point`) i stedet for `/api/weather`.
+  - Frost-markører tegnes som tilgjengelige DOM-knappmarkører der `<button type="button" data-testid="station-marker-<id>" aria-label="Værstasjon <navn>: ...">` (med `block`) er pakket inn i en ren ytre `<div>`-wrapper som sendes til `new maplibregl.Marker({ element: wrapper })`. Dette hindrer at Tailwind v4 `hover:scale-105` multipliserer MapLibres inline `transform: translate(...)` ved hover og at MapLibre overskriver `aria-label` på knappen.
+- **Delt norsk tall- og tidsformat (`src/lib/format.ts`):**
+  - Bruker norsk desimalkomma (`,`), ekte minustegn (`−`, U+2212), normaliserer `-0.04` til `0`, returnerer tankestrek (`–`) for manglende verdier (fabrikerer aldri `0`), og bruker terskelen `>= 3 m/s` over middelvind for vindkast i `WeatherTheme`, `WeatherDetailPanel`, `VegvesenWeatherDetailPanel` og Frost-markørene.
 - **Detaljpanel (`WeatherDetailPanel`):**
-  - Vises i nedre detaljområde og koordineres med øvrige nedre paneler (`RegobsDetailPanel`, `VegvesenWeatherDetailPanel` og `SnowPointDetailPanel`) slik at kun ett detaljpanel er åpent om gangen.
-  - **Punkt-varsel:** Viser stedsnavn/koordinater, høydebadge (`moh.` + kilde), `stale`-indikator ved cache-fallback, nåværende vær (symbol, temp, vind/kast + retning, nedbør), rullbar 24-timers oversikt, direkte lenke til Yr for koordinaten og kreditering.
-  - **Målestasjon:** Viser stasjonsnavn, stasjons-ID, høyde, måletidspunkt, temperatur, vind/kast + retning, snødybde (`cm`) og 1t nedbør (`mm`), samt knapp **«Vis Yr-varsel her»** for å hente timesvarsel på stasjonens posisjon og høyde.
+  - Vises i nedre detaljområde (eller `embedded` i mobilarket) og koordineres med øvrige nedre paneler (`RegobsDetailPanel`, `VegvesenWeatherDetailPanel` og `SnowPointDetailPanel`) slik at kun ett detaljpanel er åpent om gangen.
+  - **Punkt-varsel:** Merker tydelig med *«Varsel fra MET»*, viser stedsnavn/koordinater, høydebadge (`moh.` + kilde), `stale`-indikator ved cache-fallback, nåværende vær (ikon, temp, vind/kast + retning, nedbør), rullbar 24-timers oversikt, direkte lenke til Yr for koordinaten og kreditering. Tåler eldre responser/fixtures uten `days[]`.
+  - **Målestasjon:** Merker tydelig med *«Målt kl. HH:mm»*, viser stasjonsnavn, stasjons-ID, høyde, temperatur, vind/kast + retning, snødybde (`cm`) og 1t nedbør (`mm`), samt knapp **«Vis Yr-varsel her»** for å hente timesvarsel på stasjonens posisjon og høyde.
 - **Kildekreditering:** Oppdater kartkreditering nederst til høyre til også å inkludere `MET Norway`.
 
 ## Akseptansekriterier og testkrav

@@ -3,6 +3,19 @@
 import { StatusNote } from "@/components/ui/StatusNote";
 import { WeatherIcon } from "@/components/ui/WeatherIcon";
 import {
+  EMPTY_VALUE,
+  formatDateTimeOslo,
+  formatMeasuredTimeLabel,
+  formatNumber,
+  formatPrecipitation,
+  formatShortTemperature,
+  formatSnowDepthCm,
+  formatTemperature,
+  formatTimeOslo,
+  formatWind,
+  shouldShowWindGust,
+} from "@/lib/format";
+import {
   buildYrForecastUrl,
   degreesToCompass,
   describeWeatherSymbol,
@@ -21,56 +34,6 @@ interface WeatherDetailPanelProps {
   readonly onRequestStationForecast: (station: WeatherStationObservation) => void;
   readonly onClose: () => void;
   readonly embedded?: boolean;
-}
-
-function formatHour(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("nb-NO", {
-    timeZone: "Europe/Oslo",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("nb-NO", {
-    timeZone: "Europe/Oslo",
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function formatTemp(value: number | null): string {
-  if (value === null) return "–";
-  const rounded = Math.round(value * 10) / 10;
-  return `${rounded.toFixed(1)} °C`;
-}
-
-function formatWind(
-  speed: number | null,
-  gust: number | null,
-  directionDeg: number | null,
-): string {
-  if (speed === null) return "–";
-  const compass = degreesToCompass(directionDeg);
-  const gustPart = gust !== null ? ` (kast ${gust.toFixed(1)})` : "";
-  const dirPart = compass ? ` ${compass}` : "";
-  return `${speed.toFixed(1)} m/s${gustPart}${dirPart}`;
-}
-
-function formatPrecipitation(mm1h: number | null, mm6h?: number | null): string {
-  if (mm1h !== null) {
-    return `${mm1h.toFixed(1)} mm/t`;
-  }
-  if (mm6h !== null && mm6h !== undefined) {
-    return `${mm6h.toFixed(1)} mm/6t`;
-  }
-  return "0.0 mm";
 }
 
 function elevationSourceLabel(source: ElevationSource): string | null {
@@ -126,8 +89,7 @@ export function WeatherDetailPanel({
               </div>
               <h2 className="text-base font-bold text-ink">{station.name}</h2>
               <p className="text-[13px] text-muted">
-                ID: {station.id}
-                {station.observedAt ? ` · Målt ${formatDateTime(station.observedAt)}` : ""}
+                ID: {station.id} · {formatMeasuredTimeLabel(station.observedAt)}
               </p>
             </div>
             <button
@@ -146,7 +108,7 @@ export function WeatherDetailPanel({
                 Temperatur
               </dt>
               <dd className="mt-0.5 text-lg font-extrabold text-ink">
-                {formatTemp(station.temperatureC)}
+                {formatTemperature(station.temperatureC)}
               </dd>
             </div>
             <div>
@@ -157,7 +119,7 @@ export function WeatherDetailPanel({
                 {formatWind(
                   station.windSpeedMs,
                   station.windGustMs,
-                  station.windDirectionDeg,
+                  degreesToCompass(station.windDirectionDeg),
                 )}
               </dd>
             </div>
@@ -166,7 +128,7 @@ export function WeatherDetailPanel({
                 Snødybde
               </dt>
               <dd className="mt-0.5 text-sm font-semibold text-ink">
-                {station.snowDepthCm !== null ? `${Math.round(station.snowDepthCm)} cm` : "–"}
+                {formatSnowDepthCm(station.snowDepthCm)}
               </dd>
             </div>
             <div>
@@ -174,9 +136,7 @@ export function WeatherDetailPanel({
                 Nedbør (1t)
               </dt>
               <dd className="mt-0.5 text-sm font-semibold text-ink">
-                {station.precipitation1hMm !== null
-                  ? `${station.precipitation1hMm.toFixed(1)} mm`
-                  : "–"}
+                {formatNumber(station.precipitation1hMm, 1, "mm")}
               </dd>
             </div>
           </dl>
@@ -227,6 +187,7 @@ export function WeatherDetailPanel({
           {(() => {
             const currentMeta = describeWeatherSymbol(forecast.current.symbolCode);
             const sourceText = elevationSourceLabel(forecast.location.elevationSource);
+            const updatedAtText = formatDateTimeOslo(forecast.updatedAt);
             const title =
               forecast.location.label ??
               `${forecast.location.lat.toFixed(3)}°N, ${forecast.location.lon.toFixed(3)}°E`;
@@ -240,6 +201,9 @@ export function WeatherDetailPanel({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-full border border-line bg-fill px-2.5 py-0.5 text-xs font-semibold text-ink">
+                        Varsel fra MET
+                      </span>
                       {forecast.location.elevationM !== null ? (
                         <span className="rounded-full border border-line bg-fill px-2.5 py-0.5 text-xs font-medium text-ink">
                           {forecast.location.elevationM} moh.
@@ -256,9 +220,7 @@ export function WeatherDetailPanel({
                     <p className="text-[13px] text-muted">
                       {forecast.location.lat.toFixed(3)}°N,{" "}
                       {forecast.location.lon.toFixed(3)}°E
-                      {forecast.updatedAt
-                        ? ` · Oppdatert ${formatDateTime(forecast.updatedAt)}`
-                        : ""}
+                      {updatedAtText ? ` · Oppdatert ${updatedAtText}` : ""}
                     </p>
                   </div>
                   <button
@@ -281,7 +243,7 @@ export function WeatherDetailPanel({
                     />
                     <div>
                       <p className="text-xl font-extrabold leading-tight text-ink">
-                        {formatTemp(forecast.current.temperatureC)}
+                        {formatTemperature(forecast.current.temperatureC)}
                       </p>
                       <p className="text-[13px] text-muted">{currentMeta.label}</p>
                     </div>
@@ -293,7 +255,7 @@ export function WeatherDetailPanel({
                         {formatWind(
                           forecast.current.windSpeedMs,
                           forecast.current.windGustMs,
-                          forecast.current.windDirectionDeg,
+                          degreesToCompass(forecast.current.windDirectionDeg),
                         )}
                       </span>
                     </p>
@@ -320,41 +282,36 @@ export function WeatherDetailPanel({
                   >
                     {forecast.hourly.map((hour) => {
                       const compass = degreesToCompass(hour.windDirectionDeg);
+                      const hourLabel = formatTimeOslo(hour.time) ?? hour.time;
                       return (
                         <div
                           key={hour.time}
                           className="flex w-[4.5rem] shrink-0 flex-col items-center rounded-control border border-line bg-fill px-1.5 py-2 text-center"
                         >
-                          <span className="text-xs text-muted">
-                            {formatHour(hour.time)}
-                          </span>
+                          <span className="text-xs text-muted">{hourLabel}</span>
                           <WeatherIcon
                             symbolCode={hour.symbolCode}
                             size={22}
                             className="my-0.5"
                           />
                           <span className="text-sm font-bold text-ink">
-                            {hour.temperatureC !== null
-                              ? `${Math.round(hour.temperatureC)}°`
-                              : "–"}
+                            {formatShortTemperature(hour.temperatureC)}
                           </span>
                           <span className="mt-0.5 text-xs text-muted">
                             {hour.windSpeedMs !== null
-                              ? `${Math.round(hour.windSpeedMs)} m/s`
-                              : "–"}
+                              ? formatNumber(hour.windSpeedMs, 0, "m/s")
+                              : EMPTY_VALUE}
                             {compass ? ` ${compass}` : ""}
                           </span>
-                          {hour.windGustMs !== null &&
-                          hour.windSpeedMs !== null &&
-                          hour.windGustMs - hour.windSpeedMs >= 3 ? (
+                          {shouldShowWindGust(hour.windSpeedMs, hour.windGustMs) ? (
                             <span className="text-xs leading-tight text-muted">
-                              (kast {hour.windGustMs.toFixed(1)})
+                              (kast {formatNumber(hour.windGustMs, 1)})
                             </span>
                           ) : null}
                           <span className="text-xs font-semibold text-ink">
                             {hour.precipitation1hMm !== null &&
                             hour.precipitation1hMm > 0
-                              ? `${hour.precipitation1hMm.toFixed(1)} mm`
+                              ? formatNumber(hour.precipitation1hMm, 1, "mm")
                               : ""}
                           </span>
                         </div>

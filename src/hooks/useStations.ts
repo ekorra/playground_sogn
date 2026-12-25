@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import maplibregl from "maplibre-gl";
+import { formatShortTemperature, formatTemperature } from "@/lib/format";
 import { resolveSelectedEntity, type MapSelection } from "@/types/selection";
 import type {
   StationsApiResponse,
@@ -76,6 +77,21 @@ export function useStations({
     [onSelectStationId],
   );
 
+  const handleSelectStationFromList = useCallback(
+    (station: WeatherStationObservation) => {
+      handleSelectStation(station);
+      const map = mapRef.current;
+      if (map) {
+        map.easeTo({
+          center: [station.lon, station.lat],
+          zoom: Math.max(map.getZoom(), 11.5),
+          duration: 450,
+        });
+      }
+    },
+    [mapRef, handleSelectStation],
+  );
+
   const handleToggleStations = useCallback(() => {
     if (enabled) {
       onClearStationSelection();
@@ -136,11 +152,11 @@ export function useStations({
 
       const tempText =
         station.temperatureC !== null
-          ? `${station.temperatureC.toFixed(1)} °C`
+          ? formatTemperature(station.temperatureC)
           : "ingen temperatur";
       const badgeText =
         station.temperatureC !== null
-          ? `${Math.round(station.temperatureC * 10) / 10}°`
+          ? formatShortTemperature(station.temperatureC, 1)
           : "•";
 
       button.setAttribute(
@@ -200,5 +216,6 @@ export function useStations({
     stationsError,
     selectedStation,
     handleToggleStations,
+    handleSelectStationFromList,
   };
 }

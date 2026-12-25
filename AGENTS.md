@@ -23,6 +23,7 @@ Denne filen beskriver reglene alle utviklingsagenter (og utviklere) skal følge 
 ## 3. Spec-first, oppgavestyring og oppdaterte prosjektfiler
 - Ingen feature skal kodes før den har en oppdatert spesifikasjon i `docs/specs/` og en tilhørende oppgave i `backlog/tasks/`.
 - **Hold alltid prosjektfilene oppdatert** underveis (`AGENTS.md`, `README.md`, `docs/`, `backlog/tasks/`), slik at nye agenter og økter alltid har oppdatert kontekst på tvers av prosjekter og samtaler.
+- **Oppdater oppgave og dokumentasjon i samme PR:** Før PR-en opprettes skal tilhørende oppgave i `backlog/tasks/` være oppdatert med `status: Done` og avhukede akseptansekriterier (`[x]`), og eventuelle endringer i arkitektur, konfigurasjon eller brukerflyt skal være oppdatert i `docs/`/`README.md` i samme PR.
 - Små, sporbare leveranser: én datakilde eller funksjon per feature-oppgave.
 
 ## 4. Testkrav

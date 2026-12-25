@@ -29,7 +29,7 @@ Vise oppdatert **skredvarsel fra Varsom** for Sogndal / **Indre Sogn (`RegionId 
 - `GET /api/avalanche/forecast?regionId=<3001..3099>`
   - Standard `regionId`: `3029` (Indre Sogn). Ugyldig verdi gir `400` med `Cache-Control: no-store`.
   - Returnerer `AvalancheForecastResponse` med faregrad (`0`–`5`), hovedbudskap, gyldighetsperiode, utløpt-/tendens-status, skredproblemer (himmelretninger, høydebånd, utløserfølsomhet, størrelse, utbredelse), ferdselsråd, kreditering, ansvarsfraskrivelse og lenke til `varsom.no`.
-  - Caching: 20 min in-memory TTL (`MemoryCache`), `Cache-Control: public, max-age=900, s-maxage=1200, stale-while-revalidate=3600`, `X-Cache: HIT|MISS|STALE`.
+  - Caching: 20 min in-memory TTL (`MemoryCache`), nøkkel per `(regionId, Oslo-dato)`, `Cache-Control: public, max-age=900, s-maxage=1200, stale-while-revalidate=3600` (avkortes mot midnatt i `Europe/Oslo` via `buildForecastCacheControl` i `src/lib/avalanche/validity.ts`, og `no-store` det siste sekundet før midnatt), `X-Cache: HIT|MISS|STALE`. Klienten oppdaterer ved datoskifte (`cache: "no-store"`), synlig fane (>30 min) og `online`, og vurderer utløp i klienten via `getForecastFreshness`.
   - Stale-fallback ved oppstrømsfeil (`200` + `stale: true` + `X-Cache: STALE`); `502` med `Cache-Control: no-store` dersom cache er tom.
 - `GET /api/avalanche/observations?days=<1..14>&category=<all|avalanche_activity|danger_sign|snow_cover|weather|general>`
   - Standard: `days=3`, `category=all`. Ugyldige parametere gir `400` med `Cache-Control: no-store`.

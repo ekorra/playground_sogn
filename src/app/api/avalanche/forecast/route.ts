@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
+import { buildForecastCacheControl } from "@/lib/avalanche/validity";
 import { fetchVarsomForecast, parseRegionId } from "@/lib/avalanche/varsom";
-
-const FORECAST_CACHE_CONTROL =
-  "public, max-age=900, s-maxage=1200, stale-while-revalidate=3600";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -15,12 +13,13 @@ export async function GET(request: Request) {
     );
   }
 
+  const now = new Date();
   try {
-    const { data, cacheStatus } = await fetchVarsomForecast(regionId);
+    const { data, cacheStatus } = await fetchVarsomForecast(regionId, { now });
     return NextResponse.json(data, {
       status: 200,
       headers: {
-        "Cache-Control": FORECAST_CACHE_CONTROL,
+        "Cache-Control": buildForecastCacheControl(now),
         "X-Cache": cacheStatus,
       },
     });

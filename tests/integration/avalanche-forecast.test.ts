@@ -2,14 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/avalanche/forecast/route";
 import {
   clearVarsomForecastCache,
-  formatOsloDate,
   varsomForecastCache,
 } from "@/lib/avalanche/varsom";
 import type { AvalancheForecastResponse } from "@/types/avalanche";
 
-const TODAY_OSLO = formatOsloDate(new Date());
+const TODAY_OSLO = "2026-12-23";
+const MIDDAY_OSLO_UTC = new Date("2026-12-23T11:00:00Z");
 
-function makeVarsomPayload(regionId: number, regionName: string) {
+function makeVarsomPayload(
+  regionId: number,
+  regionName: string,
+  dateIso: string = TODAY_OSLO,
+) {
   return [
     {
       RegId: 474918,
@@ -18,8 +22,8 @@ function makeVarsomPayload(regionId: number, regionName: string) {
       DangerLevel: "2",
       DangerLevelName: "2 Moderat",
       MainText: "Moderat skredfare i regionen.",
-      ValidFrom: `${TODAY_OSLO}T00:00:00`,
-      ValidTo: `${TODAY_OSLO}T23:59:59`,
+      ValidFrom: `${dateIso}T00:00:00`,
+      ValidTo: `${dateIso}T23:59:59`,
       IsTendency: false,
       AvalancheProblems: [],
       AvalancheAdvices: [],
@@ -29,10 +33,13 @@ function makeVarsomPayload(regionId: number, regionName: string) {
 
 describe("GET /api/avalanche/forecast", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(MIDDAY_OSLO_UTC);
     clearVarsomForecastCache();
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -73,6 +80,57 @@ describe("GET /api/avalanche/forecast", () => {
     expect(second.status).toBe(200);
     expect(second.headers.get("X-Cache")).toBe("HIT");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("caps Cache-Control before Oslo midnight and switches to no-store inside the final second", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(makeVarsomPayload(3029, "Indre Sogn")), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify(makeVarsomPayload(3029, "Indre Sogn", "2026-12-24")),
+          {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          },
+        ),
+      );
+
+    // 23:55 CET -> 300 s until Oslo midnight
+    vi.setSystemTime(new Date("2026-12-23T22:55:00Z"));
+    const beforeMidnight = await GET(
+      new Request("http://localhost/api/avalanche/forecast"),
+    );
+    expect(beforeMidnight.status).toBe(200);
+    expect(beforeMidnight.headers.get("X-Cache")).toBe("MISS");
+    expect(beforeMidnight.headers.get("Cache-Control")).toBe(
+      "public, max-age=300, s-maxage=300, stale-while-revalidate=0",
+    );
+
+    // 23:59:59.500 CET -> 0 whole seconds left
+    vi.setSystemTime(new Date("2026-12-23T22:59:59.500Z"));
+    const finalSecond = await GET(
+      new Request("http://localhost/api/avalanche/forecast"),
+    );
+    expect(finalSecond.status).toBe(200);
+    expect(finalSecond.headers.get("Cache-Control")).toBe("no-store");
+
+    // 00:00:05 CET next day -> new cache key & full Cache-Control
+    vi.setSystemTime(new Date("2026-12-23T23:00:05Z"));
+    const afterMidnight = await GET(
+      new Request("http://localhost/api/avalanche/forecast"),
+    );
+    expect(afterMidnight.status).toBe(200);
+    expect(afterMidnight.headers.get("X-Cache")).toBe("MISS");
+    expect(afterMidnight.headers.get("Cache-Control")).toBe(
+      "public, max-age=900, s-maxage=1200, stale-while-revalidate=3600",
+    );
+    const body = (await afterMidnight.json()) as AvalancheForecastResponse;
+    expect(body.current?.validFrom).toBe("2026-12-24T00:00:00");
   });
 
   it("supports requesting a different valid regionId", async () => {

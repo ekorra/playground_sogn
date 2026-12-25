@@ -12,6 +12,10 @@ import {
   VARSOM_REGION_ID_MIN,
   buildVarsomRegionUrl,
 } from "@/config/avalanche";
+import {
+  formatOsloDateTimeLocal,
+  isWarningExpired,
+} from "@/lib/avalanche/validity";
 import { MemoryCache } from "@/lib/cache";
 import type {
   AvalancheAdvice,
@@ -26,8 +30,8 @@ import type {
 
 const UPSTREAM_TIMEOUT_MS = 10_000;
 const OSLO_TIME_ZONE = "Europe/Oslo";
-const EXPLICIT_TZ_REGEX = /(?:Z|[+-]\d{2}:\d{2})$/i;
 
+export { formatOsloDateTimeLocal, isWarningExpired };
 export type CacheStatus = "HIT" | "MISS" | "STALE";
 
 export const varsomForecastCache = new MemoryCache<AvalancheForecastResponse>();
@@ -89,15 +93,6 @@ function getOsloParts(date: Date): {
 export function formatOsloDate(date: Date): string {
   const { year, month, day } = getOsloParts(date);
   return `${year}-${month}-${day}`;
-}
-
-/**
- * Formaterer tidspunkt som YYYY-MM-DDTHH:mm:ss i norsk lokal tid (Europe/Oslo)
- * for pålitelig sammenligning mot NVE sine lokale tidsstrenger uten tidssone.
- */
-export function formatOsloDateTimeLocal(date: Date): string {
-  const { year, month, day, hour, minute, second } = getOsloParts(date);
-  return `${year}-${month}-${day}T${hour}:${minute}:${second}`;
 }
 
 /**
@@ -218,22 +213,6 @@ export function formatExposedHeight(
   }
 
   return { fill: 0, height1M, height2M, label: "Ikke oppgitt" };
-}
-
-/**
- * Avgjører om et skredvarsel er utløpt. Naive NVE-tidspunkter tolkes i Europe/Oslo.
- */
-export function isWarningExpired(validTo: string, now: Date = new Date()): boolean {
-  const trimmed = validTo.trim();
-  if (!trimmed) return true;
-
-  if (EXPLICIT_TZ_REGEX.test(trimmed)) {
-    const parsed = Date.parse(trimmed);
-    return Number.isNaN(parsed) ? true : parsed < now.getTime();
-  }
-
-  const normalized = trimmed.length === 10 ? `${trimmed}T23:59:59` : trimmed.slice(0, 19);
-  return normalized < formatOsloDateTimeLocal(now);
 }
 
 /**

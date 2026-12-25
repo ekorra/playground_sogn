@@ -1,6 +1,6 @@
 # Spec 01: Kart og kartlag (Kartverket + NVE)
 
-**Status:** Approved / Ready for development  
+**Status:** Implemented (PR #4, `eb2a8e2`)  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-002`
 
@@ -20,7 +20,7 @@ Vise et raskt, mobilvennlig topografisk kart sentrert over **Sogndal** med mulig
    - Proxy-rute: `GET /api/tiles/nve-runout/{z}/{x}/{y}.png`
    - Oppstrøms kilde: `https://gis3.nve.no/arcgis/rest/services/wmts/Bratthet_med_utlop_2024/MapServer/export` med `layers=show:2,3,4` (`bboxSR=3857`, `imageSR=3857`, `size=256,256`, `format=png32`, `transparent=true`, `f=image`).
    - Viser korte (`α = 32°`), middels (`α = 27°`) og lange (`α = 23°`) utløpssoner uavhengig av bratthetslaget.
-   - Proxy-ruten validerer `z`/`x`/`y` (`5 <= z <= 16`), cacher gyldige PNG-fliser i minne (`TtlCache`, 24 t) og returnerer `Cache-Control: public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800`.
+   - Proxy-ruten validerer `z`/`x`/`y` (`5 <= z <= 16`), cacher gyldige PNG-fliser i minne (`MemoryCache` i `src/lib/tile-cache.ts`, maks 500 fliser, 24 t TTL) og returnerer `Cache-Control: public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800`.
 
 ## Funksjonelle krav
 - Kartet starter sentrert over Sogndal (`lng: 7.097`, `lat: 61.229`, `zoom: 10.5`) med `topo` bakgrunnskart, **bratthetskart av** og **utløpssoner av** som standard.
@@ -51,12 +51,12 @@ Vise et raskt, mobilvennlig topografisk kart sentrert over **Sogndal** med mulig
 - **God API-skikk:** Ferdigcachede WMTS-fliser hentes direkte i nettleser for å spare Cloud Run-trafikk på gratisnivået; dynamiske WMS/export-kall for utløpssoner går gjennom Next.js proxy med caching.
 
 ## Akseptansekriterier
-- [ ] MapLibre GL JS rendrer Kartverket topokart over Sogndal med synlig `<h1>Playground Sogn</h1>`.
-- [ ] Bruker kan toggle bratthetskart (`Bratthet_2024`) og utløpssoner (KAST via `/api/tiles/nve-runout`) uavhengig av hverandre.
-- [ ] Opasitet (0–100 %) og bakgrunnskart (`topo` / `graatone` / `toporaster`) kan justeres.
-- [ ] URL-parametere (`lat`, `lng`, `z`, `base`, `layers`, `so`, `ro`) gjenspeiler posisjon og aktive lag, og leses tilbake ved reload.
-- [ ] Tegnforklaring vises dynamisk for aktive overleggslag, med sikkerhetslenke til `varsom.no`.
-- [ ] Lagkontroll har gode ARIA-labels og er testbar med Playwright og Vitest.
-- [ ] Enhetstester dekker lagkonfigurasjon, URL-serialisering/parsing og Web Mercator (`EPSG:3857`) bbox-konvertering.
-- [ ] Integrasjonstester dekker `/api/tiles/nve-runout/[z]/[x]/[y]` (validering, caching, oppstrømsfeil).
-- [ ] E2E-tester i `e2e/` verifiserer kartcontainer, toggling av lag, bytte av bakgrunnskart, tegnforklaring og URL-synk.
+- [x] MapLibre GL JS rendrer Kartverket topokart over Sogndal med synlig `<h1>Playground Sogn</h1>`.
+- [x] Bruker kan toggle bratthetskart (`Bratthet_2024`) og utløpssoner (KAST via `/api/tiles/nve-runout`) uavhengig av hverandre.
+- [x] Opasitet (0–100 %) og bakgrunnskart (`topo` / `graatone` / `toporaster`) kan justeres.
+- [x] URL-parametere (`lat`, `lng`, `z`, `base`, `layers`, `so`, `ro`) gjenspeiler posisjon og aktive lag, og leses tilbake ved reload.
+- [x] Tegnforklaring vises dynamisk for aktive overleggslag, med sikkerhetslenke til `varsom.no`.
+- [x] Lagkontroll har gode ARIA-labels og er testbar med Playwright og Vitest.
+- [x] Enhetstester dekker lagkonfigurasjon, URL-serialisering/parsing og Web Mercator (`EPSG:3857`) bbox-konvertering.
+- [x] Integrasjonstester dekker `/api/tiles/nve-runout/[z]/[x]/[y]` (validering, caching, oppstrømsfeil).
+- [x] E2E-tester i `e2e/` verifiserer kartcontainer, toggling av lag, bytte av bakgrunnskart, tegnforklaring og URL-synk.

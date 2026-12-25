@@ -14,7 +14,7 @@ Prosjektet bruker tre testlag for å sikre kvalitet i hele kjeden fra ren logikk
 ## 2. Integrasjonstester (`tests/integration/`)
 - **Verktøy:** Vitest (med mockede HTTP-kall / fixtures)
 - **Hva som testes:**
-  - Next.js API-ruter (`/api/health`, `/api/weather`, `/api/stations`, `/api/avalanche`, `/api/cameras`, osv.)
+  - Next.js API-ruter (`/api/health`, `/api/tiles/nve-runout/[z]/[x]/[y]`, `/api/weather`, `/api/stations`, `/api/avalanche`, `/api/cameras`, osv.)
   - Riktig HTTP-statuskode, JSON-kontrakt, `Cache-Control`-headere og feilhåndtering når eksterne API-er er nede eller svarer tregt
   - Ingen eksterne nettverkskall i CI (alle eksterne API-er mockes deterministisk)
 - **Kjøring:** `npm run test:integration`
@@ -24,7 +24,7 @@ Prosjektet bruker tre testlag for å sikre kvalitet i hele kjeden fra ren logikk
 - **Viktig regel:** `e2e/` er et **beskyttet område**. Endringer i denne mappen krever **eksplisitt tillatelse fra brukeren** før de gjøres.
 - **Hva som testes:**
   - At appen laster uten konsollfeil
-  - At kartcontaineren og lagkontrollene vises og kan slås av/på
+  - At kartcontaineren og lagkontrollene vises og kan slås av/på, med URL-synk og tegnforklaring (`e2e/tests/map-layers.spec.ts` mocker eksterne kartfliser for deterministisk kjøring i CI)
   - At `/api/health` svarer OK
   - *(Senere)* Autentiserte flyter med isolerte testbrukere
 - **Kjøring:** `npm run test:e2e` (starter appen lokalt via `playwright.config.ts`)

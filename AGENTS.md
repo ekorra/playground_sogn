@@ -46,6 +46,7 @@ Denne filen beskriver reglene alle utviklingsagenter (og utviklere) skal følge 
 - Unngå å innføre betalte tjenester (som Cloud SQL) uten å avklare med brukeren først.
 
 ## 6. God skikk mot eksterne API-er
-- Bruk alltid server-side proxy/API-lag i Next.js med caching (`Cache-Control` / in-memory cache) slik at nettleseren ikke hamrer mot offentlige API-er.
+- Bruk alltid server-side proxy/API-lag i Next.js med caching (`Cache-Control` / in-memory cache) for JSON-API-er og dynamiske WMS/export-tjenester (f.eks. `/api/tiles/nve-runout`), slik at nettleseren ikke hamrer mot offentlige API-er.
+- Unntak for ferdigcachede statiske **WMTS**-fliser (Kartverket og NVE `Bratthet_2024`): disse hentes direkte i nettleseren for å spare Cloud Run-trafikk på gratisnivået.
 - Send alltid en beskrivende `User-Agent`-header til **MET Norway / Yr** (påkrevd i deres vilkår).
 - Legg aldri API-nøkler (f.eks. Frost `clientId`, Firebase admin credentials) i klientkode eller Git.

@@ -7,7 +7,7 @@ Kartbasert webapplikasjon for skikjøring i **Sogndal-området** med 3D-terreng 
 - **Kart:** MapLibre GL JS (Kartverket topokart + AWS/Mapzen Terrarium 3D-terreng + NVE bratthet, utløpssoner & seNorge snøkart)
 - **Testing:** Vitest (unit + integration) og Playwright (`e2e/` – beskyttet mappe)
 - **Hosting & CI/CD:** Google Cloud Run (Docker) + GitHub Actions
-- **Planlagt fase 2:** Firebase Authentication + Neon (PostgreSQL + PostGIS)
+- **Fase 2 (grunnmur):** Firebase Authentication (Google Sign-In + Auth Emulator) + Neon PostgreSQL/PostGIS med Drizzle ORM
 - **Planlagt fase 3:** Cloudflare R2 + Cloud Scheduler (timelapse & snapshots)
 
 ## Kom i gang lokalt
@@ -29,6 +29,8 @@ npm run dev
 | `npm run typecheck` | Kjører TypeScript-sjekk |
 | `npm run test` | Kjører alle enhets- og integrasjonstester (Vitest) |
 | `npm run test:e2e` | Kjører Playwright E2E-tester fra beskyttet `e2e/` |
+| `npm run db:migrate` | Kjører Drizzle/PostGIS-migreringer mot `DATABASE_URL` |
+| `npm run db:seed:test-users` | Seeder deterministiske testbrukere i Auth Emulator + lokal test-DB |
 | `npx backlog.md browser` | Åpner redigerbar Backlog.md-tavle lokalt (port `6420`) |
 
 ## Dokumentasjon og oppgaver

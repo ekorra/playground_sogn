@@ -41,8 +41,8 @@ flowchart LR
 | **Testing** | Vitest + Playwright | Vitest til raske enhets- og integrasjonstester; Playwright til ende-til-ende-tester i beskyttet `e2e/`-mappe. |
 | **Hosting** | Google Cloud Run (Docker) | Skalerer til 0 (gratis kvote), fleksibel container som senere kan kjøre jobber. |
 | **CI/CD** | GitHub Actions | Automatisk lint, typecheck, tester, bygg og deploy fra dev/PR til prod uten manuelle steg. |
-| **Auth (fase 2)** | Firebase Authentication | ~50 000 MAU gratis, pauses aldri, best støtte for Android/Pixel Watch og har lokal **Auth Emulator**. |
-| **DB (fase 2)** | Neon PostgreSQL + PostGIS | Gratis nivå, pauses ikke som Supabase, ekte PostGIS for GPS-spor/stasjoner og **database branching** for testbrukere/dev. |
+| **Auth (fase 2)** | Firebase Authentication | ~50 000 MAU gratis, pauses aldri, Google Sign-In i prod, best støtte for Android/Pixel Watch og har lokal **Auth Emulator**. |
+| **DB (fase 2)** | Neon PostgreSQL + PostGIS + Drizzle ORM | Gratis nivå, pauses ikke som Supabase, ekte PostGIS, typesikkert skjema (`src/db/`), lokal `postgis/postgis`-container i CI og **database branching** for dev/staging. |
 | **Lagring (fase 3)** | Cloudflare R2 | 10 GB gratis og **0 kr utgående trafikk (egress)** for timelapse-bilder. |
 | **Oppgavestyring** | Backlog.md + `docs/specs/` | Versjoneres i Git sammen med koden. |
 
@@ -52,11 +52,14 @@ flowchart LR
 playground_sogn/
 ├── src/
 │   ├── app/                  # Next.js App Router (sider og API-ruter)
-│   │   └── api/              # Server-side proxy/caching mot eksterne API-er
-│   ├── components/           # UI- og kartkomponenter (MapLibre, paneler)
+│   │   └── api/              # Server-side proxy/caching mot eksterne API-er og auth
+│   ├── components/           # UI- og kartkomponenter (MapLibre, paneler, AuthStatus)
 │   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er)
-│   ├── lib/                  # Felles hjelpere (cache, fetch med retry, typer)
+│   ├── db/                   # Drizzle ORM skjema, klient og migreringskjører
+│   ├── lib/                  # Felles hjelpere (cache, auth/JWT, fetch med retry, typer)
 │   └── types/                # Delte TypeScript-typer/kontrakter
+├── drizzle/                  # Versjonerte SQL-migreringer (PostGIS + tabeller)
+├── scripts/                  # Drift- og seed-scripts (med prod-guardrails)
 ├── tests/
 │   ├── unit/                 # Vitest enhetstester
 │   └── integration/          # Vitest integrasjonstester (mockede API-er)

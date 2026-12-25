@@ -28,14 +28,14 @@ Denne filen beskriver reglene alle utviklingsagenter (og utviklere) skal følge 
 
 ## 4. Testkrav
 - Alle nye moduler, API-ruter og datatransformasjoner skal ha **enhetstester** (Vitest) og der det er relevant **integrasjonstester** (Vitest med mockede eksterne API-er).
-- Testbrukere skal **kun** eksistere i isolert dev/test-miljø (Firebase Auth Emulator / Neon test branch), aldri i produksjon.
+- Testbrukere skal **kun** eksistere i isolert dev/test-miljø (Firebase Auth Emulator + lokal `postgis/postgis`-container i CI eller Neon dev branch), aldri i produksjon (håndhevet av guardrails i `scripts/seed-test-users.ts`).
 - Før en oppgave regnes som ferdig skal `npm run lint`, `npm run typecheck`, `npm run test` og `npm run build` kjøre grønt.
 
 ## 5. Gratis-først (hobbybudsjett)
 - Prosjektet skal i størst mulig grad holde seg innenfor gratisnivåer:
   - **Hosting:** Google Cloud Run (Docker) + GitHub Actions
-  - **Auth (fase 2):** Firebase Authentication (Spark free tier + Emulator lokalt)
-  - **Database (fase 2):** Neon PostgreSQL + PostGIS (free tier, branching for dev/test)
+  - **Auth (fase 2):** Firebase Authentication (Spark free tier, Google Sign-In i prod + Auth Emulator i dev/CI)
+  - **Database (fase 2):** Neon PostgreSQL + PostGIS med Drizzle ORM (free tier, branching for dev/test; lokal `postgis/postgis`-container i CI)
   - **Objektlagring (fase 3):** Cloudflare R2 (free tier, 0 kr egress for timelapse)
   - **Eksterne API-er:** Kartverket, NVE, Varsom/Regobs, MET Norway/Frost, Statens vegvesen, samt kuraterte lokale webkameraer (Sogndal Skisenter / Norway Live, Sogn Skisenter, Turtagrø Hotel)
 - Unngå å innføre betalte tjenester (som Cloud SQL) uten å avklare med brukeren først.

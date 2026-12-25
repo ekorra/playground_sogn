@@ -151,10 +151,11 @@ export function formatWeatherStepLabel(
   prevStepHours: 1 | 6 | null = null,
 ): { readonly label: string; readonly stepHours: 1 | 6 } {
   const inferred = inferStepHours(entry, nextEntry, prevStepHours);
+  const resolvedStepHours: 1 | 6 = inferred ?? (prevStepHours === 6 ? 6 : 1);
   const startLabel = formatTimeOslo(entry.time);
   const fallbackLabel = startLabel ?? entry.time;
 
-  if (inferred === 6 && startLabel) {
+  if (resolvedStepHours === 6 && startLabel) {
     const startHour = Number.parseInt(startLabel.slice(0, 2), 10);
     if (Number.isFinite(startHour)) {
       const endHour = (startHour + 6) % 24;
@@ -164,7 +165,7 @@ export function formatWeatherStepLabel(
     }
   }
 
-  return { label: fallbackLabel, stepHours: inferred === 6 ? 6 : 1 };
+  return { label: fallbackLabel, stepHours: resolvedStepHours };
 }
 
 /**

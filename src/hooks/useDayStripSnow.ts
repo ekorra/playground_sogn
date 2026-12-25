@@ -5,6 +5,7 @@ import { getDayStripReferenceSpot } from "@/config/ski-spots";
 import { DAY_STRIP_DAYS, doesSnowDataCoverStrip } from "@/lib/day-strip";
 import { addDays } from "@/lib/snow/dates";
 import { formatSnowCoord } from "@/lib/snow/snow-ui";
+import type { PointSelectionMode } from "@/hooks/useMapSelection";
 import type { MapSelection } from "@/types/selection";
 import type { SnowDailyPoint, SnowPointResponse } from "@/types/snow";
 
@@ -12,7 +13,9 @@ interface UseDayStripSnowParams {
   readonly mapLoaded: boolean;
   readonly todayOslo: string;
   readonly selection: MapSelection;
+  readonly pointMode?: PointSelectionMode | null;
   readonly snowPointData: SnowPointResponse | null;
+  readonly snowPointLoading?: boolean;
 }
 
 interface DayStripSnowFetchState {
@@ -32,7 +35,9 @@ export function useDayStripSnow({
   mapLoaded,
   todayOslo,
   selection,
+  pointMode = null,
   snowPointData,
+  snowPointLoading = false,
 }: UseDayStripSnowParams) {
   const referenceSpot = useMemo(() => getDayStripReferenceSpot(), []);
 
@@ -56,6 +61,8 @@ export function useDayStripSnow({
 
   const toDate = useMemo(() => addDays(todayOslo, DAY_STRIP_DAYS - 1), [todayOslo]);
   const targetKey = `${target.lat.toFixed(5)}:${target.lon.toFixed(5)}:${todayOslo}:${toDate}`;
+  const waitingForSnowLayer =
+    selection.kind === "point" && pointMode === "snow" && snowPointLoading;
 
   const matchingExistingSnow = useMemo(() => {
     if (!snowPointData || selection.kind !== "point") return null;
@@ -75,7 +82,7 @@ export function useDayStripSnow({
   });
 
   useEffect(() => {
-    if (!mapLoaded || matchingExistingSnow !== null) {
+    if (!mapLoaded || waitingForSnowLayer || matchingExistingSnow !== null) {
       return;
     }
 
@@ -126,7 +133,16 @@ export function useDayStripSnow({
       });
 
     return () => controller.abort();
-  }, [mapLoaded, matchingExistingSnow, targetKey, target.lat, target.lon, todayOslo, toDate]);
+  }, [
+    mapLoaded,
+    waitingForSnowLayer,
+    matchingExistingSnow,
+    targetKey,
+    target.lat,
+    target.lon,
+    todayOslo,
+    toDate,
+  ]);
 
   if (matchingExistingSnow !== null) {
     return {
@@ -141,7 +157,7 @@ export function useDayStripSnow({
   return {
     placeName: target.placeName,
     daily: isCurrent ? fetchState.daily : null,
-    loading: !mapLoaded || (isCurrent ? fetchState.loading : true),
+    loading: !mapLoaded || waitingForSnowLayer || (isCurrent ? fetchState.loading : true),
     error: isCurrent ? fetchState.error : false,
   };
 }

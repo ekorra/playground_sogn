@@ -203,7 +203,9 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     mapLoaded,
     todayOslo,
     selection,
+    pointMode,
     snowPointData: snow.snowPointData,
+    snowPointLoading: snow.snowPointLoading,
   });
 
   const dayStripItems = useMemo(

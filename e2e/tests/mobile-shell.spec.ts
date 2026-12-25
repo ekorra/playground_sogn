@@ -231,7 +231,8 @@ test("mobile shell at 390x844 supports bottom nav, keyboard snap states, Kartval
   const kartvalgRegion = page.getByRole("region", { name: "Kartlag og bakgrunnskart" });
   await expect(kartvalgRegion).toBeVisible();
   await expect(kartvalgRegion.getByTestId("app-version")).toBeVisible();
-  await kartvalgRegion.getByRole("radio", { name: "Gråtone" }).check({ force: true });
+  await kartvalgRegion.locator("label", { hasText: "Gråtone" }).click();
+  await expect(kartvalgRegion.getByRole("radio", { name: "Gråtone" })).toBeChecked();
   await expect(page).toHaveURL(/base=graatone/);
 
   await page.keyboard.press("Escape");

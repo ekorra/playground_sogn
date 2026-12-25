@@ -191,8 +191,7 @@ test("renders mixed -9..+6 snow depth, SnowBars keyboard nav without panning map
   page,
 }) => {
   const todayOslo = getTodayOslo();
-  let capturedFrom = "";
-  let capturedTo = "";
+  const clickedPointPeriods: Array<{ readonly from: string; readonly to: string }> = [];
 
   await mockBaseRoutes(page);
   await page.route("**/api/tiles/senorge/**", (route) =>
@@ -205,8 +204,7 @@ test("renders mixed -9..+6 snow depth, SnowBars keyboard nav without panning map
     const lat = Number.parseFloat(url.searchParams.get("lat") ?? "61.23");
     const lon = Number.parseFloat(url.searchParams.get("lon") ?? "7.09");
     if (url.searchParams.get("lat") !== "61.29176") {
-      capturedFrom = from;
-      capturedTo = to;
+      clickedPointPeriods.push({ from, to });
     }
     return route.fulfill({
       status: 200,
@@ -228,8 +226,15 @@ test("renders mixed -9..+6 snow depth, SnowBars keyboard nav without panning map
   await page.mouse.click(box!.x + box!.width * 0.55, box!.y + box!.height * 0.45);
 
   // Default mixed period: -9 days back through +6 days ahead
-  await expect.poll(() => capturedFrom).toBe(addDaysIso(todayOslo, -9));
-  await expect.poll(() => capturedTo).toBe(addDaysIso(todayOslo, 6));
+  const expectedFrom = addDaysIso(todayOslo, -9);
+  const expectedTo = addDaysIso(todayOslo, 6);
+  await expect
+    .poll(() =>
+      clickedPointPeriods.some(
+        (period) => period.from === expectedFrom && period.to === expectedTo,
+      ),
+    )
+    .toBe(true);
 
   const snowTheme = page.getByTestId("snow-theme");
   await expect(snowTheme.getByTestId("snow-headline-depth")).toHaveText("88 cm");

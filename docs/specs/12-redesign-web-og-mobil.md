@@ -143,8 +143,10 @@ Inline SVG, `viewBox="0 0 24 24"`, strek 1,8, runde ender, `currentColor`. Samle
 | `LayerSwitch` | **Ekte `<input type="checkbox">`** med bryterutseende, navn og hjelpetekst. Ikke `role="switch"`: e2e-testene bruker `getByRole("checkbox")`, som ikke treffer `switch` |
 | `DangerBadge` | Tall 0–5, størrelsene 26/30/48/64, `aria-label="Faregrad N: Navn"`, tom tilstand «–» |
 | `SnowBars` | Søylediagram, se `task-023` |
-| `StatusNote` | Laster, feil med «Prøv igjen», utdatert, tom. Feil bruker `role="alert"` |
+| `StatusNote` | Laster, feil med «Prøv igjen», utdatert, tom, ikke konfigurert. Feil bruker `role="alert"` |
 | `Card` | Flate med radius og skygge |
+
+Ren hjelpelogikk og WCAG 2.2-kontrastberegning ligger i `src/lib/ui/tokens.ts` og `src/lib/ui/primitives.ts`. Den interne kontrollsiden `/dev/ui` (`src/app/dev/ui/page.tsx`) kjører med `dynamic = "force-dynamic"` og returnerer `notFound()` når `APP_ENV === "production"` (satt i `.github/workflows/deploy-cloud-run.yml`).
 
 ---
 

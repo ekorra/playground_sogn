@@ -41,9 +41,13 @@ Hurtigvalg innenfor `SOGNDAL_BBOX` med forhåndskjent høyde (`elevationM`), sli
   - Validerer `lat` (`[-85, 85]`), `lon` (`[-180, 180]`), valgfri heltalls-`altitude` (`[0, 3000]`) og valgfri `label` (maks 80 tegn). Ugyldige parametere gir `400` med `Cache-Control: no-store`.
   - Avrunder `lat` og `lon` til **3 desimaler** (~110 m rutenett) for høy cache-treffrate og etterlevelse av METs desimalgrense.
   - Slår opp terrenghøyde fra Kartverket Høydedata (`24 timer` in-memory TTL per avrundet koordinat) når `altitude` ikke er oppgitt.
-  - Returnerer `PointWeatherForecast` med `location` (inkl. `elevationM`, `elevationSource: "provided" | "kartverket" | "met-model" | "unknown"`, `label`), `current`, de neste **24 timestegene** i `hourly` (temperatur, vind, vindretning, vindkast der tilgjengelig / `null` etter ~60 t, nedbør 1t/6t og `symbolCode`), `updatedAt`, `fetchedAt`, `stale` og `attribution`.
+  - Returnerer `PointWeatherForecast` med `location` (inkl. `elevationM`, `elevationSource: "provided" | "kartverket" | "met-model" | "unknown"`, `label`), `current`, de neste **24 timestegene** i `hourly` (temperatur, vind, vindretning, vindkast der tilgjengelig / `null` etter ~60 t, nedbør 1t/6t og `symbolCode`), flerdagersoversikten `days` (opptil 10 dager fra i dag i `Europe/Oslo`, beregnet via `src/lib/weather/daily.ts` uten dobbelttelling av nedbør i overgangen 1t→6t; se [Spec 13](13-dagvelger-og-flerdagersvarsel.md)), `updatedAt`, `fetchedAt`, `stale` og `attribution`.
   - Caching: minimum **30 min** in-memory TTL (`MemoryCache`, eller lengre hvis MET `Expires` tilsier det), `Cache-Control: public, max-age=300, stale-while-revalidate=1800`, `X-Cache: HIT|MISS|STALE`.
   - Stale-fallback: returnerer `200` med `stale: true` og `X-Cache: STALE` ved oppstrømsfeil dersom utløpt verdi finnes i cache; `502` med `Cache-Control: no-store` kun når cache er tom.
+- `GET /api/weather/spots`
+  - Henter dagsvarsel (`WeatherDaySummary[]`) for alle steder i `SOGNDAL_SKI_SPOTS` i samme rekkefølge via `Promise.allSettled`, og gjenbruker `fetchPointWeatherForecast` og felles `weatherCache` (ingen klientparametere, maks sju MET-kall per 30 min).
+  - Returnerer `SpotWeatherResponse` (se [Spec 13](13-dagvelger-og-flerdagersvarsel.md)). Enkeltsteder som feiler returneres med `status: "error"`, `days: []` og trygg feilmelding i valgfritt `error`-felt uten å felle øvrige steder; `502` med `Cache-Control: no-store` returneres bare når alle steder feiler.
+  - Setter `Cache-Control: public, max-age=300, stale-while-revalidate=1800` og `X-Cache: HIT` når alle steder kom fra cache, ellers `MISS`.
 - `GET /api/stations[?bbox=<minLon,minLat,maxLon,maxLat>]`
   - Standard `bbox`: `SOGNDAL_BBOX` fra `src/config/sogndal.ts`. Validerer format, `min < max` og maks `4.0°` spenn i bredde/lengde (`400` ved ugyldig `bbox`).
   - Returnerer `StationsApiResponse` (`bbox`, `configured`, `stale`, `fetchedAt`, `attribution`, `stations: WeatherStationObservation[]`).
@@ -55,7 +59,8 @@ Hurtigvalg innenfor `SOGNDAL_BBOX` med forhåndskjent høyde (`elevationM`), sli
 
 ## Delte datakontrakter (`src/types/weather.ts`)
 - `ElevationSource`, `WeatherHourlyEntry`, `PointWeatherForecast`, `WeatherStationObservation` og `StationsApiResponse`.
-- Hjelpefunksjoner i `src/lib/weather/symbols.ts` for norske værbeskrivelser/ikoner fra MET `symbolCode` og omregning fra grader til himmelretning (`N`, `NØ`, `Ø`, `SØ`, `S`, `SV`, `V`, `NV`).
+- Flerdagers- og stedslistetyper (definert i [Spec 13](13-dagvelger-og-flerdagersvarsel.md), del A): `WeatherDaySummary`, `WeatherDay`, `SpotWeather` (inkl. valgfritt `error`-felt ved feil) og `SpotWeatherResponse`.
+- Hjelpefunksjoner i `src/lib/weather/daily.ts` for døgnaggregering i `Europe/Oslo` og i `src/lib/weather/symbols.ts` for norske værbeskrivelser/ikoner fra MET `symbolCode` og omregning fra grader til himmelretning (`N`, `NØ`, `Ø`, `SØ`, `S`, `SV`, `V`, `NV`).
 
 ## UI-arkitektur (integrert i `SogndalMap` på `/`)
 Tilpasses eksisterende kartoppsett på `main` (etter `task-002`, `task-004` og `task-007`):

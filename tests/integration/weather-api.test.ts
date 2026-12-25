@@ -51,11 +51,14 @@ const SAMPLE_MET_RESPONSE = {
 
 describe("GET /api/weather", () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-23T12:00:00Z"));
     clearWeatherCache();
     clearElevationCache();
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -92,6 +95,9 @@ describe("GET /api/weather", () => {
     expect(body.hourly).toHaveLength(2);
     expect(body.hourly[0].windGustMs).toBe(8.2);
     expect(body.hourly[1].windGustMs).toBeNull();
+    expect(body.days).toHaveLength(1);
+    expect(body.days[0].date).toBe("2026-12-23");
+    expect(body.days[0].summary.precipitationMm).toBe(1.7);
     expect(body.stale).toBe(false);
 
     const metCallUrl = String(fetchSpy.mock.calls[1]?.[0]);
@@ -106,6 +112,7 @@ describe("GET /api/weather", () => {
     const secondBody = await second.json();
     expect(secondBody.current.windGustMs).toBe(8.2);
     expect(secondBody.hourly[1].windGustMs).toBeNull();
+    expect(secondBody.days).toEqual(body.days);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 

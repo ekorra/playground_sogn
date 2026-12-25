@@ -1,4 +1,5 @@
 import { MemoryCache } from "@/lib/cache";
+import { buildWeatherDays, formatOsloDate } from "@/lib/weather/daily";
 import { fetchKartverketElevation } from "@/lib/weather/elevation";
 import type {
   ElevationSource,
@@ -200,9 +201,16 @@ function withLabel(
   forecast: PointWeatherForecast,
   label: string | null,
   stale: boolean,
+  todayOslo: string,
 ): PointWeatherForecast {
+  const days =
+    forecast.days.length > 0 && forecast.days[0].date < todayOslo
+      ? forecast.days.filter((day) => day.date >= todayOslo)
+      : forecast.days;
+
   return {
     ...forecast,
+    days,
     stale,
     location: {
       ...forecast.location,
@@ -224,6 +232,7 @@ export async function fetchPointWeatherForecast(
 ): Promise<WeatherFetchResult> {
   const fetchFn = options.fetchFn ?? fetch;
   const now = options.now ?? Date.now();
+  const todayOslo = formatOsloDate(now);
   const userAgent = options.userAgent ?? resolveMetUserAgent();
 
   const latStr = params.lat.toFixed(3);
@@ -233,7 +242,7 @@ export async function fetchPointWeatherForecast(
   const cached = weatherCache.get(cacheKey, now);
   if (cached && !cached.stale) {
     return {
-      data: withLabel(cached.value, params.label, false),
+      data: withLabel(cached.value, params.label, false, todayOslo),
       cacheStatus: "HIT",
     };
   }
@@ -278,14 +287,16 @@ export async function fetchPointWeatherForecast(
 
     const payload = (await response.json()) as MetForecastPayload;
     const rawSeries = payload.properties?.timeseries ?? [];
-    const hourly = rawSeries
-      .slice(0, MAX_HOURLY_ENTRIES)
+    const fullSeries = rawSeries
       .map(parseTimeseriesEntry)
       .filter((entry): entry is WeatherHourlyEntry => entry !== null);
 
-    if (hourly.length === 0) {
+    if (fullSeries.length === 0) {
       throw new Error("MET API returnerte ingen tidsserie-data");
     }
+
+    const hourly = fullSeries.slice(0, MAX_HOURLY_ENTRIES);
+    const days = buildWeatherDays(fullSeries, { minDate: todayOslo });
 
     let finalElevationM = elevationM;
     let finalElevationSource: ElevationSource = elevationSource;
@@ -313,6 +324,7 @@ export async function fetchPointWeatherForecast(
       },
       current: hourly[0],
       hourly,
+      days,
       updatedAt: payload.properties?.meta?.updated_at ?? null,
       fetchedAt: new Date(now).toISOString(),
       stale: false,
@@ -323,13 +335,13 @@ export async function fetchPointWeatherForecast(
     weatherCache.set(cacheKey, forecast, ttlMs, now);
 
     return {
-      data: withLabel(forecast, params.label, false),
+      data: withLabel(forecast, params.label, false, todayOslo),
       cacheStatus: "MISS",
     };
   } catch (error) {
     if (cached) {
       return {
-        data: withLabel(cached.value, params.label, true),
+        data: withLabel(cached.value, params.label, true, todayOslo),
         cacheStatus: "STALE",
       };
     }

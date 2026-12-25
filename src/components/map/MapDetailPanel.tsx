@@ -4,6 +4,7 @@ import { RegobsDetailPanel } from "@/components/avalanche/RegobsDetailPanel";
 import { SnowPointDetailPanel } from "@/components/snow/SnowPointDetailPanel";
 import { VegvesenWeatherDetailPanel } from "@/components/vegvesen/VegvesenWeatherDetailPanel";
 import { WeatherDetailPanel } from "@/components/weather/WeatherDetailPanel";
+import { joinClasses } from "@/lib/ui/primitives";
 import type { RegobsObservationFeature } from "@/types/avalanche";
 import type { SnowMapMode, SnowPointResponse } from "@/types/snow";
 import type { VegvesenWeatherFeature } from "@/types/vegvesen";
@@ -13,6 +14,7 @@ import type {
 } from "@/types/weather";
 
 interface MapDetailPanelProps {
+  readonly positioning?: "fixed" | "absolute";
   readonly selectedObservation: RegobsObservationFeature | null;
   readonly onCloseObservation: () => void;
   readonly selectedStation: WeatherStationObservation | null;
@@ -39,10 +41,11 @@ interface MapDetailPanelProps {
 }
 
 /**
- * Nedre midt: viser kun ett detaljpanel om gangen (Regobs, MET/Frost,
+ * Nedre midt i kartflaten: viser kun ett detaljpanel om gangen (Regobs, MET/Frost,
  * vegværstasjon eller snøpunkt).
  */
 export function MapDetailPanel({
+  positioning = "fixed",
   selectedObservation,
   onCloseObservation,
   selectedStation,
@@ -70,17 +73,21 @@ export function MapDetailPanel({
   const hasWeatherPanel = Boolean(
     selectedStation || weatherForecast || forecastLoading || forecastError,
   );
+  const wrapperClass = joinClasses(
+    "pointer-events-none left-1/2 z-20 max-w-[calc(100%-2rem)] -translate-x-1/2",
+    positioning === "absolute" ? "absolute bottom-10" : "fixed bottom-8 sm:bottom-10",
+  );
 
   if (selectedObservation) {
     return (
-      <div className="pointer-events-none fixed bottom-3 left-1/2 z-20 -translate-x-1/2 sm:bottom-4">
+      <div className={wrapperClass}>
         <RegobsDetailPanel feature={selectedObservation} onClose={onCloseObservation} />
       </div>
     );
   }
   if (hasWeatherPanel) {
     return (
-      <div className="pointer-events-none fixed bottom-3 left-1/2 z-20 -translate-x-1/2 sm:bottom-4">
+      <div className={wrapperClass}>
         <WeatherDetailPanel
           forecast={weatherForecast}
           forecastLoading={forecastLoading}
@@ -94,7 +101,7 @@ export function MapDetailPanel({
   }
   if (selectedWeatherStation) {
     return (
-      <div className="pointer-events-none fixed bottom-3 left-1/2 z-20 -translate-x-1/2 sm:bottom-4">
+      <div className={wrapperClass}>
         <VegvesenWeatherDetailPanel
           station={selectedWeatherStation}
           refreshing={roadWeatherLoading}
@@ -106,7 +113,7 @@ export function MapDetailPanel({
   }
   if (snowEnabled && selectedSnowCoords) {
     return (
-      <div className="pointer-events-none fixed bottom-3 left-1/2 z-20 -translate-x-1/2 sm:bottom-4">
+      <div className={wrapperClass}>
         <SnowPointDetailPanel
           coords={selectedSnowCoords}
           mode={snowMode}

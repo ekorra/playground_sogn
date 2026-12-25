@@ -59,4 +59,16 @@
     outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
+
+  .maplibregl-ctrl-scale {
+    background-color: rgb(255 255 255 / 0.9);
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+    padding: 2px 6px;
+    border-radius: 0 0 var(--radius-control-sm) var(--radius-control-sm);
+  }
 }

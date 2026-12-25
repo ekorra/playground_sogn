@@ -49,7 +49,7 @@ Dagstripen øverst i panelet kommer i Spec 13, punktkortet i Spec 14 og søkefel
 | Funksjon i dag | Komponent i dag | Nytt sted | Task |
 | :--- | :--- | :--- | :--- |
 | Tittel, koordinater og zoom | `<header>` i `SogndalMap` | Tittel i panelhodet på web. Koordinater flyttes til valgt punkt. Zoomnivå vises ikke | 020 |
-| Versjonsmerke (`data-testid="app-version"`), hvis `feat/build-version-info` er merget | `SogndalMap` | Nederst i «Kartvalg» | 026 |
+| Versjonsmerke (`data-testid="app-version"`), hvis `feat/build-version-info` er merget | `SogndalMap` | Nederst i «Kartvalg» | 020, 026 |
 | Hurtigvalg for sju steder | `SkiSpotBar` | Vær: liste med vær per sted | 024 |
 | Skredvarsel, problemer, råd, dagfaner | `AvalancheForecastCard` | Skred | 022 |
 | Bratthet av/på og opasitet | `LayerControlPanel` | Skred + Kartvalg | 022, 026 |

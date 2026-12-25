@@ -8,11 +8,14 @@ import {
   buildVarsomRegionUrl,
 } from "@/config/avalanche";
 import { AspectCompass } from "@/components/avalanche/AspectCompass";
+import { DangerBadge } from "@/components/ui/DangerBadge";
+import { StatusNote } from "@/components/ui/StatusNote";
 import { useTodayOslo } from "@/hooks/useTodayOslo";
 import {
   formatDayLabel,
   getForecastFreshness,
 } from "@/lib/avalanche/validity";
+import { joinClasses } from "@/lib/ui/primitives";
 import type {
   AvalancheDayForecast,
   AvalancheForecastResponse,
@@ -24,6 +27,7 @@ interface AvalancheForecastCardProps {
   readonly regionId?: number;
   readonly defaultExpanded?: boolean;
   readonly compact?: boolean;
+  readonly embedded?: boolean;
 }
 
 function formatValidDate(validFrom: string): string {
@@ -37,6 +41,7 @@ export function AvalancheForecastCard({
   regionId = INDRE_SOGN_REGION_ID,
   defaultExpanded = false,
   compact = false,
+  embedded = false,
 }: AvalancheForecastCardProps) {
   const todayOslo = useTodayOslo();
   const [data, setData] = useState<AvalancheForecastResponse | null>(null);
@@ -116,22 +121,29 @@ export function AvalancheForecastCard({
 
           if (isRegionChange || isRollover || selectedRegIdRef.current === null) {
             setSelectedDayIndex(fallbackIdx);
-            selectedRegIdRef.current = json.days[fallbackIdx]?.regId ?? json.current?.regId ?? null;
+            selectedRegIdRef.current =
+              json.days[fallbackIdx]?.regId ?? json.current?.regId ?? null;
           } else {
             const matchedIdx = json.days.findIndex(
               (day) => day.regId === selectedRegIdRef.current,
             );
             const nextIdx = matchedIdx >= 0 ? matchedIdx : fallbackIdx;
             setSelectedDayIndex(nextIdx);
-            selectedRegIdRef.current = json.days[nextIdx]?.regId ?? json.current?.regId ?? null;
+            selectedRegIdRef.current =
+              json.days[nextIdx]?.regId ?? json.current?.regId ?? null;
           }
         })
         .catch((err: unknown) => {
-          if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
+          if (
+            controller.signal.aborted ||
+            (err instanceof DOMException && err.name === "AbortError")
+          ) {
             return;
           }
           if (hasDataRef.current) {
-            setRefreshError("Kunne ikke oppdatere skredvarsel. Viser sist hentede varsel.");
+            setRefreshError(
+              "Kunne ikke oppdatere skredvarsel. Viser sist hentede varsel.",
+            );
           } else {
             setError("Kunne ikke hente skredvarsel fra Varsom akkurat nå.");
           }
@@ -226,143 +238,127 @@ export function AvalancheForecastCard({
   return (
     <section
       aria-label="Skredvarsel fra Varsom"
-      className={`rounded-xl border bg-slate-900/92 text-slate-100 shadow-xl backdrop-blur ${
-        currentMeta ? currentMeta.borderClass : "border-slate-700/80"
-      } ${compact ? "p-3 max-w-sm" : "p-4 sm:p-5"}`}
+      className={joinClasses(
+        "rounded-card border bg-surface text-ink",
+        currentMeta ? currentMeta.borderClass : "border-line",
+        embedded ? "w-full p-4" : "shadow-map-card",
+        !embedded && (compact ? "max-w-sm p-3" : "p-4 sm:p-5"),
+      )}
     >
-      {loading && (
+      {loading ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted">
               Varsom skredvarsel
             </span>
-            <span className="text-[11px] text-slate-500">Henter…</span>
+            <span className="text-xs text-muted">Henter…</span>
           </div>
-          <p className="text-xs text-slate-400">Laster varsel for Indre Sogn…</p>
+          <p className="text-[13px] text-muted">Laster varsel for Indre Sogn…</p>
         </div>
-      )}
+      ) : null}
 
-      {!loading && (error || !activeDay || !currentMeta) && (
-        <div className="space-y-2">
+      {!loading && (error || !activeDay || !currentMeta) ? (
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-100">
-              Skredvarsel · Indre Sogn
-            </h2>
+            <h2 className="text-base font-bold text-ink">Skredvarsel · Indre Sogn</h2>
             <a
               href={varsomUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs font-medium text-sky-300 underline decoration-sky-500/60 hover:text-sky-200"
+              className="ui-focus-ring text-[13px] font-semibold text-ink underline decoration-outline underline-offset-2 hover:text-muted"
             >
               varsom.no
             </a>
           </div>
-          <p className="text-xs text-amber-300">
+          <StatusNote tone="error">
             {error ?? "Ingen aktivt skredvarsel tilgjengelig akkurat nå."}
-          </p>
+          </StatusNote>
         </div>
-      )}
+      ) : null}
 
-      {!loading && activeDay && currentMeta && (
+      {!loading && activeDay && currentMeta ? (
         <div className="space-y-3">
-          {!hasTodayForecast && (
-            <p
-              role="status"
-              className="rounded-lg border border-amber-500/40 bg-amber-950/50 px-2.5 py-1.5 text-xs text-amber-200"
-            >
+          {!hasTodayForecast ? (
+            <StatusNote tone="stale">
               Varselet for i dag er ikke hentet ennå. Sjekk{" "}
               <a
                 href={varsomUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-amber-100 underline decoration-amber-400/70 hover:text-white"
+                className="font-semibold text-ink underline decoration-outline underline-offset-2 hover:text-muted"
               >
                 varsom.no
               </a>
               .
-            </p>
-          )}
+            </StatusNote>
+          ) : null}
 
-          {refreshError && (
-            <p
-              role="status"
-              className="rounded border border-amber-500/40 bg-amber-950/40 px-2 py-1 text-[11px] text-amber-200"
-            >
-              {refreshError}
-            </p>
-          )}
+          {refreshError ? (
+            <StatusNote tone="stale">{refreshError}</StatusNote>
+          ) : null}
 
           <div className="flex items-start gap-3">
-            <div
-              className={`flex shrink-0 flex-col items-center justify-center rounded-lg px-2.5 py-1.5 font-bold shadow ${currentMeta.badgeClass} ${
-                compact ? "min-w-12" : "min-w-14 py-2"
-              }`}
-              aria-label={`Faregrad ${activeDay.dangerLevel}: ${currentMeta.label}`}
-            >
-              <span className={compact ? "text-xl leading-none" : "text-2xl leading-none"}>
-                {activeDay.dangerLevel === 0 ? "?" : activeDay.dangerLevel}
-              </span>
-              <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-tight">
-                {currentMeta.label}
-              </span>
-            </div>
+            <DangerBadge level={activeDay.dangerLevel} size={compact ? 48 : 64} />
 
             <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <h2
-                  className={`font-semibold text-slate-100 ${
-                    compact ? "text-sm" : "text-base"
-                  }`}
+                  className={joinClasses(
+                    "font-extrabold leading-tight text-ink",
+                    compact ? "text-base" : "text-[22px]",
+                  )}
                 >
-                  {activeDay.regionName}
+                  {currentMeta.label}
                 </h2>
-                <span className="font-mono text-[11px] text-slate-400">
-                  {formatValidDate(activeDay.validFrom)}
-                </span>
-                {activeFreshness === "expired" && (
-                  <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-200 ring-1 ring-rose-500/40">
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+                <span>{activeDay.regionName}</span>
+                <span>{formatValidDate(activeDay.validFrom)}</span>
+                {activeFreshness === "expired" ? (
+                  <span className="rounded bg-fill px-1.5 py-0.5 text-xs font-semibold text-ink ring-1 ring-outline">
                     Utløpt
                   </span>
-                )}
-                {activeDay.isTendency && (
-                  <span className="rounded bg-slate-700/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-200">
+                ) : null}
+                {activeDay.isTendency ? (
+                  <span className="rounded bg-fill px-1.5 py-0.5 text-xs font-semibold text-ink">
                     Redusert varsel
                   </span>
-                )}
-                {data?.stale && (
-                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
+                ) : null}
+                {data?.stale ? (
+                  <span className="rounded bg-fill px-1.5 py-0.5 text-xs font-semibold text-ink">
                     Hurtigbufret
                   </span>
-                )}
-                {refreshing && (
-                  <span className="rounded bg-slate-700/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-200">
+                ) : null}
+                {refreshing ? (
+                  <span className="rounded bg-fill px-1.5 py-0.5 text-xs font-semibold text-ink">
                     Oppdaterer…
                   </span>
-                )}
+                ) : null}
               </div>
 
               <p
-                className={`leading-snug text-slate-200 ${
-                  compact && !expanded ? "line-clamp-3 text-xs" : "text-xs sm:text-sm"
-                }`}
+                className={joinClasses(
+                  "leading-relaxed text-ink",
+                  compact && !expanded ? "line-clamp-3 text-[13px]" : "text-[14px]",
+                )}
               >
                 {activeDay.mainText}
               </p>
 
-              {activeDay.emergencyWarning && (
-                <p className="rounded border border-red-500/50 bg-red-950/60 px-2 py-1 text-[11px] font-medium text-red-200">
-                  Nødvarsel: {activeDay.emergencyWarning}
-                </p>
-              )}
+              {activeDay.emergencyWarning ? (
+                <StatusNote tone="error" title="Nødvarsel">
+                  {activeDay.emergencyWarning}
+                </StatusNote>
+              ) : null}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
               aria-expanded={expanded}
-              className="rounded-md border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+              className="ui-focus-ring min-h-9 cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-fill-strong"
             >
               {expanded ? "Skjul detaljer" : "Vis skredproblemer & råd"}
             </button>
@@ -371,15 +367,15 @@ export function AvalancheForecastCard({
               href={varsomUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs font-medium text-sky-300 underline decoration-sky-500/60 hover:text-sky-200"
+              className="ui-focus-ring text-[13px] font-semibold text-ink underline decoration-outline underline-offset-2 hover:text-muted"
             >
               Se på varsom.no ↗
             </a>
           </div>
 
-          {expanded && (
-            <div className="max-h-[45vh] space-y-3 overflow-y-auto border-t border-slate-800 pt-3 pr-1">
-              {data && data.days.length > 1 && (
+          {expanded ? (
+            <div className="space-y-3 border-t border-line pt-3">
+              {data && data.days.length > 1 ? (
                 <div
                   role="tablist"
                   aria-label="Velg varslingsdag"
@@ -398,15 +394,16 @@ export function AvalancheForecastCard({
                           setSelectedDayIndex(index);
                           selectedRegIdRef.current = day.regId;
                         }}
-                        className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                        className={joinClasses(
+                          "ui-focus-ring flex min-h-9 cursor-pointer items-center gap-1.5 rounded-button border px-2.5 py-1 text-xs font-semibold transition-colors",
                           isSelected
-                            ? "border-sky-400 bg-sky-500/20 text-sky-100"
-                            : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                        }`}
+                            ? "border-ink bg-ink text-surface"
+                            : "border-line bg-fill text-ink hover:bg-fill-strong",
+                        )}
                       >
                         <span
                           aria-hidden="true"
-                          className="h-2.5 w-2.5 rounded-full"
+                          className="h-2.5 w-2.5 rounded-full border border-ink/20"
                           style={{ backgroundColor: dayMeta.bgHex }}
                         />
                         <span>{formatDayLabel(day.validFrom, todayOslo)}</span>
@@ -414,31 +411,29 @@ export function AvalancheForecastCard({
                     );
                   })}
                 </div>
-              )}
+              ) : null}
 
-              {activeDay.problems.length > 0 && (
+              {activeDay.problems.length > 0 ? (
                 <div className="space-y-2">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
                     Skredproblemer
                   </h3>
                   <ul className="space-y-2">
                     {activeDay.problems.map((problem) => (
                       <li
                         key={problem.id}
-                        className="flex items-start gap-3 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5"
+                        className="flex items-start gap-3 rounded-control border border-line bg-fill p-3"
                       >
-                        <AspectCompass exposed={problem.validExpositions} size={52} />
-                        <div className="min-w-0 flex-1 space-y-1 text-xs">
-                          <p className="font-semibold text-slate-100">
-                            {problem.problemTypeName}
-                          </p>
-                          <p className="text-[11px] text-sky-300">
+                        <AspectCompass exposed={problem.validExpositions} size={56} />
+                        <div className="min-w-0 flex-1 space-y-1 text-[13px]">
+                          <p className="font-bold text-ink">{problem.problemTypeName}</p>
+                          <p className="text-xs font-semibold text-muted">
                             {problem.exposedHeight.label}
                             {problem.validExpositions.length > 0
                               ? ` · ${problem.validExpositions.join(", ")}`
                               : ""}
                           </p>
-                          <p className="text-[11px] text-slate-300">
+                          <p className="text-xs text-ink">
                             {[
                               problem.triggerSensitivityName,
                               problem.destructiveSizeName,
@@ -447,62 +442,62 @@ export function AvalancheForecastCard({
                               .filter(Boolean)
                               .join(" · ")}
                           </p>
-                          {problem.causeName && (
-                            <p className="text-[11px] text-slate-400">
+                          {problem.causeName ? (
+                            <p className="text-xs text-muted">
                               Svakt lag: {problem.causeName}
                             </p>
-                          )}
-                          {problem.summaryText && (
-                            <p className="text-[11px] leading-snug text-slate-300">
+                          ) : null}
+                          {problem.summaryText ? (
+                            <p className="text-xs leading-snug text-ink">
                               {problem.summaryText}
                             </p>
-                          )}
+                          ) : null}
                         </div>
                       </li>
                     ))}
                   </ul>
                 </div>
-              )}
+              ) : null}
 
-              {activeDay.advices.length > 0 && (
+              {activeDay.advices.length > 0 ? (
                 <div className="space-y-1.5">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
                     Ferdselsråd
                   </h3>
-                  <ul className="list-disc space-y-1 pl-4 text-xs text-slate-200">
+                  <ul className="list-disc space-y-1 pl-4 text-[13px] text-ink">
                     {activeDay.advices.map((advice) => (
                       <li key={advice.id}>{advice.text}</li>
                     ))}
                   </ul>
                 </div>
-              )}
+              ) : null}
 
-              {(activeDay.snowSurface || activeDay.currentWeakLayers) && (
-                <div className="space-y-1.5 border-t border-slate-800 pt-2 text-xs text-slate-300">
-                  {activeDay.currentWeakLayers && (
+              {(activeDay.snowSurface || activeDay.currentWeakLayers) ? (
+                <div className="space-y-1.5 border-t border-line pt-2.5 text-[13px] text-ink">
+                  {activeDay.currentWeakLayers ? (
                     <p>
-                      <span className="font-semibold text-slate-200">Svake lag: </span>
+                      <span className="font-semibold text-ink">Svake lag: </span>
                       {activeDay.currentWeakLayers}
                     </p>
-                  )}
-                  {activeDay.snowSurface && (
+                  ) : null}
+                  {activeDay.snowSurface ? (
                     <p>
-                      <span className="font-semibold text-slate-200">Snødekke: </span>
+                      <span className="font-semibold text-ink">Snødekke: </span>
                       {activeDay.snowSurface}
                     </p>
-                  )}
+                  ) : null}
                 </div>
-              )}
+              ) : null}
 
-              {data?.attribution && (
-                <p className="text-[10px] text-slate-500">{data.attribution}</p>
-              )}
+              {data?.attribution ? (
+                <p className="text-xs text-muted">{data.attribution}</p>
+              ) : null}
             </div>
-          )}
+          ) : null}
         </div>
-      )}
+      ) : null}
 
-      <p className="mt-2.5 border-t border-slate-800/80 pt-2 text-[10px] leading-snug text-slate-400">
+      <p className="mt-3 border-t border-line pt-2.5 text-xs leading-snug text-muted">
         {data?.disclaimer ?? AVALANCHE_DISCLAIMER}
       </p>
     </section>

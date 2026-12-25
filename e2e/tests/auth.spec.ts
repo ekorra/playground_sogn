@@ -16,6 +16,7 @@ test("seeded test user can sign in via Firebase Auth Emulator and sync with Post
   );
 
   await page.goto("/");
+  await page.getByRole("button", { name: "Logg inn", exact: true }).click();
   await expect(page.getByTestId("auth-status-signed-out")).toBeVisible();
 
   await page.getByRole("button", { name: "Testinnlogging (Emulator)" }).click();

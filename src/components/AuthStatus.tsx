@@ -95,7 +95,7 @@ export function AuthStatus() {
   if (!configured) {
     return (
       <div
-        className="rounded-lg border border-slate-800 bg-slate-900/50 px-3.5 py-2.5 text-xs text-slate-400"
+        className="rounded-control border border-line bg-fill px-3.5 py-2.5 text-xs text-muted"
         data-testid="auth-status-unconfigured"
       >
         Innlogging (Firebase Auth) er ikke konfigurert i dette miljøet.
@@ -105,29 +105,34 @@ export function AuthStatus() {
 
   if (loading) {
     return (
-      <div className="rounded-lg border border-slate-800 bg-slate-900/50 px-3.5 py-2.5 text-xs text-slate-400">
+      <div className="rounded-control border border-line bg-fill px-3.5 py-2.5 text-xs text-muted">
         Sjekker innloggingsstatus…
       </div>
     );
   }
 
   if (firebaseUser) {
-    const label = profile?.displayName ?? firebaseUser.displayName ?? profile?.email ?? firebaseUser.email ?? "Innlogget bruker";
+    const label =
+      profile?.displayName ??
+      firebaseUser.displayName ??
+      profile?.email ??
+      firebaseUser.email ??
+      "Innlogget bruker";
     return (
       <div
-        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-900/70 px-4 py-3 text-sm"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-surface px-4 py-3 text-sm text-ink"
         data-testid="auth-status-signed-in"
       >
         <div className="space-y-0.5">
-          <p className="font-medium text-slate-100">{label}</p>
-          <p className="text-xs text-slate-400">
+          <p className="font-semibold text-ink">{label}</p>
+          <p className="text-xs text-muted">
             {profile ? "Synkronisert med database" : "Innlogget via Firebase"}
           </p>
         </div>
         <button
           type="button"
           onClick={handleSignOut}
-          className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+          className="ui-focus-ring min-h-9 cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
         >
           Logg ut
         </button>
@@ -137,49 +142,53 @@ export function AuthStatus() {
 
   return (
     <div
-      className="space-y-3 rounded-lg border border-slate-800 bg-slate-900/70 px-4 py-3"
+      className="space-y-3 rounded-control border border-line bg-surface px-4 py-3 text-ink"
       data-testid="auth-status-signed-out"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs text-slate-400">Logg inn for å synkronisere profil</span>
+        <span className="text-[13px] text-muted">Logg inn for å synkronisere profil</span>
         <button
           type="button"
           onClick={handleGoogleSignIn}
-          className="rounded-md bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+          className="ui-focus-ring min-h-9 cursor-pointer rounded-button bg-ink px-3 py-1.5 text-xs font-semibold text-surface transition-opacity hover:opacity-90"
         >
           Logg inn med Google
         </button>
       </div>
 
-      {emulatorEnabled && (
+      {emulatorEnabled ? (
         <form
           onSubmit={handleEmulatorSignIn}
-          className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-2.5"
+          className="flex flex-wrap items-center gap-2 border-t border-line pt-2.5"
         >
           <input
             type="email"
             aria-label="Testbruker e-post"
             value={testEmail}
             onChange={(e) => setTestEmail(e.target.value)}
-            className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-100"
+            className="ui-focus-ring min-h-9 min-w-0 flex-1 rounded-control-sm border border-outline bg-surface px-2.5 py-1 text-xs text-ink"
           />
           <input
             type="password"
             aria-label="Testbruker passord"
             value={testPassword}
             onChange={(e) => setTestPassword(e.target.value)}
-            className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-100"
+            className="ui-focus-ring min-h-9 min-w-0 flex-1 rounded-control-sm border border-outline bg-surface px-2.5 py-1 text-xs text-ink"
           />
           <button
             type="submit"
-            className="rounded border border-sky-700 bg-sky-950 px-2.5 py-1 text-xs font-medium text-sky-200 hover:bg-sky-900"
+            className="ui-focus-ring min-h-9 cursor-pointer rounded-button border border-ink bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
           >
             Testinnlogging (Emulator)
           </button>
         </form>
-      )}
+      ) : null}
 
-      {error && <p className="text-xs text-rose-400">{error}</p>}
+      {error ? (
+        <p role="alert" className="rounded-control-sm bg-fill px-2.5 py-1.5 text-xs font-medium text-ink">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

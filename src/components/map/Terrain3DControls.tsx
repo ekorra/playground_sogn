@@ -10,6 +10,7 @@ import {
 } from "@/config/terrain";
 import { KEYBOARD_SHORTCUT_ITEMS } from "@/lib/map/keyboard-3d";
 import { bearingToCompassLabel } from "@/lib/map/terrain-3d";
+import { joinClasses } from "@/lib/ui/primitives";
 
 interface Terrain3DControlsProps {
   readonly terrain3d: boolean;
@@ -31,6 +32,9 @@ interface Terrain3DControlsProps {
   readonly helpOpen: boolean;
   readonly onToggleHelp: () => void;
   readonly onCloseHelp: () => void;
+  /** Skjuler den eksterne 2D/3D-bryteren når `MapControls` viser egen 48 px-knapp. */
+  readonly hideToggle?: boolean;
+  readonly embedded?: boolean;
 }
 
 const MOUSE_SHORTCUTS = KEYBOARD_SHORTCUT_ITEMS.filter((item) => item.group === "mouse");
@@ -58,10 +62,18 @@ export function Terrain3DControls({
   helpOpen,
   onToggleHelp,
   onCloseHelp,
+  hideToggle = false,
+  embedded = false,
 }: Terrain3DControlsProps) {
   const roundedPitch = Math.round(pitch);
+  const cardWidthClass = embedded
+    ? "w-[min(18rem,calc(100vw-460px-5.5rem))]"
+    : "w-[min(18rem,calc(100vw-4.5rem))]";
 
   if (!terrain3d) {
+    if (hideToggle) {
+      return null;
+    }
     return (
       <div className="pointer-events-auto flex items-center gap-1.5">
         <button
@@ -70,11 +82,12 @@ export function Terrain3DControls({
           aria-label="Terrengskygge (relieff)"
           title="Vis/skjul terrengskygge for rygger og renner"
           onClick={onToggleHillshade}
-          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium shadow-lg backdrop-blur transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+          className={joinClasses(
+            "ui-focus-ring min-h-10 cursor-pointer rounded-button border px-3 py-1.5 text-sm font-semibold shadow-map-control transition-colors",
             hillshadeEnabled
-              ? "border-sky-400 bg-sky-500/25 text-sky-100"
-              : "border-slate-700/80 bg-slate-900/90 text-slate-200 hover:bg-slate-800/95"
-          }`}
+              ? "border-ink bg-ink text-surface"
+              : "border-line bg-surface text-ink hover:bg-fill",
+          )}
         >
           Skygge
         </button>
@@ -86,7 +99,7 @@ export function Terrain3DControls({
           aria-label="Aktiver 3D-terreng"
           title="Bytt til 3D-terreng (hurtigtast 3)"
           onClick={onToggleTerrain3D}
-          className="rounded-lg border border-slate-700/80 bg-slate-900/95 px-3 py-1.5 text-xs font-bold tracking-wide text-slate-100 shadow-lg backdrop-blur transition hover:border-sky-400/70 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+          className="ui-focus-ring min-h-10 cursor-pointer rounded-button border border-line bg-surface px-3 py-1.5 text-sm font-extrabold tracking-tight text-ink shadow-map-control transition-colors hover:bg-fill"
         >
           3D
         </button>
@@ -95,105 +108,59 @@ export function Terrain3DControls({
   }
 
   return (
-    <div className="pointer-events-auto flex flex-col items-start gap-2">
-      {helpOpen && (
-        <section
-          role="region"
-          aria-label="Hurtigtaster for 3D-navigasjon"
-          className="w-[min(17.5rem,calc(100vw-4.5rem))] space-y-2.5 rounded-xl border border-slate-700/80 bg-slate-900/95 p-3 text-xs text-slate-100 shadow-2xl backdrop-blur"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold text-slate-100">
-              3D-navigasjon & snarveier
-            </h2>
-            <button
-              type="button"
-              onClick={onCloseHelp}
-              aria-label="Lukk hurtigtaster"
-              className="rounded px-1.5 py-0.5 text-[11px] text-slate-400 transition hover:bg-slate-800 hover:text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
-            >
-              Lukk
-            </button>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Mus / trackpad
-            </p>
-            <ul className="space-y-1 text-[11px] text-slate-300">
-              {MOUSE_SHORTCUTS.map((item) => (
-                <li key={item.keys} className="flex items-start justify-between gap-2">
-                  <span className="shrink-0 font-mono text-[10px] text-sky-300">
-                    {item.keys}
-                  </span>
-                  <span className="text-right text-slate-300">{item.description}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="space-y-1 border-t border-slate-800 pt-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Tastatur
-            </p>
-            <ul className="space-y-1 text-[11px] text-slate-300">
-              {KEYBOARD_SHORTCUTS.map((item) => (
-                <li key={item.keys} className="flex items-start justify-between gap-2">
-                  <span className="shrink-0 font-mono text-[10px] text-sky-300">
-                    {item.keys}
-                  </span>
-                  <span className="text-right text-slate-300">{item.description}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+    <div
+      className={joinClasses(
+        "pointer-events-auto flex flex-col gap-2",
+        embedded ? "items-end" : "items-start",
       )}
-
+    >
       <section
         role="region"
         aria-label="3D-terreng og navigasjon"
-        className="w-[min(17.5rem,calc(100vw-4.5rem))] space-y-2.5 rounded-xl border border-slate-700/80 bg-slate-900/95 p-3 text-slate-100 shadow-2xl backdrop-blur"
+        className={joinClasses(
+          cardWidthClass,
+          "space-y-3 rounded-card border border-line bg-surface p-3.5 text-xs text-ink shadow-map-card",
+        )}
       >
-        {/* Topprad: status, kompassretning, ?-hjelp og 2D-knapp */}
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="inline-flex rounded border border-sky-400/50 bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-200">
-                3D-terreng
-              </span>
-            </div>
-            <p className="mt-0.5 truncate font-mono text-[11px] text-slate-300">
+            <span className="inline-flex rounded-control-sm bg-fill px-2 py-0.5 text-xs font-bold text-ink">
+              3D-terreng
+            </span>
+            <p className="mt-1 truncate text-xs font-semibold text-muted">
               {bearingToCompassLabel(bearing)}
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               aria-expanded={helpOpen}
               aria-label="Vis hurtigtaster for 3D-navigasjon"
               title="Vis hurtigtaster (?)"
               onClick={onToggleHelp}
-              className={`flex h-7 w-7 items-center justify-center rounded-md border text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+              className={joinClasses(
+                "ui-focus-ring flex h-9 w-9 cursor-pointer items-center justify-center rounded-control-sm border text-sm font-bold transition-colors",
                 helpOpen
-                  ? "border-sky-400 bg-sky-500/25 text-sky-100"
-                  : "border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700"
-              }`}
+                  ? "border-ink bg-ink text-surface"
+                  : "border-outline bg-surface text-ink hover:bg-fill",
+              )}
             >
               ?
             </button>
-            <button
-              type="button"
-              data-testid="terrain-3d-toggle"
-              aria-pressed={true}
-              aria-label="Bytt til 2D-kart"
-              title="Tilbake til 2D-kart (hurtigtast 3)"
-              onClick={onToggleTerrain3D}
-              className="rounded-md border border-sky-400/70 bg-sky-500/25 px-2.5 py-1 text-xs font-bold text-sky-100 transition hover:bg-sky-500/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
-            >
-              2D
-            </button>
+            {!hideToggle ? (
+              <button
+                type="button"
+                data-testid="terrain-3d-toggle"
+                aria-pressed={true}
+                aria-label="Bytt til 2D-kart"
+                title="Tilbake til 2D-kart (hurtigtast 3)"
+                onClick={onToggleTerrain3D}
+                className="ui-focus-ring min-h-9 cursor-pointer rounded-control-sm border border-ink bg-ink px-2.5 text-xs font-bold text-surface transition-opacity hover:opacity-90"
+              >
+                2D
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -202,17 +169,18 @@ export function Terrain3DControls({
           <div
             role="group"
             aria-label="Venstreklikk-modus"
-            className="grid grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-slate-950/70 p-0.5"
+            className="grid grid-cols-2 gap-1 rounded-control bg-fill p-1"
           >
             <button
               type="button"
               aria-pressed={dragMode === "pan"}
               onClick={() => onChangeDragMode("pan")}
-              className={`rounded-md px-2 py-1 text-[11px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-400 ${
+              className={joinClasses(
+                "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm px-2 text-xs font-semibold transition-colors",
                 dragMode === "pan"
-                  ? "bg-sky-500/25 text-sky-100 shadow-sm"
-                  : "text-slate-400 hover:bg-slate-800/80 hover:text-slate-200"
-              }`}
+                  ? "bg-ink text-surface"
+                  : "bg-transparent text-ink hover:bg-fill-strong",
+              )}
             >
               Panorer
             </button>
@@ -220,20 +188,21 @@ export function Terrain3DControls({
               type="button"
               aria-pressed={dragMode === "orbit"}
               onClick={() => onChangeDragMode("orbit")}
-              className={`rounded-md px-2 py-1 text-[11px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-400 ${
+              className={joinClasses(
+                "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm px-2 text-xs font-semibold transition-colors",
                 dragMode === "orbit"
-                  ? "bg-sky-500/25 text-sky-100 shadow-sm"
-                  : "text-slate-400 hover:bg-slate-800/80 hover:text-slate-200"
-              }`}
+                  ? "bg-ink text-surface"
+                  : "bg-transparent text-ink hover:bg-fill-strong",
+              )}
             >
               Roter & vipp
             </button>
           </div>
-          {dragMode === "orbit" && (
-            <p className="text-[10px] text-sky-300/90">
+          {dragMode === "orbit" ? (
+            <p className="text-xs text-muted">
               Dra for å rotere og vippe · Esc for Panorer
             </p>
-          )}
+          ) : null}
         </div>
 
         {/* Rotasjonsknapper og 360° sveip */}
@@ -243,7 +212,7 @@ export function Terrain3DControls({
             aria-label="Roter 45 grader mot venstre"
             title="Roter -45°"
             onClick={() => onRotateBy(-45)}
-            className="rounded-md border border-slate-700 bg-slate-800/80 px-1 py-1 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+            className="ui-focus-ring min-h-9 cursor-pointer rounded-control-sm border border-line bg-fill px-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
           >
             ⟲ -45°
           </button>
@@ -252,7 +221,7 @@ export function Terrain3DControls({
             aria-label="Pek nord opp"
             title="Nord opp (N)"
             onClick={onResetNorth}
-            className="rounded-md border border-slate-700 bg-slate-800/80 px-1 py-1 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+            className="ui-focus-ring min-h-9 cursor-pointer rounded-control-sm border border-line bg-fill px-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
           >
             Nord opp
           </button>
@@ -261,7 +230,7 @@ export function Terrain3DControls({
             aria-label="Roter 45 grader mot høyre"
             title="Roter +45°"
             onClick={() => onRotateBy(45)}
-            className="rounded-md border border-slate-700 bg-slate-800/80 px-1 py-1 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+            className="ui-focus-ring min-h-9 cursor-pointer rounded-control-sm border border-line bg-fill px-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
           >
             ⟳ +45°
           </button>
@@ -271,23 +240,24 @@ export function Terrain3DControls({
             aria-label={orbitPlaying ? "Stopp 360-graders sveip" : "Start 360-graders sveip"}
             title="Roter sakte rundt senteret"
             onClick={onToggleOrbitPlaying}
-            className={`rounded-md border px-1 py-1 text-[11px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+            className={joinClasses(
+              "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm border px-1 text-xs font-semibold transition-colors",
               orbitPlaying
-                ? "border-amber-400/70 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30"
-                : "border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700"
-            }`}
+                ? "border-ink bg-ink text-surface"
+                : "border-line bg-fill text-ink hover:bg-fill-strong",
+            )}
           >
             {orbitPlaying ? "Stopp" : "360°"}
           </button>
         </div>
 
         {/* Kameravinkel (pitch) */}
-        <div className="space-y-1.5 border-t border-slate-800 pt-2">
-          <div className="flex items-center justify-between text-[11px]">
-            <label htmlFor="terrain-pitch-slider" className="text-slate-400">
+        <div className="space-y-1.5 border-t border-line pt-2.5">
+          <div className="flex items-center justify-between text-[13px]">
+            <label htmlFor="terrain-pitch-slider" className="text-muted">
               Vinkel
             </label>
-            <span className="font-mono text-slate-200">{roundedPitch}°</span>
+            <span className="font-semibold text-ink">{roundedPitch}°</span>
           </div>
           <input
             id="terrain-pitch-slider"
@@ -298,7 +268,7 @@ export function Terrain3DControls({
             value={roundedPitch}
             aria-label="Kameravinkel (pitch)"
             onChange={(event) => onChangePitch(Number.parseInt(event.target.value, 10))}
-            className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-700 accent-sky-400"
+            className="ui-focus-ring h-2 w-full cursor-pointer appearance-none rounded-full bg-fill-strong accent-ink"
           />
           <div className="grid grid-cols-3 gap-1">
             {TERRAIN_PITCH_PRESETS.map((preset) => {
@@ -309,11 +279,12 @@ export function Terrain3DControls({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => onSelectPitchPreset(preset.pitch)}
-                  className={`rounded-md border px-1.5 py-1 text-[10px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+                  className={joinClasses(
+                    "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm border px-1.5 text-xs font-semibold transition-colors",
                     isActive
-                      ? "border-sky-400 bg-sky-500/20 text-sky-100"
-                      : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                  }`}
+                      ? "border-ink bg-ink text-surface"
+                      : "border-line bg-fill text-ink hover:bg-fill-strong",
+                  )}
                 >
                   {preset.label}
                 </button>
@@ -323,11 +294,11 @@ export function Terrain3DControls({
         </div>
 
         {/* Høydeoverdrivelse og terrengskygge */}
-        <div className="flex items-center justify-between gap-2 border-t border-slate-800 pt-2">
+        <div className="flex items-center justify-between gap-2 border-t border-line pt-2.5">
           <div
             role="group"
             aria-label="Høydeoverdrivelse"
-            className="flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950/70 p-0.5"
+            className="flex items-center gap-1 rounded-control bg-fill p-1"
           >
             {TERRAIN_EXAGGERATION_OPTIONS.map((option) => {
               const isSelected = exaggeration === option.value;
@@ -338,11 +309,12 @@ export function Terrain3DControls({
                   aria-pressed={isSelected}
                   title={option.description}
                   onClick={() => onChangeExaggeration(option.value)}
-                  className={`rounded px-2 py-0.5 font-mono text-[10px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-400 ${
+                  className={joinClasses(
+                    "ui-focus-ring min-h-8 cursor-pointer rounded-control-sm px-2.5 text-xs font-semibold transition-colors",
                     isSelected
-                      ? "bg-sky-500/25 text-sky-100"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
-                  }`}
+                      ? "bg-ink text-surface"
+                      : "bg-transparent text-ink hover:bg-fill-strong",
+                  )}
                 >
                   {option.label}
                 </button>
@@ -356,16 +328,68 @@ export function Terrain3DControls({
             aria-label="Terrengskygge (relieff)"
             title="Vis/skjul terrengskygge for rygger og renner"
             onClick={onToggleHillshade}
-            className={`rounded-md border px-2 py-1 text-[10px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+            className={joinClasses(
+              "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm border px-2.5 text-xs font-semibold transition-colors",
               hillshadeEnabled
-                ? "border-sky-400 bg-sky-500/20 text-sky-100"
-                : "border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700"
-            }`}
+                ? "border-ink bg-ink text-surface"
+                : "border-line bg-fill text-ink hover:bg-fill-strong",
+            )}
           >
             Skygge
           </button>
         </div>
       </section>
+
+      {helpOpen ? (
+        <section
+          role="region"
+          aria-label="Hurtigtaster for 3D-navigasjon"
+          className={joinClasses(
+            cardWidthClass,
+            "space-y-2.5 rounded-card border border-line bg-surface p-3.5 text-xs text-ink shadow-map-card",
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-ink">3D-navigasjon & snarveier</h2>
+            <button
+              type="button"
+              onClick={onCloseHelp}
+              aria-label="Lukk hurtigtaster"
+              className="ui-focus-ring min-h-8 cursor-pointer rounded-control-sm px-2 text-xs font-semibold text-muted transition-colors hover:bg-fill hover:text-ink"
+            >
+              Lukk
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">
+              Mus / trackpad
+            </p>
+            <ul className="space-y-1 text-xs text-ink">
+              {MOUSE_SHORTCUTS.map((item) => (
+                <li key={item.keys} className="flex items-start justify-between gap-2">
+                  <span className="shrink-0 font-semibold text-ink">{item.keys}</span>
+                  <span className="text-right text-muted">{item.description}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="space-y-1.5 border-t border-line pt-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">
+              Tastatur
+            </p>
+            <ul className="space-y-1 text-xs text-ink">
+              {KEYBOARD_SHORTCUTS.map((item) => (
+                <li key={item.keys} className="flex items-start justify-between gap-2">
+                  <span className="shrink-0 font-semibold text-ink">{item.keys}</span>
+                  <span className="text-right text-muted">{item.description}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

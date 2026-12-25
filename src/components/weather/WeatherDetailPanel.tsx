@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusNote } from "@/components/ui/StatusNote";
 import { WeatherIcon } from "@/components/ui/WeatherIcon";
 import {
   buildYrForecastUrl,
@@ -101,25 +102,25 @@ export function WeatherDetailPanel({
     <aside
       role="region"
       aria-label="Værdetaljer"
-      className="pointer-events-auto max-h-[60dvh] w-[min(26rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-slate-700/80 bg-slate-900/95 p-4 text-slate-100 shadow-2xl backdrop-blur"
+      className="pointer-events-auto max-h-[55dvh] [@media(max-height:799px)]:max-h-[45dvh] w-[min(27rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-line bg-surface p-4 text-ink shadow-map-card"
     >
       {station ? (
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded-full border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+                <span className="rounded-full border border-line bg-fill px-2.5 py-0.5 text-xs font-semibold text-ink">
                   Målestasjon
                 </span>
-                {station.elevationM !== null && (
-                  <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                {station.elevationM !== null ? (
+                  <span className="rounded-full border border-line bg-fill px-2.5 py-0.5 text-xs text-muted">
                     {station.elevationM} moh.
                   </span>
-                )}
+                ) : null}
               </div>
-              <h2 className="text-sm font-semibold text-slate-100">{station.name}</h2>
-              <p className="text-[11px] text-slate-400">
-                ID: <span className="font-mono">{station.id}</span>
+              <h2 className="text-base font-bold text-ink">{station.name}</h2>
+              <p className="text-[13px] text-muted">
+                ID: {station.id}
                 {station.observedAt ? ` · Målt ${formatDateTime(station.observedAt)}` : ""}
               </p>
             </div>
@@ -127,32 +128,26 @@ export function WeatherDetailPanel({
               type="button"
               onClick={onClose}
               aria-label="Lukk værdetaljer"
-              className="shrink-0 rounded-md border border-slate-700 bg-slate-800/80 px-2 py-1 text-xs text-slate-300 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+              className="ui-focus-ring min-h-9 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
             >
               Lukk
             </button>
           </div>
 
-          <dl className="grid grid-cols-2 gap-2 rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs">
+          <dl className="grid grid-cols-2 gap-2.5 rounded-control border border-line bg-fill p-3 text-sm">
             <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <dt className="text-xs font-bold uppercase tracking-wider text-muted">
                 Temperatur
               </dt>
-              <dd
-                className={`mt-0.5 text-base font-bold ${
-                  station.temperatureC !== null && station.temperatureC <= 0
-                    ? "text-sky-300"
-                    : "text-amber-200"
-                }`}
-              >
+              <dd className="mt-0.5 text-lg font-extrabold text-ink">
                 {formatTemp(station.temperatureC)}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <dt className="text-xs font-bold uppercase tracking-wider text-muted">
                 Vind / kast
               </dt>
-              <dd className="mt-0.5 font-medium text-slate-100">
+              <dd className="mt-0.5 text-sm font-semibold text-ink">
                 {formatWind(
                   station.windSpeedMs,
                   station.windGustMs,
@@ -161,18 +156,18 @@ export function WeatherDetailPanel({
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <dt className="text-xs font-bold uppercase tracking-wider text-muted">
                 Snødybde
               </dt>
-              <dd className="mt-0.5 font-medium text-slate-100">
+              <dd className="mt-0.5 text-sm font-semibold text-ink">
                 {station.snowDepthCm !== null ? `${Math.round(station.snowDepthCm)} cm` : "–"}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <dt className="text-xs font-bold uppercase tracking-wider text-muted">
                 Nedbør (1t)
               </dt>
-              <dd className="mt-0.5 font-medium text-slate-100">
+              <dd className="mt-0.5 text-sm font-semibold text-ink">
                 {station.precipitation1hMm !== null
                   ? `${station.precipitation1hMm.toFixed(1)} mm`
                   : "–"}
@@ -180,39 +175,43 @@ export function WeatherDetailPanel({
             </div>
           </dl>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
             <button
               type="button"
               onClick={() => onRequestStationForecast(station)}
-              className="rounded-md border border-sky-500/50 bg-sky-500/20 px-3 py-1.5 text-xs font-medium text-sky-200 transition hover:bg-sky-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+              className="ui-focus-ring min-h-9 cursor-pointer rounded-button bg-ink px-3 py-1.5 text-[13px] font-semibold text-surface transition-opacity hover:opacity-90"
             >
               Vis Yr-varsel her
             </button>
-            <p className="text-[10px] text-slate-500">
-              Måledata fra MET Norway Frost API
-            </p>
+            <p className="text-xs text-muted">Måledata fra MET Norway Frost API</p>
           </div>
         </div>
       ) : forecastLoading ? (
-        <div className="flex items-center justify-between gap-3 py-2">
-          <p className="text-xs text-slate-300">Henter høydekorrigert værvarsel fra MET…</p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <StatusNote tone="loading">
+              Henter høydekorrigert værvarsel fra MET…
+            </StatusNote>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Lukk værdetaljer"
-            className="shrink-0 rounded-md border border-slate-700 bg-slate-800/80 px-2 py-1 text-xs text-slate-300 transition hover:bg-slate-700"
+            className="ui-focus-ring min-h-9 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
           >
             Lukk
           </button>
         </div>
       ) : forecastError ? (
         <div className="flex items-start justify-between gap-3">
-          <p className="text-xs text-amber-200">{forecastError}</p>
+          <div className="min-w-0 flex-1">
+            <StatusNote tone="error">{forecastError}</StatusNote>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Lukk værdetaljer"
-            className="shrink-0 rounded-md border border-slate-700 bg-slate-800/80 px-2 py-1 text-xs text-slate-300 transition hover:bg-slate-700"
+            className="ui-focus-ring min-h-9 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
           >
             Lukk
           </button>
@@ -235,21 +234,22 @@ export function WeatherDetailPanel({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {forecast.location.elevationM !== null && (
-                        <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 font-mono text-[10px] text-slate-200">
+                      {forecast.location.elevationM !== null ? (
+                        <span className="rounded-full border border-line bg-fill px-2.5 py-0.5 text-xs font-medium text-ink">
                           {forecast.location.elevationM} moh.
                           {sourceText ? ` (${sourceText})` : ""}
                         </span>
-                      )}
-                      {forecast.stale && (
-                        <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                      ) : null}
+                      {forecast.stale ? (
+                        <span className="rounded-full border border-outline bg-fill px-2.5 py-0.5 text-xs font-semibold text-ink">
                           Bufret varsel
                         </span>
-                      )}
+                      ) : null}
                     </div>
-                    <h2 className="text-sm font-semibold text-slate-100">{title}</h2>
-                    <p className="font-mono text-[11px] text-slate-400">
-                      {forecast.location.lat.toFixed(3)}°N, {forecast.location.lon.toFixed(3)}°E
+                    <h2 className="text-base font-bold text-ink">{title}</h2>
+                    <p className="text-[13px] text-muted">
+                      {forecast.location.lat.toFixed(3)}°N,{" "}
+                      {forecast.location.lon.toFixed(3)}°E
                       {forecast.updatedAt
                         ? ` · Oppdatert ${formatDateTime(forecast.updatedAt)}`
                         : ""}
@@ -259,38 +259,31 @@ export function WeatherDetailPanel({
                     type="button"
                     onClick={onClose}
                     aria-label="Lukk værdetaljer"
-                    className="shrink-0 rounded-md border border-slate-700 bg-slate-800/80 px-2 py-1 text-xs text-slate-300 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+                    className="ui-focus-ring min-h-9 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
                   >
                     Lukk
                   </button>
                 </div>
 
                 {/* Nåværende vær */}
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+                <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-fill p-3">
                   <div className="flex items-center gap-2.5">
                     <WeatherIcon
                       symbolCode={forecast.current.symbolCode}
-                      size={28}
+                      size={30}
                       decorative
                     />
                     <div>
-                      <p
-                        className={`text-lg font-bold leading-tight ${
-                          forecast.current.temperatureC !== null &&
-                          forecast.current.temperatureC <= 0
-                            ? "text-sky-300"
-                            : "text-amber-200"
-                        }`}
-                      >
+                      <p className="text-xl font-extrabold leading-tight text-ink">
                         {formatTemp(forecast.current.temperatureC)}
                       </p>
-                      <p className="text-xs text-slate-300">{currentMeta.label}</p>
+                      <p className="text-[13px] text-muted">{currentMeta.label}</p>
                     </div>
                   </div>
-                  <div className="space-y-0.5 text-right text-xs text-slate-300">
+                  <div className="space-y-0.5 text-right text-[13px] text-muted">
                     <p>
                       Vind:{" "}
-                      <span className="font-medium text-slate-100">
+                      <span className="font-semibold text-ink">
                         {formatWind(
                           forecast.current.windSpeedMs,
                           forecast.current.windGustMs,
@@ -300,7 +293,7 @@ export function WeatherDetailPanel({
                     </p>
                     <p>
                       Nedbør:{" "}
-                      <span className="font-medium text-slate-100">
+                      <span className="font-semibold text-ink">
                         {formatPrecipitation(
                           forecast.current.precipitation1hMm,
                           forecast.current.precipitation6hMm,
@@ -312,7 +305,7 @@ export function WeatherDetailPanel({
 
                 {/* 24-timers oversikt */}
                 <div className="space-y-1.5">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
                     Neste {forecast.hourly.length} timer
                   </h3>
                   <div
@@ -324,9 +317,9 @@ export function WeatherDetailPanel({
                       return (
                         <div
                           key={hour.time}
-                          className="flex w-16 shrink-0 flex-col items-center rounded-lg border border-slate-800 bg-slate-950/60 px-1.5 py-2 text-center"
+                          className="flex w-[4.5rem] shrink-0 flex-col items-center rounded-control border border-line bg-fill px-1.5 py-2 text-center"
                         >
-                          <span className="font-mono text-[10px] text-slate-400">
+                          <span className="text-xs text-muted">
                             {formatHour(hour.time)}
                           </span>
                           <WeatherIcon
@@ -334,32 +327,27 @@ export function WeatherDetailPanel({
                             size={22}
                             className="my-0.5"
                           />
-                          <span
-                            className={`text-xs font-semibold ${
-                              hour.temperatureC !== null && hour.temperatureC <= 0
-                                ? "text-sky-300"
-                                : "text-amber-200"
-                            }`}
-                          >
+                          <span className="text-sm font-bold text-ink">
                             {hour.temperatureC !== null
                               ? `${Math.round(hour.temperatureC)}°`
                               : "–"}
                           </span>
-                          <span className="mt-0.5 text-[10px] text-slate-300">
+                          <span className="mt-0.5 text-xs text-muted">
                             {hour.windSpeedMs !== null
                               ? `${Math.round(hour.windSpeedMs)} m/s`
                               : "–"}
                             {compass ? ` ${compass}` : ""}
                           </span>
                           {hour.windGustMs !== null &&
-                            hour.windSpeedMs !== null &&
-                            hour.windGustMs - hour.windSpeedMs >= 3 && (
-                              <span className="text-[10px] leading-tight text-slate-400">
-                                (kast {hour.windGustMs.toFixed(1)})
-                              </span>
-                            )}
-                          <span className="text-[10px] text-sky-400">
-                            {hour.precipitation1hMm !== null && hour.precipitation1hMm > 0
+                          hour.windSpeedMs !== null &&
+                          hour.windGustMs - hour.windSpeedMs >= 3 ? (
+                            <span className="text-xs leading-tight text-muted">
+                              (kast {hour.windGustMs.toFixed(1)})
+                            </span>
+                          ) : null}
+                          <span className="text-xs font-semibold text-ink">
+                            {hour.precipitation1hMm !== null &&
+                            hour.precipitation1hMm > 0
                               ? `${hour.precipitation1hMm.toFixed(1)} mm`
                               : ""}
                           </span>
@@ -369,16 +357,16 @@ export function WeatherDetailPanel({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-2.5 text-[11px] text-slate-400">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-xs text-muted">
                   <a
                     href={yrUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-medium text-sky-300 underline decoration-sky-500/60 hover:text-sky-200"
+                    className="ui-focus-ring font-semibold text-ink underline decoration-outline underline-offset-2 hover:text-muted"
                   >
                     Se detaljert varsel på Yr ↗
                   </a>
-                  <p className="text-[10px] text-slate-500">{forecast.attribution}</p>
+                  <p className="text-xs text-muted">{forecast.attribution}</p>
                 </div>
               </>
             );

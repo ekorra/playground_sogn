@@ -7,7 +7,7 @@ interface AspectCompassProps {
 }
 
 const CENTER = 50;
-const OUTER_RADIUS = 36;
+const OUTER_RADIUS = 34;
 const INNER_RADIUS = 10;
 
 function polarToCartesian(angleDeg: number, radius: number): [number, number] {
@@ -32,7 +32,7 @@ function buildWedgePath(index: number): string {
   ].join(" ");
 }
 
-export function AspectCompass({ exposed, size = 56 }: AspectCompassProps) {
+export function AspectCompass({ exposed, size = 60 }: AspectCompassProps) {
   const exposedSet = new Set<CompassDirection>(exposed);
   const label =
     exposed.length > 0
@@ -54,20 +54,20 @@ export function AspectCompass({ exposed, size = 56 }: AspectCompassProps) {
           <path
             key={direction}
             d={buildWedgePath(index)}
-            fill={isExposed ? "#f97316" : "#1e293b"}
-            stroke="#0f172a"
+            fill={isExposed ? "#12242b" : "#dce5e8"}
+            stroke="#ffffff"
             strokeWidth={1.5}
           />
         );
       })}
-      <circle cx={CENTER} cy={CENTER} r={INNER_RADIUS} fill="#0f172a" />
+      <circle cx={CENTER} cy={CENTER} r={INNER_RADIUS} fill="#ffffff" />
       <text
         x={CENTER}
-        y={10}
+        y={12}
         textAnchor="middle"
-        fontSize={11}
-        fontWeight={700}
-        fill="#e2e8f0"
+        fontSize={12}
+        fontWeight={800}
+        fill="#12242b"
       >
         N
       </text>
@@ -75,29 +75,29 @@ export function AspectCompass({ exposed, size = 56 }: AspectCompassProps) {
         x={CENTER}
         y={97}
         textAnchor="middle"
-        fontSize={10}
-        fontWeight={600}
-        fill="#94a3b8"
+        fontSize={12}
+        fontWeight={700}
+        fill="#4e626a"
       >
         S
       </text>
       <text
-        x={5}
+        x={6}
         y={54}
         textAnchor="middle"
-        fontSize={10}
-        fontWeight={600}
-        fill="#94a3b8"
+        fontSize={12}
+        fontWeight={700}
+        fill="#4e626a"
       >
         V
       </text>
       <text
-        x={94}
+        x={93}
         y={54}
         textAnchor="middle"
-        fontSize={10}
-        fontWeight={600}
-        fill="#94a3b8"
+        fontSize={12}
+        fontWeight={700}
+        fill="#4e626a"
       >
         Ø
       </text>

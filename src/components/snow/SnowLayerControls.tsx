@@ -5,12 +5,15 @@ import {
   SNOW_THEME_META,
   SNOW_THEME_ORDER,
 } from "@/config/snow-layers";
+import { LayerSwitch } from "@/components/ui/LayerSwitch";
+import { StatusNote } from "@/components/ui/StatusNote";
 import {
   diffDaysInclusive,
   formatNorwegianDateFull,
   formatNorwegianDateShort,
   getMaxForecastDate,
 } from "@/lib/snow/dates";
+import { joinClasses } from "@/lib/ui/primitives";
 import type { SnowLayerTheme, SnowMapMode, SnowPresetId } from "@/types/snow";
 
 interface SnowLayerControlsProps {
@@ -35,16 +38,24 @@ interface SnowLayerControlsProps {
   readonly onApplyPreset: (preset: SnowPresetId) => void;
   readonly opacity: number;
   readonly onChangeOpacity: (opacity: number) => void;
+  readonly embedded?: boolean;
 }
 
-const PRESET_OPTIONS: readonly { readonly id: SnowPresetId; readonly label: string; readonly title: string }[] = [
+const PRESET_OPTIONS: readonly {
+  readonly id: SnowPresetId;
+  readonly label: string;
+  readonly title: string;
+}[] = [
   { id: "10d", label: "10 d", title: "Siste 10 dager" },
   { id: "30d", label: "30 d", title: "Siste 30 dager" },
   { id: "season", label: "Sesong", title: "Fra 1. oktober til i dag" },
   { id: "forecast10d", label: "+10 d", title: "+10 dager fremover" },
 ];
 
-function getDateBadge(selectedDate: string, todayOslo: string): {
+function getDateBadge(
+  selectedDate: string,
+  todayOslo: string,
+): {
   readonly label: string;
   readonly className: string;
 } {
@@ -52,18 +63,18 @@ function getDateBadge(selectedDate: string, todayOslo: string): {
     const offset = diffDaysInclusive(todayOslo, selectedDate) - 1;
     return {
       label: `Prognose +${offset} d`,
-      className: "border-violet-400/50 bg-violet-500/20 text-violet-200",
+      className: "border-outline bg-snow-forecast text-ink",
     };
   }
   if (selectedDate === todayOslo) {
     return {
       label: "I dag",
-      className: "border-cyan-400/50 bg-cyan-500/20 text-cyan-200",
+      className: "border-ink bg-ink text-surface",
     };
   }
   return {
     label: "Historikk",
-    className: "border-slate-600 bg-slate-800/80 text-slate-300",
+    className: "border-line bg-fill text-ink",
   };
 }
 
@@ -89,6 +100,7 @@ export function SnowLayerControls({
   onApplyPreset,
   opacity,
   onChangeOpacity,
+  embedded = false,
 }: SnowLayerControlsProps) {
   const maxForecastDate = getMaxForecastDate(todayOslo);
   const maxIndex = Math.max(0, sliderDates.length - 1);
@@ -109,43 +121,44 @@ export function SnowLayerControls({
   return (
     <section
       aria-label="Snøkartlag (NVE seNorge)"
-      className="w-[min(19rem,calc(100vw-1.5rem))] space-y-3 rounded-xl border border-slate-700/80 bg-slate-900/95 p-3.5 text-slate-100 shadow-2xl backdrop-blur"
+      className={joinClasses(
+        "space-y-3 rounded-card border border-line bg-surface p-3.5 text-ink",
+        embedded ? "w-full" : "w-[min(19rem,calc(100vw-1.5rem))] shadow-map-card",
+      )}
     >
-      <label className="flex cursor-pointer items-center justify-between gap-3">
-        <span className="flex items-center gap-2.5">
-          <input
-            type="checkbox"
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <LayerSwitch
+            id="layer-snow"
             checked={enabled}
-            onChange={onToggleEnabled}
-            className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-cyan-400"
+            onChange={() => onToggleEnabled()}
+            label="Snøkart (seNorge)"
           />
-          <span className="text-sm font-semibold text-slate-100">
-            Snøkart (seNorge)
-          </span>
-        </span>
-        {enabled && (
-          <span className="rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
+        </div>
+        {enabled ? (
+          <span className="shrink-0 rounded-full border border-line bg-fill px-2 py-0.5 text-xs font-semibold text-ink">
             {SNOW_THEME_META[theme].shortLabel}
           </span>
-        )}
-      </label>
+        ) : null}
+      </div>
 
-      {enabled && (
-        <div className="space-y-3 border-t border-slate-800 pt-3">
+      {enabled ? (
+        <div className="space-y-3 border-t border-line pt-3">
           <fieldset className="space-y-1.5">
-            <legend className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <legend className="text-xs font-bold uppercase tracking-wider text-muted">
               Modus
             </legend>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-1 rounded-control bg-fill p-1">
               <button
                 type="button"
                 aria-pressed={mode === "aggregated"}
                 onClick={() => onChangeMode("aggregated")}
-                className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                className={joinClasses(
+                  "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm px-2 text-xs font-semibold transition-colors",
                   mode === "aggregated"
-                    ? "border-cyan-400 bg-cyan-500/20 text-cyan-100"
-                    : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                }`}
+                    ? "bg-ink text-surface"
+                    : "bg-transparent text-ink hover:bg-fill-strong",
+                )}
               >
                 Aggregert snø
               </button>
@@ -153,11 +166,12 @@ export function SnowLayerControls({
                 type="button"
                 aria-pressed={mode === "forecast"}
                 onClick={() => onChangeMode("forecast")}
-                className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                className={joinClasses(
+                  "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm px-2 text-xs font-semibold transition-colors",
                   mode === "forecast"
-                    ? "border-violet-400 bg-violet-500/20 text-violet-100"
-                    : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                }`}
+                    ? "bg-ink text-surface"
+                    : "bg-transparent text-ink hover:bg-fill-strong",
+                )}
               >
                 Snø fremover
               </button>
@@ -165,10 +179,10 @@ export function SnowLayerControls({
           </fieldset>
 
           <fieldset className="space-y-1.5">
-            <legend className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <legend className="text-xs font-bold uppercase tracking-wider text-muted">
               Kartlag-tema
             </legend>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-1 rounded-control bg-fill p-1">
               {SNOW_THEME_ORDER.map((candidate) => {
                 const selected = theme === candidate;
                 return (
@@ -177,11 +191,12 @@ export function SnowLayerControls({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onChangeTheme(candidate)}
-                    className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                    className={joinClasses(
+                      "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm px-2 text-xs font-semibold transition-colors",
                       selected
-                        ? "border-sky-400 bg-sky-500/20 text-sky-100"
-                        : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                    }`}
+                        ? "bg-ink text-surface"
+                        : "bg-transparent text-ink hover:bg-fill-strong",
+                    )}
                   >
                     {SNOW_THEME_META[candidate].label}
                   </button>
@@ -190,13 +205,16 @@ export function SnowLayerControls({
             </div>
           </fieldset>
 
-          <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
+          <div className="space-y-2.5 rounded-control border border-line bg-fill p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-semibold text-slate-100">
+              <span className="text-sm font-bold text-ink">
                 {formatNorwegianDateFull(selectedDate)}
               </span>
               <span
-                className={`rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${badge.className}`}
+                className={joinClasses(
+                  "rounded-full border px-2 py-0.5 text-xs font-semibold",
+                  badge.className,
+                )}
               >
                 {badge.label}
               </span>
@@ -208,7 +226,7 @@ export function SnowLayerControls({
                 aria-label="Forrige dag"
                 disabled={sliderIndex <= 0}
                 onClick={() => handleStep(-1)}
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-700 bg-slate-800 text-xs text-slate-200 transition hover:bg-slate-700 disabled:opacity-40"
+                className="ui-focus-ring flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border border-outline bg-surface text-sm font-semibold text-ink transition-colors hover:bg-fill-strong disabled:cursor-not-allowed disabled:opacity-40"
               >
                 ←
               </button>
@@ -224,14 +242,14 @@ export function SnowLayerControls({
                   const nextDate = sliderDates[idx];
                   if (nextDate) onSelectDate(nextDate);
                 }}
-                className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-lg bg-slate-700 accent-cyan-400"
+                className="ui-focus-ring h-2 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-fill-strong accent-ink"
               />
               <button
                 type="button"
                 aria-label="Neste dag"
                 disabled={sliderIndex >= maxIndex}
                 onClick={() => handleStep(1)}
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-700 bg-slate-800 text-xs text-slate-200 transition hover:bg-slate-700 disabled:opacity-40"
+                className="ui-focus-ring flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border border-outline bg-surface text-sm font-semibold text-ink transition-colors hover:bg-fill-strong disabled:cursor-not-allowed disabled:opacity-40"
               >
                 →
               </button>
@@ -240,25 +258,26 @@ export function SnowLayerControls({
                 aria-label={playing ? "Pause tidsslider" : "Spill av tidsslider"}
                 aria-pressed={playing}
                 onClick={onTogglePlaying}
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border text-[11px] transition ${
+                className={joinClasses(
+                  "ui-focus-ring flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border text-xs font-semibold transition-colors",
                   playing
-                    ? "border-cyan-400 bg-cyan-500/20 text-cyan-100"
-                    : "border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700"
-                }`}
+                    ? "border-ink bg-ink text-surface"
+                    : "border-outline bg-surface text-ink hover:bg-fill-strong",
+                )}
               >
                 {playing ? "⏸" : "▶"}
               </button>
             </div>
 
-            <div className="flex items-center justify-between text-[10px] text-slate-400">
+            <div className="flex items-center justify-between text-xs text-muted">
               <span>{firstLabel}</span>
               <span>10 dager</span>
               <span>{lastLabel}</span>
             </div>
           </div>
 
-          <fieldset className="space-y-2 border-t border-slate-800 pt-2.5">
-            <legend className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <fieldset className="space-y-2 border-t border-line pt-3">
+            <legend className="text-xs font-bold uppercase tracking-wider text-muted">
               Periode (punkt &amp; aggregering)
             </legend>
 
@@ -272,11 +291,12 @@ export function SnowLayerControls({
                     title={preset.title}
                     aria-pressed={selected}
                     onClick={() => onApplyPreset(preset.id)}
-                    className={`rounded border px-1 py-1 text-[10px] font-medium transition ${
+                    className={joinClasses(
+                      "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm border px-1 text-xs font-semibold transition-colors",
                       selected
-                        ? "border-cyan-400 bg-cyan-500/20 text-cyan-100"
-                        : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                    }`}
+                        ? "border-ink bg-ink text-surface"
+                        : "border-line bg-fill text-ink hover:bg-fill-strong",
+                    )}
                   >
                     {preset.label}
                   </button>
@@ -284,8 +304,8 @@ export function SnowLayerControls({
               })}
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5">
-              <label className="space-y-0.5 text-[10px] text-slate-400">
+            <div className="grid grid-cols-2 gap-2">
+              <label className="space-y-1 text-xs font-medium text-muted">
                 <span>Fra dato</span>
                 <input
                   type="date"
@@ -294,10 +314,10 @@ export function SnowLayerControls({
                   max={maxForecastDate}
                   aria-label="Fra dato"
                   onChange={(e) => onChangePeriodFrom(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-slate-950 px-1.5 py-1 font-mono text-[11px] text-slate-100 focus:border-cyan-400 focus:outline-none"
+                  className="ui-focus-ring min-h-9 w-full rounded-control-sm border border-outline bg-surface px-2 py-1 text-xs text-ink"
                 />
               </label>
-              <label className="space-y-0.5 text-[10px] text-slate-400">
+              <label className="space-y-1 text-xs font-medium text-muted">
                 <span>Til dato</span>
                 <input
                   type="date"
@@ -306,22 +326,18 @@ export function SnowLayerControls({
                   max={maxForecastDate}
                   aria-label="Til dato"
                   onChange={(e) => onChangePeriodTo(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-slate-950 px-1.5 py-1 font-mono text-[11px] text-slate-100 focus:border-cyan-400 focus:outline-none"
+                  className="ui-focus-ring min-h-9 w-full rounded-control-sm border border-outline bg-surface px-2 py-1 text-xs text-ink"
                 />
               </label>
             </div>
 
-            {periodError && (
-              <p role="alert" className="text-[11px] text-rose-300">
-                {periodError}
-              </p>
-            )}
+            {periodError ? <StatusNote tone="error">{periodError}</StatusNote> : null}
           </fieldset>
 
-          <div className="space-y-1 border-t border-slate-800 pt-2.5">
-            <div className="flex items-center justify-between text-[11px] text-slate-400">
+          <div className="space-y-1.5 border-t border-line pt-3">
+            <div className="flex items-center justify-between text-[13px] text-muted">
               <label htmlFor="snow-opacity-slider">Opasitet</label>
-              <span className="font-mono text-slate-200">{opacity} %</span>
+              <span className="font-semibold text-ink">{opacity} %</span>
             </div>
             <input
               id="snow-opacity-slider"
@@ -332,15 +348,15 @@ export function SnowLayerControls({
               value={opacity}
               aria-label="Opasitet for snøkart"
               onChange={(e) => onChangeOpacity(Number.parseInt(e.target.value, 10))}
-              className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-700 accent-cyan-400"
+              className="ui-focus-ring h-2 w-full cursor-pointer appearance-none rounded-full bg-fill-strong accent-ink"
             />
           </div>
 
-          <p className="text-[11px] leading-snug text-slate-400">
-            Klikk i kartet for snødybde og nysnø i valgt periode.
+          <p className="text-[13px] leading-snug text-muted">
+            Klikk i kartet for beregnet snødybde og nysnø i valgt periode.
           </p>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

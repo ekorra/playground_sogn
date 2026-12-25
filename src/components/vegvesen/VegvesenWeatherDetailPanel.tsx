@@ -1,6 +1,7 @@
 "use client";
 
 import { VEGVESEN_SHORT_ATTRIBUTION, formatAgeLabel } from "@/config/vegvesen";
+import { joinClasses } from "@/lib/ui/primitives";
 import type { VegvesenWeatherFeature } from "@/types/vegvesen";
 
 interface VegvesenWeatherDetailPanelProps {
@@ -76,30 +77,30 @@ export function VegvesenWeatherDetailPanel({
     <aside
       role="region"
       aria-label="Detaljer for vegværstasjon"
-      className="pointer-events-auto max-h-[55dvh] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-slate-700/80 bg-slate-900/95 p-4 text-slate-100 shadow-2xl backdrop-blur"
+      className="pointer-events-auto max-h-[55dvh] [@media(max-height:799px)]:max-h-[45dvh] w-[min(25rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-line bg-surface p-4 text-ink shadow-map-card"
     >
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              {s.roadLabel && (
-                <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-200">
+              {s.roadLabel ? (
+                <span className="rounded bg-fill px-2 py-0.5 text-xs font-semibold text-ink">
                   {s.roadLabel}
                 </span>
-              )}
-              {s.freshness === "stale" && (
-                <span className="rounded-full border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+              ) : null}
+              {s.freshness === "stale" ? (
+                <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
                   Gammel måling (&gt; 60 min)
                 </span>
-              )}
-              {frostRisk && (
-                <span className="rounded-full border border-sky-400/50 bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+              ) : null}
+              {frostRisk ? (
+                <span className="rounded-full border border-outline bg-fill px-2.5 py-0.5 text-xs font-semibold text-ink">
                   Frostfare på vegbane
                 </span>
-              )}
+              ) : null}
             </div>
-            <h2 className="text-sm font-semibold text-slate-100">{s.name}</h2>
-            <p className="text-[11px] text-slate-400">
+            <h2 className="text-base font-bold text-ink">{s.name}</h2>
+            <p className="text-[13px] text-muted">
               {[
                 s.county,
                 formattedTime ? `Målt ${formattedTime}` : "Måletidspunkt ukjent",
@@ -114,89 +115,82 @@ export function VegvesenWeatherDetailPanel({
             type="button"
             onClick={onClose}
             aria-label="Lukk vegværstasjon"
-            className="shrink-0 rounded-md border border-slate-700 bg-slate-800/80 px-2 py-1 text-xs text-slate-300 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+            className="ui-focus-ring min-h-9 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
           >
             Lukk
           </button>
         </div>
 
         <dl className="grid grid-cols-2 gap-2">
-          <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
-            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="rounded-control border border-line bg-fill p-2.5">
+            <dt className="text-xs font-bold uppercase tracking-wider text-muted">
               Lufttemp
             </dt>
-            <dd className="mt-0.5 font-mono text-base font-semibold text-slate-100">
+            <dd className="mt-0.5 text-lg font-extrabold text-ink">
               {formatNumber(s.airTemperatureC, 1, "°C")}
             </dd>
           </div>
 
           <div
-            className={`rounded-lg border p-2.5 ${
-              frostRisk
-                ? "border-sky-500/50 bg-sky-950/40"
-                : "border-slate-800 bg-slate-950/70"
-            }`}
+            className={joinClasses(
+              "rounded-control border p-2.5",
+              frostRisk ? "border-ink bg-fill-strong" : "border-line bg-fill",
+            )}
           >
-            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <dt className="text-xs font-bold uppercase tracking-wider text-muted">
               Vegbanetemp
             </dt>
-            <dd
-              className={`mt-0.5 font-mono text-base font-semibold ${
-                frostRisk ? "text-sky-200" : "text-slate-100"
-              }`}
-            >
+            <dd className="mt-0.5 text-lg font-extrabold text-ink">
               {formatNumber(s.roadSurfaceTemperatureC, 1, "°C")}
             </dd>
           </div>
 
-          <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
-            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="rounded-control border border-line bg-fill p-2.5">
+            <dt className="text-xs font-bold uppercase tracking-wider text-muted">
               Vind
             </dt>
-            <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-100">
+            <dd className="mt-0.5 text-sm font-bold text-ink">
               {formatNumber(s.windSpeedMs, 1, "m/s")}
               {s.windDirectionLabel ? ` ${s.windDirectionLabel}` : ""}
             </dd>
-            {s.maxWindSpeedMs !== null && (
-              <p className="mt-0.5 text-[10px] text-slate-400">
+            {s.maxWindSpeedMs !== null ? (
+              <p className="mt-0.5 text-xs text-muted">
                 Kast: {formatNumber(s.maxWindSpeedMs, 1, "m/s")}
               </p>
-            )}
+            ) : null}
           </div>
 
-          <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
-            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="rounded-control border border-line bg-fill p-2.5">
+            <dt className="text-xs font-bold uppercase tracking-wider text-muted">
               Nedbør
             </dt>
-            <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-100">
+            <dd className="mt-0.5 text-sm font-bold text-ink">
               {formatNumber(s.precipitationIntensityMmH, 1, "mm/t")}
             </dd>
-            {s.precipitationType && (
-              <p className="mt-0.5 text-[10px] text-slate-400">{s.precipitationType}</p>
-            )}
+            {s.precipitationType ? (
+              <p className="mt-0.5 text-xs text-muted">{s.precipitationType}</p>
+            ) : null}
           </div>
         </dl>
 
-        {secondaryItems.length > 0 && (
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2 text-xs">
+        {secondaryItems.length > 0 ? (
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-control border border-line bg-fill px-3 py-2 text-xs">
             {secondaryItems.map((item) => (
               <div key={item.label} className="flex items-baseline justify-between gap-2">
-                <dt className="text-[11px] text-slate-400">{item.label}</dt>
-                <dd className="font-mono text-[11px] font-medium text-slate-200">
-                  {item.value}
-                </dd>
+                <dt className="text-muted">{item.label}</dt>
+                <dd className="font-semibold text-ink">{item.value}</dd>
               </div>
             ))}
           </dl>
-        )}
+        ) : null}
 
-        <div className="flex items-center justify-between gap-3 border-t border-slate-800 pt-2.5">
-          <p className="text-[10px] text-slate-400">{VEGVESEN_SHORT_ATTRIBUTION}</p>
+        <div className="flex items-center justify-between gap-3 border-t border-line pt-2.5">
+          <p className="text-xs text-muted">{VEGVESEN_SHORT_ATTRIBUTION}</p>
           <button
             type="button"
             onClick={onRefresh}
             disabled={refreshing}
-            className="rounded-md border border-sky-500/40 bg-sky-500/20 px-2.5 py-1 text-[11px] font-semibold text-sky-100 transition hover:bg-sky-500/30 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+            className="ui-focus-ring min-h-9 cursor-pointer rounded-button bg-ink px-3 py-1.5 text-xs font-semibold text-surface transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {refreshing ? "Oppdaterer…" : "Oppdater målinger"}
           </button>

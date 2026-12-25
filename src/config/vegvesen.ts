@@ -36,28 +36,28 @@ export const CAMERA_FRESHNESS_META: Record<CameraFreshness, CameraFreshnessMeta>
     label: "Oppdatert",
     shortLabel: "Aktiv",
     colorHex: "#10b981",
-    badgeClass: "border-emerald-500/40 bg-emerald-500/20 text-emerald-200",
+    badgeClass: "border-emerald-300 bg-emerald-50 text-emerald-900",
   },
   stale: {
     id: "stale",
     label: "Gammelt bilde (> 60 min)",
     shortLabel: "Gammelt",
     colorHex: "#f59e0b",
-    badgeClass: "border-amber-500/40 bg-amber-500/20 text-amber-200",
+    badgeClass: "border-amber-300 bg-amber-50 text-amber-900",
   },
   unavailable: {
     id: "unavailable",
     label: "Utilgjengelig",
     shortLabel: "Utilgj.",
     colorHex: "#64748b",
-    badgeClass: "border-rose-500/40 bg-rose-500/20 text-rose-200",
+    badgeClass: "border-rose-300 bg-rose-50 text-rose-900",
   },
   unknown: {
     id: "unknown",
     label: "Ukjent status",
     shortLabel: "Ukjent",
     colorHex: "#38bdf8",
-    badgeClass: "border-sky-500/40 bg-sky-500/20 text-sky-200",
+    badgeClass: "border-line bg-fill text-ink",
   },
 };
 

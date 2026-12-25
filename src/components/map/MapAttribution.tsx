@@ -3,23 +3,31 @@
 import { SENORGE_PORTAL_URL } from "@/config/snow-layers";
 import { TERRAIN_DEM_CONFIG } from "@/config/terrain";
 import { VEGVESEN_TRAFIKK_URL } from "@/config/vegvesen";
+import { joinClasses } from "@/lib/ui/primitives";
 
 interface MapAttributionProps {
   readonly showTerrainAttribution: boolean;
+  readonly positioning?: "fixed" | "absolute";
 }
 
-export function MapAttribution({ showTerrainAttribution }: MapAttributionProps) {
+export function MapAttribution({
+  showTerrainAttribution,
+  positioning = "fixed",
+}: MapAttributionProps) {
   return (
     <div
       aria-label="Kartkilder"
-      className="pointer-events-auto fixed bottom-1 right-14 z-10 rounded bg-slate-900/75 px-2 py-0.5 text-[10px] text-slate-300 backdrop-blur"
+      className={joinClasses(
+        "pointer-events-auto z-10 rounded-control-sm border border-line bg-surface/90 px-2.5 py-1 text-xs text-muted backdrop-blur-sm",
+        positioning === "absolute" ? "absolute bottom-2 right-4" : "fixed bottom-1 right-3",
+      )}
     >
       Kart: ©{" "}
       <a
         href="https://www.kartverket.no"
         target="_blank"
         rel="noopener noreferrer"
-        className="underline decoration-slate-500 hover:text-sky-300"
+        className="underline decoration-outline underline-offset-2 hover:text-ink"
       >
         Kartverket
       </a>
@@ -28,7 +36,7 @@ export function MapAttribution({ showTerrainAttribution }: MapAttributionProps) 
         href="https://www.varsom.no"
         target="_blank"
         rel="noopener noreferrer"
-        className="underline decoration-slate-500 hover:text-sky-300"
+        className="underline decoration-outline underline-offset-2 hover:text-ink"
       >
         NVE / Varsom
       </a>
@@ -37,7 +45,7 @@ export function MapAttribution({ showTerrainAttribution }: MapAttributionProps) 
         href={SENORGE_PORTAL_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="underline decoration-slate-500 hover:text-sky-300"
+        className="underline decoration-outline underline-offset-2 hover:text-ink"
       >
         seNorge
       </a>
@@ -46,7 +54,7 @@ export function MapAttribution({ showTerrainAttribution }: MapAttributionProps) 
         href="https://www.regobs.no"
         target="_blank"
         rel="noopener noreferrer"
-        className="underline decoration-slate-500 hover:text-sky-300"
+        className="underline decoration-outline underline-offset-2 hover:text-ink"
       >
         Regobs
       </a>
@@ -55,7 +63,7 @@ export function MapAttribution({ showTerrainAttribution }: MapAttributionProps) 
         href="https://www.met.no"
         target="_blank"
         rel="noopener noreferrer"
-        className="underline decoration-slate-500 hover:text-sky-300"
+        className="underline decoration-outline underline-offset-2 hover:text-ink"
       >
         MET Norway
       </a>
@@ -64,23 +72,23 @@ export function MapAttribution({ showTerrainAttribution }: MapAttributionProps) 
         href={VEGVESEN_TRAFIKK_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="underline decoration-slate-500 hover:text-sky-300"
+        className="underline decoration-outline underline-offset-2 hover:text-ink"
       >
         Statens vegvesen
       </a>
-      {showTerrainAttribution && (
+      {showTerrainAttribution ? (
         <>
           {" · "}
           <a
             href={TERRAIN_DEM_CONFIG.attributionUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline decoration-slate-500 hover:text-sky-300"
+            className="underline decoration-outline underline-offset-2 hover:text-ink"
           >
             {TERRAIN_DEM_CONFIG.attribution}
           </a>
         </>
-      )}
+      ) : null}
     </div>
   );
 }

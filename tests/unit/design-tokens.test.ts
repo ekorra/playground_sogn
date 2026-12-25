@@ -117,14 +117,14 @@ describe("design tokens and WCAG contrast", () => {
     expect(deployWorkflow).toMatch(/^\s*APP_ENV=production\s*$/m);
   });
 
-  it("loads Schibsted Grotesk via next/font/google while preserving dark body colors for task-020", () => {
+  it("loads Schibsted Grotesk via next/font/google and uses light body tokens", () => {
     const layout = fs.readFileSync(
       path.join(ROOT, "src/app/layout.tsx"),
       "utf8",
     );
     expect(layout).toContain("Schibsted_Grotesk");
     expect(layout).toContain('from "next/font/google"');
-    expect(layout).toContain("bg-slate-950 text-slate-100");
+    expect(layout).toContain("bg-surface text-ink");
   });
 
   it("keeps LayerSwitch backed by a real checkbox input without role=switch", () => {

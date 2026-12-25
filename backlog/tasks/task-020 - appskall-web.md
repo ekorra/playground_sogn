@@ -1,7 +1,7 @@
 ---
 id: task-020
 title: Appskall for web – temameny, sidepanel og kartknapper
-status: To Do
+status: Done
 priority: high
 labels:
   - ux
@@ -62,11 +62,11 @@ Endringen må ligge i samme PR, ellers blir CI rød. Be om godkjenning for nøya
 Testen klikker kartet i `position: { x: 640, y: 360 }` **relativt til containeren**. Kartet er 820 px bredt på 1280 px skjerm, så punktet er fortsatt innenfor. Pass på at ingen kort ligger der.
 
 ## Acceptance Criteria
-- [ ] Oppsettet stemmer med `web-skred.jpg` på 1440 × 900 (uten dagstripe, søk og punktkort)
-- [ ] Alle funksjoner fra i dag kan nås på 1024, 1280 og 1440 px
-- [ ] Ingen overlapp eller vannrett rulling på 1024 × 768 og 1280 × 720
-- [ ] Kartet monteres ikke på nytt ved temabytte eller endring av vindusbredde
-- [ ] Aktive lag beholdes ved temabytte
-- [ ] `tema` i URL gjenoppretter riktig tema, og standard URL er tom
-- [ ] Dagens oppsett virker fortsatt under 1024 px
-- [ ] E2E er endret bare etter godkjenning, og alle sjekker er grønne
+- [x] Oppsettet stemmer med `web-skred.jpg` på 1440 × 900 (uten dagstripe, søk og punktkort)
+- [x] Alle funksjoner fra i dag kan nås på 1024, 1280 og 1440 px
+- [x] Ingen overlapp eller vannrett rulling på 1024 × 768 og 1280 × 720
+- [x] Kartet monteres ikke på nytt ved temabytte eller endring av vindusbredde
+- [x] Aktive lag beholdes ved temabytte
+- [x] `tema` i URL gjenoppretter riktig tema, og standard URL er tom
+- [x] Dagens oppsett virker fortsatt under 1024 px
+- [x] E2E er endret bare etter godkjenning, og alle sjekker er grønne

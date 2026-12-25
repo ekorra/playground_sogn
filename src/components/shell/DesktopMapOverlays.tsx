@@ -279,11 +279,11 @@ export function buildDesktopThemePanels(params: {
         stationsEnabled={stationsEnabled}
         {...groups.stationsProps}
         roadWeatherEnabled={weatherEnabled}
-        onToggleRoadWeather={groups.vegvesenControlsProps.onToggleWeather}
-        roadWeatherCount={groups.vegvesenControlsProps.weatherStations.length}
-        roadWeatherLoading={groups.vegvesenControlsProps.weatherLoading}
-        roadWeatherStale={groups.vegvesenControlsProps.weatherCacheStale}
-        roadWeatherError={groups.vegvesenControlsProps.weatherError}
+        onToggleRoadWeather={groups.cameraThemeProps.onToggleWeather}
+        roadWeatherCount={groups.cameraThemeProps.weatherStations.length}
+        roadWeatherLoading={groups.cameraThemeProps.weatherLoading}
+        roadWeatherStale={groups.cameraThemeProps.weatherCacheStale}
+        roadWeatherError={groups.cameraThemeProps.weatherError}
       />
     ),
     cameras: (

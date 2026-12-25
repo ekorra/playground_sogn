@@ -5,6 +5,7 @@ export interface SkiSpot {
   readonly lat: number;
   readonly lon: number;
   readonly elevationM: number;
+  readonly sourceNote: string;
 }
 
 /**
@@ -19,53 +20,63 @@ export const SOGNDAL_SKI_SPOTS: readonly SkiSpot[] = [
     lat: 61.285,
     lon: 6.993,
     elevationM: 475,
+    sourceNote:
+      "Sogndal Skisenter (samme punkt som kameraet hodlekve-skisenter), beholdt uendret (2026-12-25).",
   },
   {
     id: "rindabotn",
     name: "Rindabotn",
     area: "Sogndalsdalen",
-    lat: 61.3045,
-    lon: 6.9685,
-    elevationM: 1020,
+    lat: 61.29176,
+    lon: 6.9646,
+    elevationM: 644,
+    sourceNote:
+      "Kartverket stedsnavn «Rindabotnen» og høydedata (2026-12-25).",
   },
   {
     id: "togga",
     name: "Togga",
-    area: "Sogndal",
-    lat: 61.2533,
-    lon: 7.0181,
-    elevationM: 1189,
+    area: "Anestølsvatnet / Sogndalsdalen",
+    lat: 61.33508,
+    lon: 6.89296,
+    elevationM: 1203,
+    sourceNote:
+      "Kartverket stedsnavn og høydedata (2026-12-25); topokart viser toppunkt 1205 moh.",
   },
   {
     id: "storehaugfjellet",
     name: "Storehaugfjellet",
     area: "Kaupanger / Sogndal",
-    lat: 61.2981,
-    lon: 7.2119,
-    elevationM: 1169,
+    lat: 61.17275,
+    lon: 7.12073,
+    elevationM: 1146,
+    sourceNote: "Kartverket stedsnavn og høydedata (2026-12-25).",
   },
   {
     id: "anestolen",
     name: "Anestølen",
-    area: "Sogndalsdalen",
-    lat: 61.3414,
-    lon: 7.0436,
-    elevationM: 450,
+    area: "Anestølsvatnet / Sogndalsdalen",
+    lat: 61.36539,
+    lon: 6.90802,
+    elevationM: 444,
+    sourceNote: "Kartverket stedsnavn og høydedata (2026-12-25).",
   },
   {
     id: "gunvordalsbreen",
     name: "Gunvordalsbreen",
     area: "Sogndalsdalen / Jostedalsbreen",
-    lat: 61.343,
-    lon: 6.924,
-    elevationM: 1460,
+    lat: 61.31104,
+    lon: 6.80099,
+    elevationM: 1548,
+    sourceNote: "Kartverket stedsnavn og høydedata (2026-12-25).",
   },
   {
     id: "frudalshesten",
     name: "Frudalshesten",
-    area: "Fjærland / Sogndal",
-    lat: 61.1836,
-    lon: 6.7917,
-    elevationM: 1527,
+    area: "Frudalen / Anestølsvatnet",
+    lat: 61.35819,
+    lon: 6.82303,
+    elevationM: 1550,
+    sourceNote: "Kartverket stedsnavn og høydedata (2026-12-25).",
   },
 ] as const;

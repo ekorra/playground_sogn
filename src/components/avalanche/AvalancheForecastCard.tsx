@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AVALANCHE_DISCLAIMER,
   DANGER_LEVEL_META,
@@ -8,25 +8,22 @@ import {
   buildVarsomRegionUrl,
 } from "@/config/avalanche";
 import { AspectCompass } from "@/components/avalanche/AspectCompass";
+import { useTodayOslo } from "@/hooks/useTodayOslo";
+import {
+  formatDayLabel,
+  getForecastFreshness,
+} from "@/lib/avalanche/validity";
 import type {
   AvalancheDayForecast,
   AvalancheForecastResponse,
 } from "@/types/avalanche";
 
+const STALE_REFETCH_MS = 30 * 60 * 1000;
+
 interface AvalancheForecastCardProps {
   readonly regionId?: number;
   readonly defaultExpanded?: boolean;
   readonly compact?: boolean;
-}
-
-function formatDayLabel(validFrom: string, index: number): string {
-  const datePart = validFrom.slice(0, 10);
-  const parts = datePart.split("-");
-  const shortDate =
-    parts.length === 3 ? `${Number(parts[2])}.${Number(parts[1])}` : datePart;
-  if (index === 0) return `I dag (${shortDate})`;
-  if (index === 1) return `I morgen (${shortDate})`;
-  return shortDate;
 }
 
 function formatValidDate(validFrom: string): string {
@@ -41,51 +38,190 @@ export function AvalancheForecastCard({
   defaultExpanded = false,
   compact = false,
 }: AvalancheForecastCardProps) {
+  const todayOslo = useTodayOslo();
   const [data, setData] = useState<AvalancheForecastResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [selectedDayIndex, setSelectedDayIndex] = useState(0);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  const abortRef = useRef<AbortController | null>(null);
+  const inFlightRef = useRef(false);
+  const lastRegionIdRef = useRef<number>(regionId);
+  const prevTodayOsloRef = useRef<string>(todayOslo);
+  const lastSuccessMsRef = useRef<number | null>(null);
+  const forceNoStoreRef = useRef(false);
+  const hasDataRef = useRef(false);
+  const selectedRegIdRef = useRef<number | null>(null);
+
+  const fetchForecast = useCallback(
+    (options?: { readonly isRollover?: boolean; readonly isRegionChange?: boolean }) => {
+      const isRegionChange = Boolean(options?.isRegionChange);
+      const isRollover = Boolean(options?.isRollover);
+
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      inFlightRef.current = true;
+
+      if (isRegionChange) {
+        hasDataRef.current = false;
+        lastSuccessMsRef.current = null;
+        forceNoStoreRef.current = false;
+        selectedRegIdRef.current = null;
+        setData(null);
+        setSelectedDayIndex(0);
+        setLoading(true);
+        setRefreshing(false);
+        setError(null);
+        setRefreshError(null);
+      } else if (hasDataRef.current) {
+        setRefreshing(true);
+        setRefreshError(null);
+      } else {
+        setLoading(true);
+        setError(null);
+      }
+
+      const useNoStore = isRollover || forceNoStoreRef.current;
+
+      fetch(`/api/avalanche/forecast?regionId=${regionId}`, {
+        signal: controller.signal,
+        ...(useNoStore ? { cache: "no-store" } : {}),
+      })
+        .then(async (response) => {
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const json = (await response.json()) as AvalancheForecastResponse;
+          if (controller.signal.aborted) {
+            return;
+          }
+          const fetchedNow = Date.now();
+          lastSuccessMsRef.current = fetchedNow;
+          forceNoStoreRef.current = false;
+          hasDataRef.current = true;
+          setNowMs(fetchedNow);
+          setData(json);
+          setError(null);
+          setRefreshError(null);
+
+          const currentIdx = json.current
+            ? json.days.findIndex((day) => day.regId === json.current?.regId)
+            : -1;
+          const fallbackIdx = currentIdx >= 0 ? currentIdx : 0;
+
+          if (isRegionChange || isRollover || selectedRegIdRef.current === null) {
+            setSelectedDayIndex(fallbackIdx);
+            selectedRegIdRef.current = json.days[fallbackIdx]?.regId ?? json.current?.regId ?? null;
+          } else {
+            const matchedIdx = json.days.findIndex(
+              (day) => day.regId === selectedRegIdRef.current,
+            );
+            const nextIdx = matchedIdx >= 0 ? matchedIdx : fallbackIdx;
+            setSelectedDayIndex(nextIdx);
+            selectedRegIdRef.current = json.days[nextIdx]?.regId ?? json.current?.regId ?? null;
+          }
+        })
+        .catch((err: unknown) => {
+          if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
+            return;
+          }
+          if (hasDataRef.current) {
+            setRefreshError("Kunne ikke oppdatere skredvarsel. Viser sist hentede varsel.");
+          } else {
+            setError("Kunne ikke hente skredvarsel fra Varsom akkurat nå.");
+          }
+        })
+        .finally(() => {
+          if (abortRef.current === controller) {
+            inFlightRef.current = false;
+            abortRef.current = null;
+          }
+          if (!controller.signal.aborted) {
+            setLoading(false);
+            setRefreshing(false);
+          }
+        });
+    },
+    [regionId],
+  );
 
   useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
+    const isRegionChange = lastRegionIdRef.current !== regionId;
+    lastRegionIdRef.current = regionId;
+    fetchForecast({ isRegionChange });
 
-    fetch(`/api/avalanche/forecast?regionId=${regionId}`, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        const json = (await response.json()) as AvalancheForecastResponse;
-        setData(json);
-        const currentIdx = json.current
-          ? json.days.findIndex((day) => day.regId === json.current?.regId)
-          : -1;
-        setSelectedDayIndex(currentIdx >= 0 ? currentIdx : 0);
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === "AbortError") {
-          return;
-        }
-        setError("Kunne ikke hente skredvarsel fra Varsom akkurat nå.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      });
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      inFlightRef.current = false;
+    };
+  }, [regionId, fetchForecast]);
 
-    return () => controller.abort();
-  }, [regionId]);
+  useEffect(() => {
+    if (prevTodayOsloRef.current === todayOslo) {
+      return;
+    }
+    prevTodayOsloRef.current = todayOslo;
+    forceNoStoreRef.current = true;
+    setNowMs(Date.now());
+    fetchForecast({ isRollover: true });
+  }, [todayOslo, fetchForecast]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== "visible") {
+        return;
+      }
+      const now = Date.now();
+      setNowMs(now);
+      const lastSuccess = lastSuccessMsRef.current;
+      const isStale = lastSuccess === null || now - lastSuccess > STALE_REFETCH_MS;
+      if (isStale && !inFlightRef.current) {
+        fetchForecast({ isRollover: forceNoStoreRef.current });
+      }
+    };
+
+    const handleFocus = () => {
+      setNowMs(Date.now());
+    };
+
+    const handleOnline = () => {
+      setNowMs(Date.now());
+      fetchForecast({ isRollover: forceNoStoreRef.current });
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("online", handleOnline);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [fetchForecast]);
 
   const activeDay: AvalancheDayForecast | null =
     data?.days[selectedDayIndex] ?? data?.current ?? null;
+  const activeFreshness = useMemo(
+    () => (activeDay ? getForecastFreshness(activeDay, new Date(nowMs)) : null),
+    [activeDay, nowMs],
+  );
+  const hasTodayForecast = data
+    ? data.days.some((day) => day.validFrom.slice(0, 10) === todayOslo)
+    : true;
   const currentMeta = activeDay ? DANGER_LEVEL_META[activeDay.dangerLevel] : null;
   const varsomUrl =
     activeDay?.varsomUrl ?? data?.varsomUrl ?? buildVarsomRegionUrl("Indre Sogn");
+
+  useEffect(() => {
+    selectedRegIdRef.current = activeDay?.regId ?? null;
+  }, [activeDay]);
 
   return (
     <section
@@ -129,6 +265,33 @@ export function AvalancheForecastCard({
 
       {!loading && activeDay && currentMeta && (
         <div className="space-y-3">
+          {!hasTodayForecast && (
+            <p
+              role="status"
+              className="rounded-lg border border-amber-500/40 bg-amber-950/50 px-2.5 py-1.5 text-xs text-amber-200"
+            >
+              Varselet for i dag er ikke hentet ennå. Sjekk{" "}
+              <a
+                href={varsomUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-amber-100 underline decoration-amber-400/70 hover:text-white"
+              >
+                varsom.no
+              </a>
+              .
+            </p>
+          )}
+
+          {refreshError && (
+            <p
+              role="status"
+              className="rounded border border-amber-500/40 bg-amber-950/40 px-2 py-1 text-[11px] text-amber-200"
+            >
+              {refreshError}
+            </p>
+          )}
+
           <div className="flex items-start gap-3">
             <div
               className={`flex shrink-0 flex-col items-center justify-center rounded-lg px-2.5 py-1.5 font-bold shadow ${currentMeta.badgeClass} ${
@@ -156,7 +319,7 @@ export function AvalancheForecastCard({
                 <span className="font-mono text-[11px] text-slate-400">
                   {formatValidDate(activeDay.validFrom)}
                 </span>
-                {activeDay.isExpired && (
+                {activeFreshness === "expired" && (
                   <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-200 ring-1 ring-rose-500/40">
                     Utløpt
                   </span>
@@ -169,6 +332,11 @@ export function AvalancheForecastCard({
                 {data?.stale && (
                   <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
                     Hurtigbufret
+                  </span>
+                )}
+                {refreshing && (
+                  <span className="rounded bg-slate-700/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-200">
+                    Oppdaterer…
                   </span>
                 )}
               </div>
@@ -226,7 +394,10 @@ export function AvalancheForecastCard({
                         type="button"
                         role="tab"
                         aria-selected={isSelected}
-                        onClick={() => setSelectedDayIndex(index)}
+                        onClick={() => {
+                          setSelectedDayIndex(index);
+                          selectedRegIdRef.current = day.regId;
+                        }}
                         className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
                           isSelected
                             ? "border-sky-400 bg-sky-500/20 text-sky-100"
@@ -238,7 +409,7 @@ export function AvalancheForecastCard({
                           className="h-2.5 w-2.5 rounded-full"
                           style={{ backgroundColor: dayMeta.bgHex }}
                         />
-                        <span>{formatDayLabel(day.validFrom, index)}</span>
+                        <span>{formatDayLabel(day.validFrom, todayOslo)}</span>
                       </button>
                     );
                   })}

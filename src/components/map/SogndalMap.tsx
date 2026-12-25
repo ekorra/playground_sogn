@@ -50,11 +50,12 @@ import {
   normalizeBearing,
   syncTerrain3D,
 } from "@/lib/map/terrain-3d";
+import { useTodayOslo } from "@/hooks/useTodayOslo";
 import {
   addDays,
   getSkiSeasonStart,
   getSliderDatesForMode,
-  getTodayEuropeOslo,
+  rolloverSnowDates,
   validateSnowPeriod,
 } from "@/lib/snow/dates";
 import {
@@ -132,6 +133,7 @@ const overlayLayerId = (id: OverlayLayerId) => `overlay-${id}-layer`;
 const overlaySourceId = (id: OverlayLayerId) => `overlay-${id}-source`;
 
 const NEARBY_WEATHER_MAX_KM = 2.0;
+const WEATHER_STALE_REFRESH_MS = 60 * 60 * 1000;
 
 const INTERACTIVE_MARKER_LAYER_IDS = [
   REGOBS_POINT_LAYER_ID,
@@ -316,6 +318,14 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const filteredRegobsRef = useRef<RegobsObservationsResponse | null>(null);
   const selectedRegIdRef = useRef<number | null>(null);
   const weatherAbortRef = useRef<AbortController | null>(null);
+  const lastWeatherQueryRef = useRef<{
+    readonly lat: number;
+    readonly lon: number;
+    readonly altitude?: number;
+    readonly label?: string;
+    readonly spotId?: string | null;
+  } | null>(null);
+  const weatherFetchedAtRef = useRef<string | null>(null);
   const pointMarkerRef = useRef<maplibregl.Marker | null>(null);
   const stationMarkersRef = useRef<maplibregl.Marker[]>([]);
 
@@ -445,19 +455,24 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     useState<VegvesenWeatherFeature | null>(null);
 
   // NVE seNorge snøkartlag starter avslått (lazy loading — ingen flis- eller GTS-kall før aktivering)
-  const [todayOslo] = useState<string>(() => getTodayEuropeOslo());
+  const todayOslo = useTodayOslo();
+  const prevTodayOsloRef = useRef<string>(todayOslo);
   const [snowEnabled, setSnowEnabled] = useState(false);
   const [snowMode, setSnowMode] = useState<SnowMapMode>("aggregated");
   const [snowTheme, setSnowTheme] = useState<SnowLayerTheme>("sd");
   const [snowOpacity, setSnowOpacity] = useState(DEFAULT_SNOW_OPACITY);
   const [snowPeriodFrom, setSnowPeriodFrom] = useState<string>(() =>
-    addDays(getTodayEuropeOslo(), -9),
+    addDays(todayOslo, -9),
   );
-  const [snowPeriodTo, setSnowPeriodTo] = useState<string>(() => getTodayEuropeOslo());
-  const [snowSelectedDate, setSnowSelectedDate] = useState<string>(() =>
-    getTodayEuropeOslo(),
-  );
-  const [snowTileDate, setSnowTileDate] = useState<string>(() => getTodayEuropeOslo());
+  const [snowPeriodTo, setSnowPeriodTo] = useState<string>(() => todayOslo);
+  const [snowSelectedDate, setSnowSelectedDate] = useState<string>(() => todayOslo);
+  const [snowTileDate, setSnowTileDate] = useState<string>(() => todayOslo);
+  const snowDatesRef = useRef({
+    periodFrom: snowPeriodFrom,
+    periodTo: snowPeriodTo,
+    selectedDate: snowSelectedDate,
+    tileDate: snowTileDate,
+  });
   const [snowPlaying, setSnowPlaying] = useState(false);
   const [selectedSnowCoords, setSelectedSnowCoords] = useState<{
     readonly lat: number;
@@ -602,7 +617,55 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     snowTileDateRef.current = snowTileDate;
     snowOpacityRef.current = snowOpacity;
     selectedSnowCoordsRef.current = selectedSnowCoords;
-  }, [snowEnabled, snowTheme, snowTileDate, snowOpacity, selectedSnowCoords]);
+    snowDatesRef.current = {
+      periodFrom: snowPeriodFrom,
+      periodTo: snowPeriodTo,
+      selectedDate: snowSelectedDate,
+      tileDate: snowTileDate,
+    };
+  }, [
+    snowEnabled,
+    snowTheme,
+    snowTileDate,
+    snowOpacity,
+    selectedSnowCoords,
+    snowPeriodFrom,
+    snowPeriodTo,
+    snowSelectedDate,
+  ]);
+
+  useEffect(() => {
+    const prevToday = prevTodayOsloRef.current;
+    if (prevToday === todayOslo) return;
+    prevTodayOsloRef.current = todayOslo;
+
+    const current = snowDatesRef.current;
+    const next = rolloverSnowDates(current, prevToday, todayOslo);
+    if (next === current) return;
+
+    snowDatesRef.current = next;
+    if (next.periodFrom !== current.periodFrom) setSnowPeriodFrom(next.periodFrom);
+    if (next.periodTo !== current.periodTo) setSnowPeriodTo(next.periodTo);
+    if (next.selectedDate !== current.selectedDate) setSnowSelectedDate(next.selectedDate);
+    if (next.tileDate !== current.tileDate) setSnowTileDate(next.tileDate);
+  }, [todayOslo]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== "visible") return;
+      const lastQuery = lastWeatherQueryRef.current;
+      const fetchedAt = weatherFetchedAtRef.current;
+      if (!lastQuery || !fetchedAt) return;
+      const fetchedMs = Date.parse(fetchedAt);
+      if (Number.isNaN(fetchedMs)) return;
+      if (Date.now() - fetchedMs > WEATHER_STALE_REFRESH_MS) {
+        fetchWeatherForPointRef.current(lastQuery);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, []);
 
   useEffect(() => {
     hillshadeEnabledRef.current = hillshadeEnabled;
@@ -674,6 +737,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const clearWeatherSelection = useCallback(() => {
     weatherAbortRef.current?.abort();
     weatherAbortRef.current = null;
+    lastWeatherQueryRef.current = null;
+    weatherFetchedAtRef.current = null;
     setSelectedSpotId(null);
     setSelectedStation(null);
     setWeatherForecast(null);
@@ -709,6 +774,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       weatherAbortRef.current?.abort();
       const controller = new AbortController();
       weatherAbortRef.current = controller;
+      lastWeatherQueryRef.current = options;
+      weatherFetchedAtRef.current = null;
 
       setSelectedObservation(null);
       setSelectedCamera(null);
@@ -738,6 +805,10 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
             throw new Error(`HTTP ${response.status}`);
           }
           const json = (await response.json()) as PointWeatherForecast;
+          if (controller.signal.aborted) {
+            return;
+          }
+          weatherFetchedAtRef.current = json.fetchedAt;
           setWeatherForecast(json);
         })
         .catch((err: unknown) => {
@@ -860,6 +931,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     (station: WeatherStationObservation) => {
       weatherAbortRef.current?.abort();
       weatherAbortRef.current = null;
+      lastWeatherQueryRef.current = null;
+      weatherFetchedAtRef.current = null;
       setSelectedObservation(null);
       setSelectedCamera(null);
       setSelectedWeatherStation(null);

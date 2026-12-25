@@ -8,6 +8,14 @@ import type { SnowMapMode } from "@/types/snow";
 
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const OSLO_TIME_ZONE = "Europe/Oslo";
+
+export interface SnowDateState {
+  readonly periodFrom: string;
+  readonly periodTo: string;
+  readonly selectedDate: string;
+  readonly tileDate: string;
+}
 
 export interface SnowPeriodValidationOk {
   readonly ok: true;
@@ -36,12 +44,44 @@ function parseIsoDateToUtcMs(isoDate: string): number {
   return Date.UTC(year, month - 1, day);
 }
 
+function getOsloOffsetMs(utcMs: number): number {
+  const truncatedMs = Math.floor(utcMs / 1000) * 1000;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: OSLO_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(truncatedMs));
+
+  const read = (type: Intl.DateTimeFormatPartTypes): number => {
+    const raw = parts.find((part) => part.type === type)?.value;
+    if (!raw) {
+      throw new Error(`Kunne ikke lese ${type} for Europe/Oslo`);
+    }
+    return Number.parseInt(raw, 10);
+  };
+
+  const year = read("year");
+  const month = read("month");
+  const day = read("day");
+  const hour = read("hour") % 24;
+  const minute = read("minute");
+  const second = read("second");
+
+  const osloAsUtcMs = Date.UTC(year, month - 1, day, hour, minute, second);
+  return osloAsUtcMs - truncatedMs;
+}
+
 /**
  * Returnerer dagens dato (`YYYY-MM-DD`) i norsk tidssone (`Europe/Oslo`).
  */
 export function getTodayEuropeOslo(now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Oslo",
+    timeZone: OSLO_TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -55,6 +95,21 @@ export function getTodayEuropeOslo(now: Date = new Date()): string {
     throw new Error("Kunne ikke formatere dato for Europe/Oslo");
   }
   return `${year}-${month}-${day}`;
+}
+
+/**
+ * Returnerer antall millisekunder til neste midnatt (`00:00:00.000`) i `Europe/Oslo`.
+ * Håndterer 23-, 24- og 25-timersdøgn ved overgang mellom normaltid og sommertid.
+ */
+export function msUntilNextOsloMidnight(now: Date = new Date()): number {
+  const todayOslo = getTodayEuropeOslo(now);
+  const tomorrowOslo = addDays(todayOslo, 1);
+  const targetWallUtcMs = parseIsoDateToUtcMs(tomorrowOslo);
+
+  let nextMidnightUtcMs = targetWallUtcMs - getOsloOffsetMs(targetWallUtcMs);
+  nextMidnightUtcMs = targetWallUtcMs - getOsloOffsetMs(nextMidnightUtcMs);
+
+  return Math.max(0, nextMidnightUtcMs - now.getTime());
 }
 
 /**
@@ -246,4 +301,81 @@ export function formatNorwegianDateFull(isoDate: string): string {
   if (!isValidIsoDate(isoDate)) return isoDate;
   const [year, month, day] = isoDate.split("-");
   return `${day}.${month}.${year}`;
+}
+
+/**
+ * Klamper en dato til gyldig seNorge-intervall (`1960-01-01` .. `i dag + 9`).
+ */
+export function clampDateToSeNorgeRange(
+  isoDate: string,
+  todayOslo: string,
+): string {
+  const maxDate = getMaxForecastDate(todayOslo);
+  if (!isValidIsoDate(isoDate)) return todayOslo;
+  if (isoDate < SNOW_MIN_DATE) return SNOW_MIN_DATE;
+  if (isoDate > maxDate) return maxDate;
+  return isoDate;
+}
+
+/**
+ * Ruller snøkartdatoer over midnatt i `Europe/Oslo`.
+ * - Sto brukeren på «i dag» (`selectedDate === prevTodayOslo`), følger valgt dato og aktive rullende perioder med.
+ * - Egendefinerte datovalg beholdes, men klampes til gyldig seNorge-intervall.
+ */
+export function rolloverSnowDates(
+  prev: SnowDateState,
+  prevTodayOslo: string,
+  nextTodayOslo: string,
+): SnowDateState {
+  if (prevTodayOslo === nextTodayOslo) {
+    return prev;
+  }
+
+  const deltaDays = diffDaysInclusive(prevTodayOslo, nextTodayOslo) - 1;
+  const maxDate = getMaxForecastDate(nextTodayOslo);
+  const wasOnToday = prev.selectedDate === prevTodayOslo;
+
+  let { periodFrom, periodTo, selectedDate, tileDate } = prev;
+
+  if (wasOnToday) {
+    selectedDate = nextTodayOslo;
+    if (prev.tileDate === prevTodayOslo) {
+      tileDate = nextTodayOslo;
+    }
+
+    if (prev.periodTo === prevTodayOslo) {
+      periodTo = nextTodayOslo;
+      if (
+        prev.periodFrom === addDays(prevTodayOslo, -9) ||
+        prev.periodFrom === addDays(prevTodayOslo, -29)
+      ) {
+        periodFrom = addDays(prev.periodFrom, deltaDays);
+      }
+    } else if (
+      prev.periodFrom === prevTodayOslo &&
+      prev.periodTo === addDays(prevTodayOslo, SNOW_FORECAST_HORIZON_DAYS)
+    ) {
+      periodFrom = nextTodayOslo;
+      periodTo = maxDate;
+    }
+  }
+
+  periodFrom = clampDateToSeNorgeRange(periodFrom, nextTodayOslo);
+  periodTo = clampDateToSeNorgeRange(periodTo, nextTodayOslo);
+  if (periodFrom > periodTo) {
+    periodFrom = periodTo;
+  }
+  selectedDate = clampDateToSeNorgeRange(selectedDate, nextTodayOslo);
+  tileDate = clampDateToSeNorgeRange(tileDate, nextTodayOslo);
+
+  if (
+    periodFrom === prev.periodFrom &&
+    periodTo === prev.periodTo &&
+    selectedDate === prev.selectedDate &&
+    tileDate === prev.tileDate
+  ) {
+    return prev;
+  }
+
+  return { periodFrom, periodTo, selectedDate, tileDate };
 }

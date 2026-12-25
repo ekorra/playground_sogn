@@ -4,7 +4,7 @@ import {
   clampDateToSeNorgeRange,
   diffDaysInclusive,
   getSkiSeasonStart,
-  getSliderDatesForMode,
+  getSliderDates,
   getTodayEuropeOslo,
   isValidIsoDate,
   listIsoDates,
@@ -97,22 +97,21 @@ describe("snow date helpers", () => {
     expect(getSkiSeasonStart("2026-03-15")).toBe("2025-10-01");
   });
 
-  it("builds 10-day slider ranges for both aggregated and forecast modes with clamping", () => {
+  it("builds playback/slider ranges without mode toggle and caps >40 days to last 10 days", () => {
     const today = "2026-12-23";
-    const forecast = getSliderDatesForMode("forecast", "2025-01-01", today);
-    expect(forecast).toHaveLength(10);
-    expect(forecast[0]).toBe("2026-12-23");
-    expect(forecast[9]).toBe("2027-01-01");
+    const mixed = getSliderDates("2026-12-14", "2026-12-29", today);
+    expect(mixed).toHaveLength(16);
+    expect(mixed[0]).toBe("2026-12-14");
+    expect(mixed[15]).toBe("2026-12-29");
 
-    const aggregated = getSliderDatesForMode("aggregated", "2026-12-23", today);
-    expect(aggregated).toHaveLength(10);
-    expect(aggregated[0]).toBe("2026-12-14");
-    expect(aggregated[9]).toBe("2026-12-23");
+    const season = getSliderDates("2026-10-01", "2026-12-23", today);
+    expect(season).toHaveLength(10);
+    expect(season[0]).toBe("2026-12-14");
+    expect(season[9]).toBe("2026-12-23");
 
-    const clampedEarly = getSliderDatesForMode("aggregated", "1960-01-02", today);
-    expect(clampedEarly).toHaveLength(10);
+    const clampedEarly = getSliderDates("1959-01-01", "1960-01-05", today);
     expect(clampedEarly[0]).toBe("1960-01-01");
-    expect(clampedEarly[9]).toBe("1960-01-10");
+    expect(clampedEarly[clampedEarly.length - 1]).toBe("1960-01-05");
   });
 
   it("clamps dates to valid seNorge range", () => {

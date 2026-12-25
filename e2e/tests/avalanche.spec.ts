@@ -9,6 +9,30 @@ const TRANSPARENT_PNG = Buffer.from(
 const DISCLAIMER =
   "Alltid sjekk offisielt varsel på varsom.no og gjør egne vurderinger i fjellet.";
 
+function getTodayOslo(): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Oslo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const y = parts.find((p) => p.type === "year")?.value ?? "2026";
+  const m = parts.find((p) => p.type === "month")?.value ?? "12";
+  const d = parts.find((p) => p.type === "day")?.value ?? "25";
+  return `${y}-${m}-${d}`;
+}
+
+function addDaysIso(isoDate: string, delta: number): string {
+  const [y, m, d] = isoDate.split("-").map((part) => Number.parseInt(part, 10));
+  const next = new Date(Date.UTC(y, m - 1, d + delta));
+  return `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}-${String(
+    next.getUTCDate(),
+  ).padStart(2, "0")}`;
+}
+
+const TODAY_OSLO = getTodayOslo();
+const TOMORROW_OSLO = addDaysIso(TODAY_OSLO, 1);
+
 const FORECAST_FIXTURE = {
   regionId: 3029,
   regionName: "Indre Sogn",
@@ -30,10 +54,10 @@ const FORECAST_FIXTURE = {
     currentWeakLayers: "Kantkornet snø under skarelag.",
     latestAvalancheActivity: null,
     latestObservations: null,
-    validFrom: "2026-12-23T00:00:00",
-    validTo: "2026-12-23T23:59:59",
+    validFrom: `${TODAY_OSLO}T00:00:00`,
+    validTo: `${TODAY_OSLO}T23:59:59`,
     publishTime: "2026-12-22T15:53:18",
-    nextWarningTime: "2026-12-24T16:00:00",
+    nextWarningTime: `${TOMORROW_OSLO}T16:00:00`,
     isTendency: false,
     isExpired: false,
     isNotAssessed: false,
@@ -82,10 +106,10 @@ const FORECAST_FIXTURE = {
       currentWeakLayers: "Kantkornet snø under skarelag.",
       latestAvalancheActivity: null,
       latestObservations: null,
-      validFrom: "2026-12-23T00:00:00",
-      validTo: "2026-12-23T23:59:59",
+      validFrom: `${TODAY_OSLO}T00:00:00`,
+      validTo: `${TODAY_OSLO}T23:59:59`,
       publishTime: "2026-12-22T15:53:18",
-      nextWarningTime: "2026-12-24T16:00:00",
+      nextWarningTime: `${TOMORROW_OSLO}T16:00:00`,
       isTendency: false,
       isExpired: false,
       isNotAssessed: false,
@@ -133,10 +157,10 @@ const FORECAST_FIXTURE = {
       currentWeakLayers: null,
       latestAvalancheActivity: null,
       latestObservations: null,
-      validFrom: "2026-12-24T00:00:00",
-      validTo: "2026-12-24T23:59:59",
-      publishTime: "2026-12-23T15:30:00",
-      nextWarningTime: "2026-12-25T16:00:00",
+      validFrom: `${TOMORROW_OSLO}T00:00:00`,
+      validTo: `${TOMORROW_OSLO}T23:59:59`,
+      publishTime: `${TODAY_OSLO}T15:30:00`,
+      nextWarningTime: `${addDaysIso(TODAY_OSLO, 2)}T16:00:00`,
       isTendency: true,
       isExpired: false,
       isNotAssessed: false,
@@ -228,6 +252,33 @@ test("renders Varsom forecast card and toggles Regobs observations with filters 
   await page.route("**/api/tiles/nve-runout/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
+  await page.route("**/api/snow/point**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        location: { lat: 61.29176, lon: 6.9646, utm33X: 82000, utm33Y: 6815000, gridAltitudeM: 644 },
+        period: { from: TODAY_OSLO, to: addDaysIso(TODAY_OSLO, 9), days: 10 },
+        summary: {
+          startSnowDepthCm: 60,
+          endSnowDepthCm: 80,
+          snowDepthChangeCm: 20,
+          totalFreshSnowCm: 20,
+          forecastFreshSnowCm: 20,
+          maxSnowDepthCm: 80,
+        },
+        daily: Array.from({ length: 10 }, (_, idx) => ({
+          date: addDaysIso(TODAY_OSLO, idx),
+          snowDepthCm: 60 + idx * 2,
+          freshSnowCm: idx === 1 ? 8 : 0,
+          isForecast: idx > 0,
+        })),
+        fetchedAt: "2026-12-25T12:00:00.000Z",
+        stale: false,
+        attribution: "Snødata: © NVE / seNorge (NLOD)",
+      }),
+    }),
+  );
   await page.route("**/api/avalanche/forecast**", (route) =>
     route.fulfill({
       status: 200,
@@ -249,10 +300,10 @@ test("renders Varsom forecast card and toggles Regobs observations with filters 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
-  // Verify Varsom forecast section renders danger badge, full text, open problems, advice, tabs, link and disclaimer without clicks
+  // Verify Varsom forecast section renders danger badge, full text, open problems, advice, link and disclaimer without role="tab"
   const forecastCard = page.getByRole("region", { name: "Skredvarsel fra Varsom" });
   await expect(forecastCard).toBeVisible();
-  await expect(forecastCard.getByText("Indre Sogn")).toBeVisible();
+  await expect(forecastCard.getByText(/Indre Sogn/)).toBeVisible();
   await expect(forecastCard.getByLabel("Faregrad 3: Betydelig")).toBeVisible();
   await expect(
     forecastCard.getByText(
@@ -268,7 +319,8 @@ test("renders Varsom forecast card and toggles Regobs observations with filters 
   await expect(
     forecastCard.getByText("Unngå terreng brattere enn 30 grader."),
   ).toBeVisible();
-  await expect(forecastCard.getByRole("tab")).toHaveCount(2);
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Velg dag" })).toBeVisible();
   await expect(forecastCard.getByRole("link", { name: /Se på varsom\.no/ })).toHaveAttribute(
     "href",
     "https://www.varsom.no/snoskred/varsling/varsel/Indre%20Sogn/",
@@ -359,6 +411,9 @@ test("renders error retry, emergency warning order, stale, expired, level 0, ten
   await page.route("**/api/tiles/nve-runout/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
+  await page.route("**/api/snow/point**", (route) =>
+    route.fulfill({ status: 502, contentType: "application/json", body: "{}" }),
+  );
   await page.route("**/api/avalanche/forecast**", (route) => {
     if (failForecast) {
       route.fulfill({ status: 502, contentType: "application/json", body: "{}" });
@@ -371,7 +426,7 @@ test("renders error retry, emergency warning order, stale, expired, level 0, ten
       dangerLevelName: "0 Ikke vurdert",
       mainText: "Ingen vurdering tilgjengelig for denne dagen.",
       emergencyWarning: "Ekstraordinært nødvarsel for Indre Sogn.",
-      validFrom: "2020-01-01T00:00:00",
+      validFrom: `${TODAY_OSLO}T00:00:00`,
       validTo: "2020-01-01T23:59:59",
       isExpired: true,
       isNotAssessed: true,
@@ -382,8 +437,8 @@ test("renders error retry, emergency warning order, stale, expired, level 0, ten
     const day1 = {
       ...FORECAST_FIXTURE.days[1],
       regId: 500002,
-      validFrom: "2020-01-02T00:00:00",
-      validTo: "2020-01-02T23:59:59",
+      validFrom: `${TOMORROW_OSLO}T00:00:00`,
+      validTo: `${TOMORROW_OSLO}T23:59:59`,
       isTendency: true,
       problems: [],
       advices: [],
@@ -452,8 +507,8 @@ test("renders error retry, emergency warning order, stale, expired, level 0, ten
   const badgeBox = await level0Badge.boundingBox();
   expect(emergencyBox && badgeBox && emergencyBox.y < badgeBox.y).toBe(true);
 
-  // Switch to tendency day and verify empty problems note
-  await forecastCard.getByRole("tab").nth(1).click();
+  // Switch to tendency day via shared DayStrip and verify empty problems note
+  await page.getByTestId("day-strip").locator(`button[data-date="${TOMORROW_OSLO}"]`).click();
   await expect(
     forecastCard.getByText(
       "Tendens. Varsom gir ikke skredproblemer for denne dagen ennå.",

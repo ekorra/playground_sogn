@@ -7,6 +7,7 @@ import {
   type ForecastFreshness,
   getForecastFreshness,
 } from "@/lib/avalanche/validity";
+import { findAvalancheDayForDate } from "@/lib/day-strip";
 import type {
   AvalancheDayForecast,
   AvalancheForecastResponse,
@@ -22,8 +23,6 @@ export interface UseAvalancheForecastResult {
   readonly refreshError: string | null;
   readonly todayOslo: string;
   readonly nowMs: number;
-  readonly selectedDayIndex: number;
-  readonly selectDay: (index: number) => void;
   readonly activeDay: AvalancheDayForecast | null;
   readonly activeFreshness: ForecastFreshness | null;
   readonly hasTodayForecast: boolean;
@@ -33,21 +32,23 @@ export interface UseAvalancheForecastResult {
 
 /**
  * Henter og holder skredvarsel fra `/api/avalanche/forecast` med:
+ * - oppslag av `activeDay` strictly på felles `selectedDay` (`YYYY-MM-DD`)
  * - automatisk oppdatering ved datoskifte i `Europe/Oslo` (`cache: "no-store"`)
  * - oppdatering når fanen blir synlig etter > 30 min eller ved `online`
  * - bevaring av sist hentede varsel (stale fallback) ved bakgrunnsfeil
  * - ferskhetsvurdering (`current` / `expired` / `future`) i `Europe/Oslo`
  */
 export function useAvalancheForecast(
+  selectedDay?: string,
   regionId: number = INDRE_SOGN_REGION_ID,
 ): UseAvalancheForecastResult {
   const todayOslo = useTodayOslo();
+  const effectiveSelectedDay = selectedDay ?? todayOslo;
   const [data, setData] = useState<AvalancheForecastResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
-  const [selectedDayIndex, setSelectedDayIndex] = useState(0);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const abortRef = useRef<AbortController | null>(null);
@@ -57,7 +58,6 @@ export function useAvalancheForecast(
   const lastSuccessMsRef = useRef<number | null>(null);
   const forceNoStoreRef = useRef(false);
   const hasDataRef = useRef(false);
-  const selectedRegIdRef = useRef<number | null>(null);
 
   const fetchForecast = useCallback(
     (options?: { readonly isRollover?: boolean; readonly isRegionChange?: boolean }) => {
@@ -73,9 +73,7 @@ export function useAvalancheForecast(
         hasDataRef.current = false;
         lastSuccessMsRef.current = null;
         forceNoStoreRef.current = false;
-        selectedRegIdRef.current = null;
         setData(null);
-        setSelectedDayIndex(0);
         setLoading(true);
         setRefreshing(false);
         setError(null);
@@ -110,25 +108,6 @@ export function useAvalancheForecast(
           setData(json);
           setError(null);
           setRefreshError(null);
-
-          const currentIdx = json.current
-            ? json.days.findIndex((day) => day.regId === json.current?.regId)
-            : -1;
-          const fallbackIdx = currentIdx >= 0 ? currentIdx : 0;
-
-          if (isRegionChange || isRollover || selectedRegIdRef.current === null) {
-            setSelectedDayIndex(fallbackIdx);
-            selectedRegIdRef.current =
-              json.days[fallbackIdx]?.regId ?? json.current?.regId ?? null;
-          } else {
-            const matchedIdx = json.days.findIndex(
-              (day) => day.regId === selectedRegIdRef.current,
-            );
-            const nextIdx = matchedIdx >= 0 ? matchedIdx : fallbackIdx;
-            setSelectedDayIndex(nextIdx);
-            selectedRegIdRef.current =
-              json.days[nextIdx]?.regId ?? json.current?.regId ?? null;
-          }
         })
         .catch((err: unknown) => {
           if (
@@ -215,8 +194,10 @@ export function useAvalancheForecast(
     };
   }, [fetchForecast]);
 
-  const activeDay: AvalancheDayForecast | null =
-    data?.days[selectedDayIndex] ?? data?.current ?? null;
+  const activeDay = useMemo(
+    () => findAvalancheDayForDate(data, effectiveSelectedDay),
+    [data, effectiveSelectedDay],
+  );
 
   const activeFreshness = useMemo(
     () => (activeDay ? getForecastFreshness(activeDay, new Date(nowMs)) : null),
@@ -229,19 +210,6 @@ export function useAvalancheForecast(
 
   const varsomUrl =
     activeDay?.varsomUrl ?? data?.varsomUrl ?? buildVarsomRegionUrl("Indre Sogn");
-
-  useEffect(() => {
-    selectedRegIdRef.current = activeDay?.regId ?? null;
-  }, [activeDay]);
-
-  const selectDay = useCallback(
-    (index: number) => {
-      setSelectedDayIndex(index);
-      const nextDay = data?.days[index];
-      selectedRegIdRef.current = nextDay?.regId ?? null;
-    },
-    [data],
-  );
 
   const retry = useCallback(() => {
     setNowMs(Date.now());
@@ -256,8 +224,6 @@ export function useAvalancheForecast(
     refreshError,
     todayOslo,
     nowMs,
-    selectedDayIndex,
-    selectDay,
     activeDay,
     activeFreshness,
     hasTodayForecast,

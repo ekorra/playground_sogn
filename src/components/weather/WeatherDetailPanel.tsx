@@ -15,6 +15,7 @@ import {
   formatWind,
   shouldShowWindGust,
 } from "@/lib/format";
+import { formatNorwegianWeekdayDate } from "@/lib/snow/snow-ui";
 import {
   buildYrForecastUrl,
   degreesToCompass,
@@ -33,6 +34,8 @@ interface WeatherDetailPanelProps {
   readonly station: WeatherStationObservation | null;
   readonly onRequestStationForecast: (station: WeatherStationObservation) => void;
   readonly onClose: () => void;
+  readonly selectedDay?: string;
+  readonly todayOslo?: string;
   readonly embedded?: boolean;
 }
 
@@ -56,6 +59,8 @@ export function WeatherDetailPanel({
   station,
   onRequestStationForecast,
   onClose,
+  selectedDay,
+  todayOslo,
   embedded = false,
 }: WeatherDetailPanelProps) {
   const isVisible = Boolean(station || forecast || forecastLoading || forecastError);
@@ -196,6 +201,19 @@ export function WeatherDetailPanel({
               forecast.location.lon,
             );
 
+            const isOtherDay = Boolean(
+              selectedDay && todayOslo && selectedDay !== todayOslo,
+            );
+            const selectedDayData = isOtherDay
+              ? forecast.days?.find((day) => day.date === selectedDay) ?? null
+              : null;
+            const selectedDaySymbol = selectedDayData
+              ? describeWeatherSymbol(selectedDayData.summary.symbolCode)
+              : null;
+            const selectedDayLabel = selectedDay
+              ? formatNorwegianWeekdayDate(selectedDay)
+              : null;
+
             return (
               <>
                 <div className="flex items-start justify-between gap-3">
@@ -233,92 +251,194 @@ export function WeatherDetailPanel({
                   </button>
                 </div>
 
-                {/* Nåværende vær */}
-                <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-fill p-3">
-                  <div className="flex items-center gap-2.5">
-                    <WeatherIcon
-                      symbolCode={forecast.current.symbolCode}
-                      size={30}
-                      decorative
-                    />
-                    <div>
-                      <p className="text-xl font-extrabold leading-tight text-ink">
-                        {formatTemperature(forecast.current.temperatureC)}
-                      </p>
-                      <p className="text-[13px] text-muted">{currentMeta.label}</p>
-                    </div>
-                  </div>
-                  <div className="space-y-0.5 text-right text-[13px] text-muted">
-                    <p>
-                      Vind:{" "}
-                      <span className="font-semibold text-ink">
-                        {formatWind(
-                          forecast.current.windSpeedMs,
-                          forecast.current.windGustMs,
-                          degreesToCompass(forecast.current.windDirectionDeg),
-                        )}
-                      </span>
-                    </p>
-                    <p>
-                      Nedbør:{" "}
-                      <span className="font-semibold text-ink">
-                        {formatPrecipitation(
-                          forecast.current.precipitation1hMm,
-                          forecast.current.precipitation6hMm,
-                        )}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-
-                {/* 24-timers oversikt */}
-                <div className="space-y-1.5">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
-                    Neste {forecast.hourly.length} timer
-                  </h3>
-                  <div
-                    className="flex gap-1.5 overflow-x-auto pb-1"
-                    aria-label="Timesvarsel neste 24 timer"
-                  >
-                    {forecast.hourly.map((hour) => {
-                      const compass = degreesToCompass(hour.windDirectionDeg);
-                      const hourLabel = formatTimeOslo(hour.time) ?? hour.time;
-                      return (
-                        <div
-                          key={hour.time}
-                          className="flex w-[4.5rem] shrink-0 flex-col items-center rounded-control border border-line bg-fill px-1.5 py-2 text-center"
-                        >
-                          <span className="text-xs text-muted">{hourLabel}</span>
-                          <WeatherIcon
-                            symbolCode={hour.symbolCode}
-                            size={22}
-                            className="my-0.5"
-                          />
-                          <span className="text-sm font-bold text-ink">
-                            {formatShortTemperature(hour.temperatureC)}
-                          </span>
-                          <span className="mt-0.5 text-xs text-muted">
-                            {hour.windSpeedMs !== null
-                              ? formatNumber(hour.windSpeedMs, 0, "m/s")
-                              : EMPTY_VALUE}
-                            {compass ? ` ${compass}` : ""}
-                          </span>
-                          {shouldShowWindGust(hour.windSpeedMs, hour.windGustMs) ? (
-                            <span className="text-xs leading-tight text-muted">
-                              (kast {formatNumber(hour.windGustMs, 1)})
-                            </span>
-                          ) : null}
-                          <span className="text-xs font-semibold text-ink">
-                            {hour.precipitation1hMm !== null &&
-                            hour.precipitation1hMm > 0
-                              ? formatNumber(hour.precipitation1hMm, 1, "mm")
-                              : ""}
-                          </span>
+                {isOtherDay && selectedDayData ? (
+                  <>
+                    <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-fill p-3">
+                      <div className="flex items-center gap-2.5">
+                        <WeatherIcon
+                          symbolCode={selectedDayData.summary.symbolCode}
+                          size={30}
+                          decorative
+                        />
+                        <div>
+                          <p className="text-xl font-extrabold leading-tight text-ink">
+                            {formatShortTemperature(selectedDayData.summary.temperatureMinC)}
+                            {" / "}
+                            {formatShortTemperature(selectedDayData.summary.temperatureMaxC)}
+                          </p>
+                          <p className="text-[13px] text-muted capitalize">
+                            {selectedDayLabel}
+                            {selectedDaySymbol ? ` · ${selectedDaySymbol.label}` : ""}
+                          </p>
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                      </div>
+                      <div className="space-y-0.5 text-right text-[13px] text-muted">
+                        <p>
+                          Maks vind:{" "}
+                          <span className="font-semibold text-ink">
+                            {formatWind(
+                              selectedDayData.summary.windMaxMs,
+                              selectedDayData.summary.gustMaxMs,
+                              degreesToCompass(selectedDayData.summary.windMaxDirectionDeg),
+                            )}
+                          </span>
+                        </p>
+                        <p>
+                          Nedbør:{" "}
+                          <span className="font-semibold text-ink">
+                            {formatNumber(selectedDayData.summary.precipitationMm, 1, "mm")}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
+                        Hele døgnet · {selectedDayLabel}
+                      </h3>
+                      <div
+                        className="flex gap-1.5 overflow-x-auto pb-1"
+                        aria-label={`Værvarsel for ${selectedDayLabel}`}
+                      >
+                        {selectedDayData.entries.map((hour) => {
+                          const compass = degreesToCompass(hour.windDirectionDeg);
+                          const hourLabel = formatTimeOslo(hour.time) ?? hour.time;
+                          const precipVal =
+                            hour.precipitation1hMm !== null
+                              ? hour.precipitation1hMm
+                              : hour.precipitation6hMm;
+                          return (
+                            <div
+                              key={hour.time}
+                              className="flex w-[4.5rem] shrink-0 flex-col items-center rounded-control border border-line bg-fill px-1.5 py-2 text-center"
+                            >
+                              <span className="text-xs text-muted">{hourLabel}</span>
+                              <WeatherIcon
+                                symbolCode={hour.symbolCode}
+                                size={22}
+                                className="my-0.5"
+                              />
+                              <span className="text-sm font-bold text-ink">
+                                {formatShortTemperature(hour.temperatureC)}
+                              </span>
+                              <span className="mt-0.5 text-xs text-muted">
+                                {hour.windSpeedMs !== null
+                                  ? formatNumber(hour.windSpeedMs, 0, "m/s")
+                                  : EMPTY_VALUE}
+                                {compass ? ` ${compass}` : ""}
+                              </span>
+                              {shouldShowWindGust(hour.windSpeedMs, hour.windGustMs) ? (
+                                <span className="text-xs leading-tight text-muted">
+                                  (kast {formatNumber(hour.windGustMs, 1)})
+                                </span>
+                              ) : null}
+                              <span className="text-xs font-semibold text-ink">
+                                {precipVal !== null && precipVal > 0
+                                  ? formatNumber(precipVal, 1, "mm")
+                                  : ""}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                ) : isOtherDay ? (
+                  <StatusNote tone="empty">
+                    {selectedDay && todayOslo && selectedDay < todayOslo
+                      ? "Historisk værvarsel er ikke tilgjengelig for valgt dag."
+                      : "Værvarsel mangler for valgt dag."}
+                  </StatusNote>
+                ) : (
+                  <>
+                    {/* Nåværende vær */}
+                    <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-fill p-3">
+                      <div className="flex items-center gap-2.5">
+                        <WeatherIcon
+                          symbolCode={forecast.current.symbolCode}
+                          size={30}
+                          decorative
+                        />
+                        <div>
+                          <p className="text-xl font-extrabold leading-tight text-ink">
+                            {formatTemperature(forecast.current.temperatureC)}
+                          </p>
+                          <p className="text-[13px] text-muted">{currentMeta.label}</p>
+                        </div>
+                      </div>
+                      <div className="space-y-0.5 text-right text-[13px] text-muted">
+                        <p>
+                          Vind:{" "}
+                          <span className="font-semibold text-ink">
+                            {formatWind(
+                              forecast.current.windSpeedMs,
+                              forecast.current.windGustMs,
+                              degreesToCompass(forecast.current.windDirectionDeg),
+                            )}
+                          </span>
+                        </p>
+                        <p>
+                          Nedbør:{" "}
+                          <span className="font-semibold text-ink">
+                            {formatPrecipitation(
+                              forecast.current.precipitation1hMm,
+                              forecast.current.precipitation6hMm,
+                            )}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* 24-timers oversikt */}
+                    <div className="space-y-1.5">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
+                        Neste {forecast.hourly.length} timer
+                      </h3>
+                      <div
+                        className="flex gap-1.5 overflow-x-auto pb-1"
+                        aria-label="Timesvarsel neste 24 timer"
+                      >
+                        {forecast.hourly.map((hour) => {
+                          const compass = degreesToCompass(hour.windDirectionDeg);
+                          const hourLabel = formatTimeOslo(hour.time) ?? hour.time;
+                          return (
+                            <div
+                              key={hour.time}
+                              className="flex w-[4.5rem] shrink-0 flex-col items-center rounded-control border border-line bg-fill px-1.5 py-2 text-center"
+                            >
+                              <span className="text-xs text-muted">{hourLabel}</span>
+                              <WeatherIcon
+                                symbolCode={hour.symbolCode}
+                                size={22}
+                                className="my-0.5"
+                              />
+                              <span className="text-sm font-bold text-ink">
+                                {formatShortTemperature(hour.temperatureC)}
+                              </span>
+                              <span className="mt-0.5 text-xs text-muted">
+                                {hour.windSpeedMs !== null
+                                  ? formatNumber(hour.windSpeedMs, 0, "m/s")
+                                  : EMPTY_VALUE}
+                                {compass ? ` ${compass}` : ""}
+                              </span>
+                              {shouldShowWindGust(hour.windSpeedMs, hour.windGustMs) ? (
+                                <span className="text-xs leading-tight text-muted">
+                                  (kast {formatNumber(hour.windGustMs, 1)})
+                                </span>
+                              ) : null}
+                              <span className="text-xs font-semibold text-ink">
+                                {hour.precipitation1hMm !== null &&
+                                hour.precipitation1hMm > 0
+                                  ? formatNumber(hour.precipitation1hMm, 1, "mm")
+                                  : ""}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-xs text-muted">
                   <a

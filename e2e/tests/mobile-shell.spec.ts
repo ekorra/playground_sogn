@@ -88,6 +88,9 @@ async function mockMobileRoutes(page: Page) {
   await page.route("**/api/avalanche/forecast**", (route) =>
     route.fulfill({ status: 502, contentType: "application/json", body: "{}" }),
   );
+  await page.route("**/api/snow/point**", (route) =>
+    route.fulfill({ status: 502, contentType: "application/json", body: "{}" }),
+  );
   await page.route("**/api/vegvesen/cameras**", (route) =>
     route.fulfill({
       status: 200,

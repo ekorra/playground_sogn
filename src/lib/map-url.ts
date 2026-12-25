@@ -9,6 +9,11 @@ import {
 } from "@/config/map-layers";
 import { SOGNDAL_CENTER } from "@/config/sogndal";
 import { clampPitch, normalizeBearing } from "@/lib/map/terrain-3d";
+import {
+  getTodayEuropeOslo,
+  isDateInSeNorgeRange,
+  isValidIsoDate,
+} from "@/lib/snow/dates";
 
 export type MapThemeId = "avalanche" | "snow" | "weather" | "cameras";
 
@@ -38,6 +43,35 @@ export function serializeThemeParam(theme: MapThemeId | undefined): string | nul
 
 export function resolveMapTheme(state: Pick<MapViewState, "theme">): MapThemeId {
   return state.theme ?? DEFAULT_MAP_THEME;
+}
+
+/**
+ * Leser og validerer `dag=YYYY-MM-DD` mot gyldig seNorge-intervall.
+ * Returnerer `undefined` når verdien mangler, er ugyldig, utenfor område,
+ * eller matcher dagens dato (`todayOslo`), slik at standard-URL forblir ren.
+ */
+export function parseSelectedDayParam(
+  raw: string | null,
+  todayOslo: string = getTodayEuropeOslo(),
+): string | undefined {
+  if (raw === null) return undefined;
+  const trimmed = raw.trim();
+  if (!isValidIsoDate(trimmed)) return undefined;
+  if (!isDateInSeNorgeRange(trimmed, todayOslo)) return undefined;
+  if (trimmed === todayOslo) return undefined;
+  return trimmed;
+}
+
+export function serializeSelectedDayParam(
+  selectedDay: string | undefined,
+  todayOslo: string = getTodayEuropeOslo(),
+): string | null {
+  if (!selectedDay) return null;
+  const trimmed = selectedDay.trim();
+  if (!isValidIsoDate(trimmed)) return null;
+  if (!isDateInSeNorgeRange(trimmed, todayOslo)) return null;
+  if (trimmed === todayOslo) return null;
+  return trimmed;
 }
 
 export type FeatureLayerId =
@@ -79,6 +113,7 @@ export interface MapViewState {
   readonly bearing: number;
   readonly hillshade?: boolean;
   readonly theme?: MapThemeId;
+  readonly selectedDay?: string;
 }
 
 export const DEFAULT_MAP_VIEW_STATE: MapViewState = {
@@ -112,6 +147,7 @@ function parseOpacity(raw: string | null): number {
  */
 export function parseMapStateFromSearchParams(
   input: URLSearchParams | string,
+  todayOslo: string = getTodayEuropeOslo(),
 ): MapViewState {
   const params = typeof input === "string" ? new URLSearchParams(input) : input;
 
@@ -175,6 +211,7 @@ export function parseMapStateFromSearchParams(
   const hillshade = rawHillshade === "1" || rawHillshade === "true";
 
   const theme = parseThemeParam(params.get("tema"));
+  const selectedDay = parseSelectedDayParam(params.get("dag"), todayOslo);
 
   return {
     lat,
@@ -190,6 +227,7 @@ export function parseMapStateFromSearchParams(
     bearing,
     ...(hillshade ? { hillshade: true } : {}),
     ...(theme !== DEFAULT_MAP_THEME ? { theme } : {}),
+    ...(selectedDay ? { selectedDay } : {}),
   };
 }
 
@@ -197,7 +235,10 @@ export function parseMapStateFromSearchParams(
  * Serialiserer karttilstand til korte, delbare URL-parametere.
  * Utelater verdier som matcher standardtilstand.
  */
-export function serializeMapStateToSearchParams(state: MapViewState): URLSearchParams {
+export function serializeMapStateToSearchParams(
+  state: MapViewState,
+  todayOslo: string = getTodayEuropeOslo(),
+): URLSearchParams {
   const params = new URLSearchParams();
 
   if (Math.abs(state.lat - DEFAULT_MAP_VIEW_STATE.lat) >= 0.0001) {
@@ -250,6 +291,11 @@ export function serializeMapStateToSearchParams(state: MapViewState): URLSearchP
   const tema = serializeThemeParam(state.theme);
   if (tema !== null) {
     params.set("tema", tema);
+  }
+
+  const dag = serializeSelectedDayParam(state.selectedDay, todayOslo);
+  if (dag !== null) {
+    params.set("dag", dag);
   }
 
   return params;

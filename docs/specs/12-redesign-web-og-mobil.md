@@ -24,7 +24,7 @@ Bildene viser målbildet. **Tall, faregrader, skredproblemer og kamerabilder i s
 | :--- | :--- | :--- |
 | ![Vær](./assets/redesign/mobil-vaer.jpg) | ![Kamera](./assets/redesign/mobil-kamera.jpg) | ![Kartvalg](./assets/redesign/mobil-kartvalg.jpg) |
 
-Dagstripen øverst i panelet kommer i Spec 13, punktkortet i Spec 14 og søkefeltet i Spec 15. Skallet i denne specen skal ha plass til dem, men **ikke vise tomme eller døde kontroller** før de virker.
+Dagstripen øverst i panelet er implementert i Spec 13 (`task-028`). Punktkortet kommer i Spec 14 og søkefeltet i Spec 15. Skallet skal ha plass til dem, men **ikke vise tomme eller døde kontroller** før de virker.
 
 ## Problemer i dagens UI
 - Åtte flytende bokser i to stabler, delt etter datakilde (NVE, seNorge, Frost, Regobs, Vegvesen). Vær finnes tre steder.

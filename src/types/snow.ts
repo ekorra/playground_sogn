@@ -1,6 +1,5 @@
-export type SnowMapMode = "aggregated" | "forecast";
 export type SnowLayerTheme = "sd" | "sdfsw";
-export type SnowPresetId = "10d" | "30d" | "season" | "forecast10d";
+export type SnowPresetId = "10d" | "30d" | "season";
 
 export interface SnowDailyPoint {
   readonly date: string;

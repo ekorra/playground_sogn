@@ -64,6 +64,21 @@ function makeForecastFixture(options: {
   };
 }
 
+function getTodayOslo(): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Oslo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const y = parts.find((p) => p.type === "year")?.value ?? "2026";
+  const m = parts.find((p) => p.type === "month")?.value ?? "12";
+  const d = parts.find((p) => p.type === "day")?.value ?? "25";
+  return `${y}-${m}-${d}`;
+}
+
+const TODAY_OSLO = getTodayOslo();
+
 const SPOTS_WEATHER_FIXTURE = {
   fetchedAt: "2026-12-23T12:00:00.000Z",
   attribution: "Data fra MET Norway / Yr",
@@ -74,7 +89,7 @@ const SPOTS_WEATHER_FIXTURE = {
       stale: false,
       days: [
         {
-          date: "2026-12-23",
+          date: TODAY_OSLO,
           temperatureMinC: -1.8,
           temperatureMaxC: -1.2,
           windMaxMs: 3.5,
@@ -92,7 +107,7 @@ const SPOTS_WEATHER_FIXTURE = {
       stale: false,
       days: [
         {
-          date: "2026-12-23",
+          date: TODAY_OSLO,
           temperatureMinC: -2.0,
           temperatureMaxC: -0.04, // skal rundes til 0°, aldri −0°
           windMaxMs: 4.0,
@@ -117,7 +132,7 @@ const SPOTS_WEATHER_FIXTURE = {
       stale: false,
       days: [
         {
-          date: "2026-12-23",
+          date: TODAY_OSLO,
           temperatureMinC: -4.2,
           temperatureMaxC: -2.1,
           windMaxMs: 6.0,
@@ -135,7 +150,7 @@ const SPOTS_WEATHER_FIXTURE = {
       stale: false,
       days: [
         {
-          date: "2026-12-23",
+          date: TODAY_OSLO,
           temperatureMinC: 0.2,
           temperatureMaxC: 1.8,
           windMaxMs: 2.4,
@@ -153,7 +168,7 @@ const SPOTS_WEATHER_FIXTURE = {
       stale: false,
       days: [
         {
-          date: "2026-12-23",
+          date: TODAY_OSLO,
           temperatureMinC: -6.5,
           temperatureMaxC: -4.8,
           windMaxMs: 9.2,
@@ -171,7 +186,7 @@ const SPOTS_WEATHER_FIXTURE = {
       stale: false,
       days: [
         {
-          date: "2026-12-23",
+          date: TODAY_OSLO,
           temperatureMinC: -7.2,
           temperatureMaxC: -5.4,
           windMaxMs: 11.0,
@@ -224,6 +239,9 @@ test("lazy-loads spots comparison, handles partial spot error, selects ski spot,
   );
   await page.route("**/api/tiles/nve-runout/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("**/api/snow/point**", (route) =>
+    route.fulfill({ status: 502, contentType: "application/json", body: "{}" }),
   );
   await page.route("**/api/avalanche/forecast**", (route) =>
     route.fulfill({ status: 502, contentType: "application/json", body: "{}" }),
@@ -398,6 +416,9 @@ test("lazy-loads spots comparison, handles partial spot error, selects ski spot,
 test("shows discreet info notice when Frost API is unconfigured", async ({ page }) => {
   await page.route("https://cache.kartverket.no/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("**/api/snow/point**", (route) =>
+    route.fulfill({ status: 502, contentType: "application/json", body: "{}" }),
   );
   await page.route("**/api/avalanche/forecast**", (route) =>
     route.fulfill({ status: 502, contentType: "application/json", body: "{}" }),

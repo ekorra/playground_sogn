@@ -38,8 +38,10 @@ describe("AvalancheTheme source contracts (Spec 12, task-022)", () => {
 
     // Full mainText without truncation
     expect(theme).not.toContain("line-clamp");
-    // Keeps role="tab" day tabs until task-028
-    expect(theme).toContain('role="tab"');
+    // Shared DayStrip replaced internal role="tab" day tabs in task-028
+    expect(theme).not.toContain('role="tab"');
+    expect(theme).toContain("Ikke varslet ennå");
+    expect(theme).toContain("Varsom varsler for i dag og to dager frem.");
     // Uses LayerSwitch (real checkbox) and accessible names
     expect(theme).toContain("<LayerSwitch");
     expect(theme).toContain('label="Regobs-observasjoner"');

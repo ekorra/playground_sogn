@@ -51,6 +51,7 @@ export interface MapCanvasProps {
   readonly camerasRefs: CamerasMapRefs;
   readonly roadWeatherRefs: RoadWeatherMapRefs;
   readonly onInitialState: (initial: MapViewState) => void;
+  readonly onMapLoaded?: () => void;
   readonly onCommitCamera: (map: maplibregl.Map) => void;
   readonly onMoveAngles: (pitch: number, bearing: number) => void;
   readonly onTileError: () => void;
@@ -287,6 +288,7 @@ export function MapCanvas(props: MapCanvasProps) {
         () => latestRef.current.camerasRefs.filteredCamerasRef.current,
         (feature) => latestRef.current.onSelectCamera(feature),
       );
+      latest.onMapLoaded?.();
     });
 
     map.on("click", handleMapClick);

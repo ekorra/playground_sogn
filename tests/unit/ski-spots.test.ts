@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { SOGNDAL_SKI_SPOTS } from "@/config/ski-spots";
+import {
+  DAY_STRIP_REFERENCE_SPOT_ID,
+  SOGNDAL_SKI_SPOTS,
+  getDayStripReferenceSpot,
+} from "@/config/ski-spots";
 import { SOGNDAL_BBOX, isWithinBbox } from "@/config/sogndal";
 import { distanceKm } from "@/lib/geo";
 
@@ -59,9 +63,11 @@ describe("SOGNDAL_SKI_SPOTS coordinates and elevations", () => {
     });
   });
 
-  it("places Rindabotn at Kartverket Rindabotnen coordinates per user decision", () => {
-    const rindabotn = SOGNDAL_SKI_SPOTS.find((spot) => spot.id === "rindabotn");
+  it("places Rindabotn at Kartverket Rindabotnen coordinates and uses it as DayStrip reference", () => {
+    expect(DAY_STRIP_REFERENCE_SPOT_ID).toBe("rindabotn");
+    const rindabotn = getDayStripReferenceSpot();
     expect(rindabotn).toMatchObject({
+      id: "rindabotn",
       name: "Rindabotn",
       lat: 61.29176,
       lon: 6.9646,

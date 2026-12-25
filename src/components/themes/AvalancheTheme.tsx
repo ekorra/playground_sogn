@@ -3,7 +3,6 @@
 import {
   AVALANCHE_DISCLAIMER,
   DANGER_LEVEL_META,
-  INDRE_SOGN_REGION_ID,
   REGOBS_CATEGORY_META,
   REGOBS_CATEGORY_ORDER,
   REGOBS_TIME_WINDOW_OPTIONS,
@@ -16,13 +15,12 @@ import { Icon } from "@/components/ui/Icon";
 import { LayerSwitch } from "@/components/ui/LayerSwitch";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StatusNote } from "@/components/ui/StatusNote";
-import { useAvalancheForecast } from "@/hooks/useAvalancheForecast";
+import type { UseAvalancheForecastResult } from "@/hooks/useAvalancheForecast";
 import {
   describeExpositions,
   formatForecastDate,
   formatOsloClockTime,
 } from "@/lib/avalanche/expositions";
-import { formatDayLabel } from "@/lib/avalanche/validity";
 import { joinClasses } from "@/lib/ui/primitives";
 import type {
   RegobsCategoryFilter,
@@ -50,7 +48,8 @@ export interface AvalancheThemeRegobsListProps {
 }
 
 export interface AvalancheThemeProps {
-  readonly regionId?: number;
+  readonly forecast: UseAvalancheForecastResult;
+  readonly isHistoric?: boolean;
   readonly activeLayers: readonly OverlayLayerId[];
   readonly onToggleLayer: (layerId: OverlayLayerId) => void;
   readonly steepnessOpacity: number;
@@ -104,7 +103,6 @@ function ForecastSkeleton() {
       aria-label="Laster skredvarsel"
       className="min-h-[340px] space-y-4 motion-safe:animate-pulse"
     >
-      <div className="h-11 rounded-control bg-fill lg:h-9" />
       <div className="flex items-start gap-3.5">
         <div className="h-16 w-16 shrink-0 rounded-button bg-fill-strong" />
         <div className="min-w-0 flex-1 space-y-2 pt-1">
@@ -137,14 +135,15 @@ function ForecastSkeleton() {
 }
 
 /**
- * Skred-tema (Spec 12, `task-022`):
- * nødvarsel -> dagfaner -> faregrad (64 px) -> full hovedtekst -> åpne skredproblemer
- * med himmelretninger i ord -> ferdselsråd -> sammenfoldede svake lag og snødekke
- * -> varsom.no-lenke -> kartlagbrytere (Bratthet, Utløpssoner, Regobs) -> direkte
- * Regobs-liste -> detaljvisning med «Tilbake» -> sikkerhetstekst.
+ * Skred-tema (Spec 12 & Spec 13, `task-022` / `task-028`):
+ * styrt av felles `DayStrip` uten egne dagfaner -> nødvarsel -> faregrad (64 px)
+ * -> full hovedtekst -> åpne skredproblemer -> ferdselsråd -> sammenfoldede
+ * svake lag og snødekke -> varsom.no-lenke -> kartlagbrytere -> Regobs-liste
+ * -> detaljvisning med «Tilbake» -> sikkerhetstekst.
  */
 export function AvalancheTheme({
-  regionId = INDRE_SOGN_REGION_ID,
+  forecast,
+  isHistoric = false,
   activeLayers,
   onToggleLayer,
   steepnessOpacity,
@@ -156,17 +155,12 @@ export function AvalancheTheme({
   selectedObservation,
   onCloseObservation,
 }: AvalancheThemeProps) {
-  // Hent skredvarsel ubetinget slik at tilstand bevares når brukeren åpner/lukker Regobs-detaljer.
-  const forecast = useAvalancheForecast(regionId);
   const {
     data,
     loading,
     refreshing,
     error,
     refreshError,
-    todayOslo,
-    selectedDayIndex,
-    selectDay,
     activeDay,
     activeFreshness,
     hasTodayForecast,
@@ -207,7 +201,7 @@ export function AvalancheTheme({
       <section aria-label="Skredvarsel fra Varsom" className="space-y-4">
         {loading ? <ForecastSkeleton /> : null}
 
-        {!loading && (error || !activeDay || !currentMeta) ? (
+        {!loading && (error || !data) ? (
           <div className="space-y-3">
             <StatusNote tone="error" actionLabel="Prøv igjen" onAction={retry}>
               {error ?? "Kunne ikke hente skredvarsel fra Varsom akkurat nå."}
@@ -220,6 +214,45 @@ export function AvalancheTheme({
             >
               Se på varsom.no ↗
             </a>
+          </div>
+        ) : null}
+
+        {!loading && !error && data && !activeDay ? (
+          <div className="space-y-3">
+            {data.stale ? (
+              <StatusNote tone="stale">
+                {fetchedClock
+                  ? `Varselet kan være utdatert. Hentet kl. ${fetchedClock}.`
+                  : "Varselet kan være utdatert."}
+              </StatusNote>
+            ) : null}
+
+            {refreshError ? (
+              <StatusNote tone="stale">{refreshError}</StatusNote>
+            ) : null}
+
+            <StatusNote
+              tone="empty"
+              title={isHistoric ? "Ingen varseldata for valgt dato" : "Ikke varslet ennå"}
+            >
+              {isHistoric
+                ? "Varsom API leverer bare varsel for i dag og to dager frem."
+                : "Varsom varsler for i dag og to dager frem."}
+            </StatusNote>
+
+            <div className="space-y-1">
+              <a
+                href={varsomUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ui-focus-ring inline-flex min-h-11 items-center gap-1 text-[14px] font-semibold text-ink underline decoration-outline underline-offset-2 hover:text-muted lg:min-h-9"
+              >
+                Se på varsom.no ↗
+              </a>
+              {data.attribution ? (
+                <p className="text-xs leading-snug text-muted">{data.attribution}</p>
+              ) : null}
+            </div>
           </div>
         ) : null}
 
@@ -256,41 +289,6 @@ export function AvalancheTheme({
 
             {refreshError ? (
               <StatusNote tone="stale">{refreshError}</StatusNote>
-            ) : null}
-
-            {data && data.days.length > 1 ? (
-              <div
-                role="tablist"
-                aria-label="Velg varslingsdag"
-                className="flex flex-wrap gap-1 rounded-control bg-fill p-1"
-              >
-                {data.days.map((day, index) => {
-                  const isSelected = index === selectedDayIndex;
-                  const dayMeta = DANGER_LEVEL_META[day.dangerLevel];
-                  return (
-                    <button
-                      key={day.regId || day.validFrom}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      onClick={() => selectDay(index)}
-                      className={joinClasses(
-                        "ui-focus-ring inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-control-sm px-2.5 text-[13px] font-semibold leading-none whitespace-nowrap transition-colors motion-reduce:transition-none lg:min-h-9",
-                        isSelected
-                          ? "bg-ink text-surface"
-                          : "bg-transparent text-ink hover:bg-fill-strong active:bg-fill-strong",
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="h-2.5 w-2.5 shrink-0 rounded-full border border-ink/20"
-                        style={{ backgroundColor: dayMeta.bgHex }}
-                      />
-                      <span>{formatDayLabel(day.validFrom, todayOslo)}</span>
-                    </button>
-                  );
-                })}
-              </div>
             ) : null}
 
             <div className="flex items-start gap-3.5">

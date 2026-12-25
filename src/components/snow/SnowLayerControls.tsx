@@ -14,13 +14,11 @@ import {
   getMaxForecastDate,
 } from "@/lib/snow/dates";
 import { joinClasses } from "@/lib/ui/primitives";
-import type { SnowLayerTheme, SnowMapMode, SnowPresetId } from "@/types/snow";
+import type { SnowLayerTheme, SnowPresetId } from "@/types/snow";
 
 interface SnowLayerControlsProps {
   readonly enabled: boolean;
   readonly onToggleEnabled: () => void;
-  readonly mode: SnowMapMode;
-  readonly onChangeMode: (mode: SnowMapMode) => void;
   readonly theme: SnowLayerTheme;
   readonly onChangeTheme: (theme: SnowLayerTheme) => void;
   readonly todayOslo: string;
@@ -46,10 +44,9 @@ const PRESET_OPTIONS: readonly {
   readonly label: string;
   readonly title: string;
 }[] = [
-  { id: "10d", label: "10 d", title: "Siste 10 dager" },
+  { id: "10d", label: "10 d", title: "Blandet 10-dagersperiode" },
   { id: "30d", label: "30 d", title: "Siste 30 dager" },
   { id: "season", label: "Sesong", title: "Fra 1. oktober til i dag" },
-  { id: "forecast10d", label: "+10 d", title: "+10 dager fremover" },
 ];
 
 function getDateBadge(
@@ -81,8 +78,6 @@ function getDateBadge(
 export function SnowLayerControls({
   enabled,
   onToggleEnabled,
-  mode,
-  onChangeMode,
   theme,
   onChangeTheme,
   todayOslo,
@@ -144,39 +139,6 @@ export function SnowLayerControls({
 
       {enabled ? (
         <div className="space-y-3 border-t border-line pt-3">
-          <fieldset className="space-y-1.5">
-            <legend className="text-xs font-bold uppercase tracking-wider text-muted">
-              Modus
-            </legend>
-            <div className="grid grid-cols-2 gap-1 rounded-control bg-fill p-1">
-              <button
-                type="button"
-                aria-pressed={mode === "aggregated"}
-                onClick={() => onChangeMode("aggregated")}
-                className={joinClasses(
-                  "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm px-2 text-xs font-semibold transition-colors",
-                  mode === "aggregated"
-                    ? "bg-ink text-surface"
-                    : "bg-transparent text-ink hover:bg-fill-strong",
-                )}
-              >
-                Aggregert snø
-              </button>
-              <button
-                type="button"
-                aria-pressed={mode === "forecast"}
-                onClick={() => onChangeMode("forecast")}
-                className={joinClasses(
-                  "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm px-2 text-xs font-semibold transition-colors",
-                  mode === "forecast"
-                    ? "bg-ink text-surface"
-                    : "bg-transparent text-ink hover:bg-fill-strong",
-                )}
-              >
-                Snø fremover
-              </button>
-            </div>
-          </fieldset>
 
           <fieldset className="space-y-1.5">
             <legend className="text-xs font-bold uppercase tracking-wider text-muted">

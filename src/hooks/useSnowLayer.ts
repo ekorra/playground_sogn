@@ -11,7 +11,7 @@ import {
 import type maplibregl from "maplibre-gl";
 import { DEFAULT_SNOW_OPACITY } from "@/config/snow-layers";
 import type { PointSelectionMode } from "@/hooks/useMapSelection";
-import { useTodayOslo } from "@/hooks/useTodayOslo";
+import type { SetSelectedDayOptions } from "@/hooks/useSelectedDay";
 import {
   getFirstAboveSnowRasterLayerId,
   getFirstPointOverlayLayerId,
@@ -19,8 +19,7 @@ import {
 import {
   addDays,
   getSkiSeasonStart,
-  getSliderDatesForMode,
-  listIsoDates,
+  getSliderDates,
   rolloverSnowDates,
   validateSnowPeriod,
 } from "@/lib/snow/dates";
@@ -37,7 +36,6 @@ import {
 import type { MapSelection } from "@/types/selection";
 import type {
   SnowLayerTheme,
-  SnowMapMode,
   SnowPointResponse,
   SnowPresetId,
 } from "@/types/snow";
@@ -58,6 +56,11 @@ interface UseSnowLayerParams {
   readonly styleLoadedRef: RefObject<boolean>;
   readonly enabled: boolean;
   readonly onToggleEnabled: () => void;
+  readonly todayOslo: string;
+  readonly selectedDay: string;
+  readonly selectedDayRef: RefObject<string>;
+  readonly onSelectDay: (day: string, options?: SetSelectedDayOptions) => void;
+  readonly onCommitDayToUrl: () => void;
   readonly selection: MapSelection;
   readonly pointMode: PointSelectionMode | null;
   readonly onSelectSnowPoint: (lat: number, lng: number) => void;
@@ -65,32 +68,38 @@ interface UseSnowLayerParams {
 }
 
 /**
- * Styrer NVE seNorge snøkartlag, dato/periode, midnatt-rullering i Europe/Oslo,
- * avspilling, punkt-tidsserier og kartlagssynkronisering.
+ * Styrer NVE seNorge snøkartlag, periode, midnatt-rullering i Europe/Oslo,
+ * avspilling (uten URL-skriving per steg), punkt-tidsserier og kartlagssynkronisering.
+ * Valgt dato deles med `DayStrip` via `selectedDay`.
  */
 export function useSnowLayer({
   mapRef,
   styleLoadedRef,
   enabled,
   onToggleEnabled,
+  todayOslo,
+  selectedDay,
+  selectedDayRef,
+  onSelectDay,
+  onCommitDayToUrl,
   selection,
   pointMode,
   onSelectSnowPoint,
   onClearSnowSelection,
 }: UseSnowLayerParams) {
-  const todayOslo = useTodayOslo();
   const prevTodayOsloRef = useRef<string>(todayOslo);
 
   const snowEnabledRef = useRef(false);
   const snowThemeRef = useRef<SnowLayerTheme>("sd");
-  const snowTileDateRef = useRef("");
+  const snowTileDateRef = useRef(selectedDay);
   const snowOpacityRef = useRef(DEFAULT_SNOW_OPACITY);
   const selectedSnowCoordsRef = useRef<{
     readonly lat: number;
     readonly lng: number;
   } | null>(null);
+  const onSelectDayRef = useRef(onSelectDay);
+  const onCommitDayToUrlRef = useRef(onCommitDayToUrl);
 
-  const [snowMode, setSnowMode] = useState<SnowMapMode>("aggregated");
   const [snowTheme, setSnowTheme] = useState<SnowLayerTheme>("sd");
   const [snowOpacity, setSnowOpacity] = useState(DEFAULT_SNOW_OPACITY);
   const [snowPeriodFrom, setSnowPeriodFrom] = useState<string>(() =>
@@ -99,15 +108,15 @@ export function useSnowLayer({
   const [snowPeriodTo, setSnowPeriodTo] = useState<string>(() =>
     addDays(todayOslo, SNOW_DEFAULT_FORECAST_OFFSET_DAYS),
   );
-  const [snowSelectedDate, setSnowSelectedDate] = useState<string>(() => todayOslo);
-  const [snowTileDate, setSnowTileDate] = useState<string>(() => todayOslo);
+  const [snowTileDate, setSnowTileDate] = useState<string>(() => selectedDay);
   const snowDatesRef = useRef({
     periodFrom: snowPeriodFrom,
     periodTo: snowPeriodTo,
-    selectedDate: snowSelectedDate,
+    selectedDate: selectedDay,
     tileDate: snowTileDate,
   });
   const [snowPlaying, setSnowPlaying] = useState(false);
+  const wasPlayingRef = useRef(false);
   const [snowPointData, setSnowPointData] = useState<SnowPointResponse | null>(null);
   const [snowPointLoading, setSnowPointLoading] = useState(false);
   const [snowPointError, setSnowPointError] = useState<string | null>(null);
@@ -124,16 +133,10 @@ export function useSnowLayer({
     return { lat: selection.lat, lng: selection.lng };
   }, [enabled, selection, pointMode]);
 
-  const snowSliderDates = useMemo(() => {
-    if (
-      snowMode === "aggregated" &&
-      snowPeriodFrom === addDays(todayOslo, SNOW_DEFAULT_PAST_OFFSET_DAYS) &&
-      snowPeriodTo === addDays(todayOslo, SNOW_DEFAULT_FORECAST_OFFSET_DAYS)
-    ) {
-      return listIsoDates(snowPeriodFrom, snowPeriodTo);
-    }
-    return getSliderDatesForMode(snowMode, snowPeriodTo, todayOslo);
-  }, [snowMode, snowPeriodFrom, snowPeriodTo, todayOslo]);
+  const snowSliderDates = useMemo(
+    () => getSliderDates(snowPeriodFrom, snowPeriodTo, todayOslo),
+    [snowPeriodFrom, snowPeriodTo, todayOslo],
+  );
 
   const snowPeriodValidation = useMemo(
     () => validateSnowPeriod(snowPeriodFrom, snowPeriodTo, todayOslo),
@@ -153,35 +156,11 @@ export function useSnowLayer({
     if (snowPeriodFrom === getSkiSeasonStart(todayOslo) && snowPeriodTo === todayOslo) {
       return "season";
     }
-    if (snowPeriodFrom === todayOslo && snowPeriodTo === addDays(todayOslo, 9)) {
-      return "forecast10d";
-    }
     return null;
   }, [snowPeriodFrom, snowPeriodTo, todayOslo]);
 
-  useEffect(() => {
-    snowEnabledRef.current = enabled;
-    snowThemeRef.current = snowTheme;
-    snowTileDateRef.current = snowTileDate;
-    snowOpacityRef.current = snowOpacity;
-    selectedSnowCoordsRef.current = selectedSnowCoords;
-    snowDatesRef.current = {
-      periodFrom: snowPeriodFrom,
-      periodTo: snowPeriodTo,
-      selectedDate: snowSelectedDate,
-      tileDate: snowTileDate,
-    };
-  }, [
-    enabled,
-    snowTheme,
-    snowTileDate,
-    snowOpacity,
-    selectedSnowCoords,
-    snowPeriodFrom,
-    snowPeriodTo,
-    snowSelectedDate,
-  ]);
-
+  // Kjør midnatt-rullering FØR `snowDatesRef` oppdateres med ny `selectedDay`,
+  // slik at `prev.selectedDate` fortsatt gjenspeiler dagen før midnatt.
   useEffect(() => {
     const prevToday = prevTodayOsloRef.current;
     if (prevToday === todayOslo) return;
@@ -194,34 +173,70 @@ export function useSnowLayer({
     snowDatesRef.current = next;
     if (next.periodFrom !== current.periodFrom) setSnowPeriodFrom(next.periodFrom);
     if (next.periodTo !== current.periodTo) setSnowPeriodTo(next.periodTo);
-    if (next.selectedDate !== current.selectedDate) setSnowSelectedDate(next.selectedDate);
     if (next.tileDate !== current.tileDate) setSnowTileDate(next.tileDate);
   }, [todayOslo]);
 
-  // Debounce flis-dato ved draing på tidsslider for å unngå storm av WMS-forespørsler
+  useEffect(() => {
+    snowEnabledRef.current = enabled;
+    snowThemeRef.current = snowTheme;
+    snowTileDateRef.current = snowTileDate;
+    snowOpacityRef.current = snowOpacity;
+    selectedSnowCoordsRef.current = selectedSnowCoords;
+    onSelectDayRef.current = onSelectDay;
+    onCommitDayToUrlRef.current = onCommitDayToUrl;
+    snowDatesRef.current = {
+      periodFrom: snowPeriodFrom,
+      periodTo: snowPeriodTo,
+      selectedDate: selectedDay,
+      tileDate: snowTileDate,
+    };
+  }, [
+    enabled,
+    snowTheme,
+    snowTileDate,
+    snowOpacity,
+    selectedSnowCoords,
+    snowPeriodFrom,
+    snowPeriodTo,
+    selectedDay,
+    onSelectDay,
+    onCommitDayToUrl,
+  ]);
+
+  // Skriv `dag=` til URL én gang når avspilling stopper.
+  useEffect(() => {
+    if (wasPlayingRef.current && !snowPlaying) {
+      onCommitDayToUrlRef.current();
+    }
+    wasPlayingRef.current = snowPlaying;
+  }, [snowPlaying]);
+
+  // Debounce flis-dato ved draing/bytte for å unngå storm av WMS-forespørsler.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setSnowTileDate(snowSelectedDate);
+      setSnowTileDate(selectedDay);
     }, 150);
     return () => window.clearTimeout(timer);
-  }, [snowSelectedDate]);
+  }, [selectedDay]);
 
-  // Avspilling av 10-dagers tidsslider (stopper når laget slås av)
+  // Avspilling gjennom valgt periode (oppdaterer selectedDay uten URL-skriving per steg).
   useEffect(() => {
     if (!enabled || !snowPlaying || snowSliderDates.length === 0) {
       return;
     }
     const interval = window.setInterval(() => {
-      setSnowSelectedDate((current) => {
-        const idx = snowSliderDates.indexOf(current);
-        if (idx < 0 || idx >= snowSliderDates.length - 1) {
-          return snowSliderDates[0];
-        }
-        return snowSliderDates[idx + 1];
-      });
+      const current = selectedDayRef.current;
+      const idx = snowSliderDates.indexOf(current);
+      const nextDate =
+        idx < 0 || idx >= snowSliderDates.length - 1
+          ? snowSliderDates[0]
+          : snowSliderDates[idx + 1];
+      if (nextDate) {
+        onSelectDayRef.current(nextDate, { syncUrl: false });
+      }
     }, 900);
     return () => window.clearInterval(interval);
-  }, [enabled, snowPlaying, snowSliderDates]);
+  }, [enabled, snowPlaying, snowSliderDates, selectedDayRef]);
 
   // Synkroniser NVE seNorge WMS rasterlag
   useEffect(() => {
@@ -319,6 +334,10 @@ export function useSnowLayer({
     setSnowPointRetryable(false);
   }, []);
 
+  const stopPlayback = useCallback(() => {
+    setSnowPlaying(false);
+  }, []);
+
   const handleSelectSnowPoint = useCallback(
     (lat: number, lng: number) => {
       clearPointData();
@@ -336,34 +355,18 @@ export function useSnowLayer({
     onToggleEnabled();
   }, [enabled, clearPointData, onClearSnowSelection, onToggleEnabled]);
 
-  const handleChangeSnowMode = useCallback(
-    (nextMode: SnowMapMode) => {
-      setSnowPlaying(false);
-      setSnowMode(nextMode);
-      if (nextMode === "forecast") {
-        setSnowTheme("sdfsw");
-        setSnowPeriodFrom(todayOslo);
-        setSnowPeriodTo(addDays(todayOslo, 9));
-        setSnowSelectedDate(todayOslo);
-      } else {
-        setSnowTheme("sd");
-        setSnowPeriodFrom(addDays(todayOslo, -9));
-        setSnowPeriodTo(todayOslo);
-        setSnowSelectedDate(todayOslo);
-      }
-    },
-    [todayOslo],
-  );
-
   const handleChangeSnowTheme = useCallback((nextTheme: SnowLayerTheme) => {
     setSnowPlaying(false);
     setSnowTheme(nextTheme);
   }, []);
 
-  const handleSelectSnowDate = useCallback((date: string) => {
-    setSnowPlaying(false);
-    setSnowSelectedDate(date);
-  }, []);
+  const handleSelectSnowDate = useCallback(
+    (date: string) => {
+      setSnowPlaying(false);
+      onSelectDay(date);
+    },
+    [onSelectDay],
+  );
 
   const handleToggleSnowPlaying = useCallback(() => {
     setSnowPlaying((prev) => !prev);
@@ -378,42 +381,34 @@ export function useSnowLayer({
     (nextTo: string) => {
       setSnowPlaying(false);
       setSnowPeriodTo(nextTo);
-      if (snowMode === "aggregated" && nextTo) {
-        const nextSliderDates = getSliderDatesForMode("aggregated", nextTo, todayOslo);
-        if (nextSliderDates.length > 0 && !nextSliderDates.includes(snowSelectedDate)) {
-          setSnowSelectedDate(nextSliderDates[nextSliderDates.length - 1]);
+      if (nextTo && validateSnowPeriod(snowPeriodFrom, nextTo, todayOslo).ok) {
+        const nextSliderDates = getSliderDates(snowPeriodFrom, nextTo, todayOslo);
+        if (nextSliderDates.length > 0 && !nextSliderDates.includes(selectedDayRef.current)) {
+          onSelectDay(nextSliderDates[nextSliderDates.length - 1]);
         }
       }
     },
-    [snowMode, todayOslo, snowSelectedDate],
+    [snowPeriodFrom, todayOslo, selectedDayRef, onSelectDay],
   );
 
   const handleApplySnowPreset = useCallback(
     (preset: SnowPresetId) => {
       setSnowPlaying(false);
       if (preset === "10d") {
-        setSnowMode("aggregated");
         setSnowPeriodFrom(addDays(todayOslo, SNOW_DEFAULT_PAST_OFFSET_DAYS));
         setSnowPeriodTo(addDays(todayOslo, SNOW_DEFAULT_FORECAST_OFFSET_DAYS));
-        setSnowSelectedDate(todayOslo);
+        onSelectDay(todayOslo);
       } else if (preset === "30d") {
-        setSnowMode("aggregated");
         setSnowPeriodFrom(addDays(todayOslo, -29));
         setSnowPeriodTo(todayOslo);
-        setSnowSelectedDate(todayOslo);
+        onSelectDay(todayOslo);
       } else if (preset === "season") {
-        setSnowMode("aggregated");
         setSnowPeriodFrom(getSkiSeasonStart(todayOslo));
         setSnowPeriodTo(todayOslo);
-        setSnowSelectedDate(todayOslo);
-      } else if (preset === "forecast10d") {
-        setSnowMode("forecast");
-        setSnowPeriodFrom(todayOslo);
-        setSnowPeriodTo(addDays(todayOslo, 9));
-        setSnowSelectedDate(todayOslo);
+        onSelectDay(todayOslo);
       }
     },
-    [todayOslo],
+    [todayOslo, onSelectDay],
   );
 
   const handleRetrySnowPoint = useCallback(() => {
@@ -438,13 +433,11 @@ export function useSnowLayer({
 
   return {
     todayOslo,
-    snowMode,
     snowTheme,
     snowOpacity,
     setSnowOpacity,
     snowPeriodFrom,
     snowPeriodTo,
-    snowSelectedDate,
     snowPlaying,
     selectedSnowCoords,
     snowPointData,
@@ -455,9 +448,9 @@ export function useSnowLayer({
     snowPeriodValidation,
     snowActivePreset,
     snowMapRefs,
+    stopPlayback,
     handleSelectSnowPoint,
     handleToggleSnow,
-    handleChangeSnowMode,
     handleChangeSnowTheme,
     handleSelectSnowDate,
     handleToggleSnowPlaying,

@@ -139,9 +139,14 @@ test("lazy loads snow calls, auto-enables on first UI visit, respects user toggl
   await expect(page.getByTestId("map-container")).toBeVisible();
   await page.waitForTimeout(250);
 
-  // Zero snow requests before theme or layer is opened
+  // Zero snow raster tile requests before theme or layer is opened.
+  // Only the single DayStrip reference fetch for Rindabotn runs after map load.
   expect(tileRequests).toHaveLength(0);
-  expect(pointRequests).toHaveLength(0);
+  expect(pointRequests.length).toBeLessThanOrEqual(1);
+  if (pointRequests.length === 1) {
+    expect(pointRequests[0]).toContain("lat=61.29176");
+    expect(pointRequests[0]).toContain("lon=6.96460");
+  }
 
   // First UI visit to Snø auto-enables snow layer
   await page.getByRole("button", { name: "Snø", exact: true }).click();
@@ -166,7 +171,7 @@ test("lazy loads snow calls, auto-enables on first UI visit, respects user toggl
   await page.getByRole("button", { name: "Snø", exact: true }).click();
   await expect(snowCheckbox).not.toBeChecked();
 
-  // Direct URL with tema=sno omitting snow respects URL with zero snow calls
+  // Direct URL with tema=sno omitting snow respects URL with zero snow raster tile calls
   tileRequests.length = 0;
   pointRequests.length = 0;
   await page.goto("/?tema=sno");
@@ -174,7 +179,7 @@ test("lazy loads snow calls, auto-enables on first UI visit, respects user toggl
   await expect(page.getByRole("region", { name: "Tegnforklaring" })).toBeHidden();
   await page.waitForTimeout(250);
   expect(tileRequests).toHaveLength(0);
-  expect(pointRequests).toHaveLength(0);
+  expect(pointRequests.length).toBeLessThanOrEqual(1);
 
   await page.getByRole("button", { name: "Skred", exact: true }).click();
   await page.getByRole("button", { name: "Snø", exact: true }).click();
@@ -195,15 +200,19 @@ test("renders mixed -9..+6 snow depth, SnowBars keyboard nav without panning map
   );
   await page.route("**/api/snow/point**", (route) => {
     const url = new URL(route.request().url());
-    capturedFrom = url.searchParams.get("from") ?? "";
-    capturedTo = url.searchParams.get("to") ?? "";
+    const from = url.searchParams.get("from") ?? "";
+    const to = url.searchParams.get("to") ?? "";
     const lat = Number.parseFloat(url.searchParams.get("lat") ?? "61.23");
     const lon = Number.parseFloat(url.searchParams.get("lon") ?? "7.09");
+    if (url.searchParams.get("lat") !== "61.29176") {
+      capturedFrom = from;
+      capturedTo = to;
+    }
     return route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify(
-        buildSnowPointPayload({ lat, lon, from: capturedFrom, to: capturedTo, todayOslo }),
+        buildSnowPointPayload({ lat, lon, from, to, todayOslo }),
       ),
     });
   });
@@ -238,8 +247,7 @@ test("renders mixed -9..+6 snow depth, SnowBars keyboard nav without panning map
   await expect(missingBar.getByTestId("snow-bar-missing-dot")).toBeVisible();
   await expect(missingBar).toHaveAttribute("aria-label", /snødybde mangler/);
 
-  // Roving tabindex + ArrowRight updates selected day WITHOUT panning map URL
-  const urlBeforeKeys = page.url();
+  // Roving tabindex + ArrowRight updates shared selectedDay/dag= WITHOUT panning map (no lat/lng)
   const todayBar = snowBars.locator(`button[data-date="${todayOslo}"]`);
   await expect(todayBar).toHaveAttribute("tabindex", "0");
   await todayBar.focus();
@@ -250,8 +258,8 @@ test("renders mixed -9..+6 snow depth, SnowBars keyboard nav without panning map
   await expect(tomorrowBar).toBeFocused();
   await expect(tomorrowBar).toHaveAttribute("aria-pressed", "true");
   await expect(snowTheme.getByTestId("snow-headline-depth")).toHaveText("102 cm");
-  await page.waitForTimeout(200);
-  expect(page.url()).toBe(urlBeforeKeys);
+  await expect(page).toHaveURL(new RegExp(`dag=${tomorrowDate}`));
+  expect(page.url()).not.toMatch(/[?&](lat|lng)=/);
 
   // Table starts collapsed and expands on click
   const tableToggle = snowTheme.getByRole("button", { name: /Vis dag-for-dag tabell/ });

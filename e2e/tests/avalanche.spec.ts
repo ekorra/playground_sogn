@@ -249,26 +249,44 @@ test("renders Varsom forecast card and toggles Regobs observations with filters 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
-  // Verify Varsom forecast card renders with danger badge, disclaimer and link
+  // Verify Varsom forecast section renders danger badge, full text, open problems, advice, tabs, link and disclaimer without clicks
   const forecastCard = page.getByRole("region", { name: "Skredvarsel fra Varsom" });
   await expect(forecastCard).toBeVisible();
   await expect(forecastCard.getByText("Indre Sogn")).toBeVisible();
   await expect(forecastCard.getByLabel("Faregrad 3: Betydelig")).toBeVisible();
-  await expect(forecastCard.getByText(DISCLAIMER)).toBeVisible();
-  await expect(forecastCard.getByRole("link", { name: /Se på varsom\.no/ })).toHaveAttribute(
-    "href",
-    "https://www.varsom.no/snoskred/varsling/varsel/Indre%20Sogn/",
-  );
-
-  // Expand forecast details and verify problems, advice and day tabs
-  await forecastCard.getByRole("button", { name: "Vis skredproblemer & råd" }).click();
+  await expect(
+    forecastCard.getByText(
+      "Vedvarende svake lag i høyden. Vis stor forsiktighet i bratt terreng.",
+    ),
+  ).toBeVisible();
   await expect(forecastCard.getByText("Vedvarende svakt lag (flakskred)")).toBeVisible();
   await expect(forecastCard.getByText(/Over 1100 moh/)).toBeVisible();
+  await expect(forecastCard.getByText(/fra nordvest til nordøst/)).toBeVisible();
+  await expect(
+    forecastCard.getByRole("img", { name: "fra nordvest til nordøst" }),
+  ).toBeVisible();
   await expect(
     forecastCard.getByText("Unngå terreng brattere enn 30 grader."),
   ).toBeVisible();
   await expect(forecastCard.getByRole("tab")).toHaveCount(2);
-  await forecastCard.getByRole("button", { name: "Skjul detaljer" }).click();
+  await expect(forecastCard.getByRole("link", { name: /Se på varsom\.no/ })).toHaveAttribute(
+    "href",
+    "https://www.varsom.no/snoskred/varsling/varsel/Indre%20Sogn/",
+  );
+  await expect(page.getByText(DISCLAIMER)).toBeVisible();
+
+  // Expand secondary disclosures ("Mer om problemet" and "Svake lag og snødekke")
+  await forecastCard.getByText("Mer om problemet").click();
+  await expect(
+    forecastCard.getByText("Svakt lag: Kantkornet snø under skarelag", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    forecastCard.getByText("Du kan lett løse ut skred i noen bratte heng."),
+  ).toBeVisible();
+
+  await forecastCard.getByText("Svake lag og snødekke").click();
+  await expect(forecastCard.getByText("Kantkornet snø under skarelag.")).toBeVisible();
+  await expect(forecastCard.getByText("Fersk fokksnø over kantkorn.")).toBeVisible();
 
   // Verify Regobs layer starts disabled with lazy loading (no request before toggle)
   const regobsControls = page.getByRole("region", {
@@ -281,12 +299,15 @@ test("renders Varsom forecast card and toggles Regobs observations with filters 
   await expect(regobsCheckbox).not.toBeChecked();
   expect(observationDaysRequested).toHaveLength(0);
 
-  // Toggle Regobs ON and verify default 3-day fetch
+  // Toggle Regobs ON and verify default 3-day fetch shows inline list directly
   const initialObsResponse = page.waitForResponse("**/api/avalanche/observations?days=3");
   await regobsCheckbox.check();
   await initialObsResponse;
   await expect(regobsControls.getByText("2/2")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Vis liste (2)" })).toBeVisible();
+  const obsList = page.getByRole("list", {
+    name: "Liste over filtrerte Regobs-observasjoner",
+  });
+  await expect(obsList).toBeVisible();
   expect(observationDaysRequested).toEqual(["3"]);
 
   // Switch time window to 7 days
@@ -300,14 +321,9 @@ test("renders Varsom forecast card and toggles Regobs observations with filters 
   // Filter by category "Faretegn"
   await regobsControls.getByRole("button", { name: "Faretegn" }).click();
   await expect(regobsControls.getByText("1/2")).toBeVisible();
-  const listToggle = page.getByRole("button", { name: "Vis liste (1)" });
-  await expect(listToggle).toBeVisible();
+  await expect(obsList.getByRole("button", { name: /Hodlekve/ })).toBeHidden();
 
-  // Open list and select Blåfjell observation to inspect detail panel
-  await listToggle.click();
-  const obsList = page.getByRole("list", {
-    name: "Liste over filtrerte Regobs-observasjoner",
-  });
+  // Select Blåfjell directly from the inline list to inspect detail panel
   await obsList.getByRole("button", { name: /Blåfjell/ }).click();
 
   const detailPanel = page.getByRole("region", { name: "Observasjonsdetaljer" });
@@ -319,12 +335,146 @@ test("renders Varsom forecast card and toggles Regobs observations with filters 
     "href",
     "https://www.regobs.no/Registration/700001",
   );
+  await expect(detailPanel.getByText(DISCLAIMER)).toBeVisible();
 
-  // Close detail panel and turn Regobs layer back off
-  await detailPanel.getByRole("button", { name: "Lukk observasjonsdetaljer" }).click();
+  // Navigate back to Skred list and turn Regobs layer back off
+  await detailPanel.getByRole("button", { name: "Tilbake" }).click();
   await expect(detailPanel).toBeHidden();
   await regobsCheckbox.uncheck();
-  await expect(page.getByRole("button", { name: /Vis liste/ })).toBeHidden();
+  await expect(obsList).toBeHidden();
+});
+
+test("renders error retry, emergency warning order, stale, expired, level 0, tendency, and empty Regobs states", async ({
+  page,
+}) => {
+  let failForecast = true;
+  const observationDaysRequested: string[] = [];
+
+  await page.route("https://cache.kartverket.no/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("https://gis3.nve.no/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("**/api/tiles/nve-runout/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("**/api/avalanche/forecast**", (route) => {
+    if (failForecast) {
+      route.fulfill({ status: 502, contentType: "application/json", body: "{}" });
+      return;
+    }
+    const day0 = {
+      ...FORECAST_FIXTURE.current,
+      regId: 500001,
+      dangerLevel: 0,
+      dangerLevelName: "0 Ikke vurdert",
+      mainText: "Ingen vurdering tilgjengelig for denne dagen.",
+      emergencyWarning: "Ekstraordinært nødvarsel for Indre Sogn.",
+      validFrom: "2020-01-01T00:00:00",
+      validTo: "2020-01-01T23:59:59",
+      isExpired: true,
+      isNotAssessed: true,
+      isTendency: false,
+      problems: [],
+      advices: [],
+    };
+    const day1 = {
+      ...FORECAST_FIXTURE.days[1],
+      regId: 500002,
+      validFrom: "2020-01-02T00:00:00",
+      validTo: "2020-01-02T23:59:59",
+      isTendency: true,
+      problems: [],
+      advices: [],
+    };
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ...FORECAST_FIXTURE,
+        stale: true,
+        fetchedAt: "2026-12-23T07:34:00.000Z",
+        current: day0,
+        days: [day0, day1],
+      }),
+    });
+  });
+  await page.route("**/api/avalanche/observations**", (route) => {
+    const reqUrl = new URL(route.request().url());
+    const daysParam = reqUrl.searchParams.get("days") ?? "3";
+    observationDaysRequested.push(daysParam);
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ...makeObservationsFixture(Number.parseInt(daysParam, 10) || 3),
+        features: [],
+        meta: {
+          ...makeObservationsFixture(Number.parseInt(daysParam, 10) || 3).meta,
+          totalCount: 0,
+          filteredCount: 0,
+        },
+      }),
+    });
+  });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  // Error state with Retry button and varsom.no link
+  const forecastCard = page.getByRole("region", { name: "Skredvarsel fra Varsom" });
+  await expect(
+    forecastCard.getByText("Kunne ikke hente skredvarsel fra Varsom akkurat nå."),
+  ).toBeVisible();
+  await expect(
+    forecastCard.getByRole("link", { name: /Se på varsom\.no/ }),
+  ).toBeVisible();
+
+  // Retry succeeds and shows emergencyWarning above level 0 badge, stale timestamp, and expired label
+  failForecast = false;
+  await forecastCard.getByRole("button", { name: "Prøv igjen" }).click();
+
+  const emergency = forecastCard.getByText("Ekstraordinært nødvarsel for Indre Sogn.");
+  const level0Badge = forecastCard.getByRole("img", {
+    name: "Faregrad 0: Ikke vurdert",
+  });
+  await expect(emergency).toBeVisible();
+  await expect(level0Badge).toBeVisible();
+  await expect(level0Badge).toHaveText("?");
+  await expect(forecastCard.getByRole("heading", { name: "Ikke vurdert" })).toBeVisible();
+  await expect(
+    forecastCard.getByText("Varselet kan være utdatert. Hentet kl. 08:34."),
+  ).toBeVisible();
+  await expect(forecastCard.getByText("Utløpt")).toBeVisible();
+
+  const emergencyBox = await emergency.boundingBox();
+  const badgeBox = await level0Badge.boundingBox();
+  expect(emergencyBox && badgeBox && emergencyBox.y < badgeBox.y).toBe(true);
+
+  // Switch to tendency day and verify empty problems note
+  await forecastCard.getByRole("tab").nth(1).click();
+  await expect(
+    forecastCard.getByText(
+      "Tendens. Varsom gir ikke skredproblemer for denne dagen ennå.",
+    ),
+  ).toBeVisible();
+
+  // Empty Regobs state offers "Prøv 7 dager" action
+  const regobsControls = page.getByRole("region", {
+    name: "Filter for Regobs-observasjoner",
+  });
+  const obs3Response = page.waitForResponse("**/api/avalanche/observations?days=3");
+  await regobsControls.getByRole("checkbox", { name: "Regobs-observasjoner" }).check();
+  await obs3Response;
+  await expect(
+    regobsControls.getByText("Ingen observasjoner siste 3 dager. Prøv 7 dager."),
+  ).toBeVisible();
+
+  const obs7Response = page.waitForResponse("**/api/avalanche/observations?days=7");
+  await regobsControls.getByRole("button", { name: "Prøv 7 dager" }).click();
+  await obs7Response;
+  expect(observationDaysRequested).toEqual(["3", "7"]);
 });
 
 test("validates query parameters on avalanche API routes", async ({ request }) => {

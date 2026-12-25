@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import {
   AVALANCHE_DISCLAIMER,
   REGOBS_ATTRIBUTION,
@@ -11,6 +12,7 @@ interface RegobsDetailPanelProps {
   readonly feature: RegobsObservationFeature | null;
   readonly onClose: () => void;
   readonly embedded?: boolean;
+  readonly closeLabel?: string;
 }
 
 function formatNorwegianDateTime(iso: string): string {
@@ -32,6 +34,7 @@ export function RegobsDetailPanel({
   feature,
   onClose,
   embedded = false,
+  closeLabel,
 }: RegobsDetailPanelProps) {
   if (!feature) {
     return null;
@@ -54,6 +57,19 @@ export function RegobsDetailPanel({
       }
     >
       <div className="space-y-3">
+        {embedded ? (
+          <div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="ui-focus-ring inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-button border border-outline bg-fill px-3 py-1.5 text-[14px] font-semibold text-ink transition-colors hover:bg-fill-strong motion-reduce:transition-none lg:min-h-9"
+            >
+              <Icon name="chevron-left" size={18} />
+              <span>{closeLabel ?? "Tilbake"}</span>
+            </button>
+          </div>
+        ) : null}
+
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap gap-1.5">
@@ -77,14 +93,16 @@ export function RegobsDetailPanel({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Lukk observasjonsdetaljer"
-            className="ui-focus-ring min-h-11 min-w-11 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9 lg:min-w-0 lg:px-2.5 lg:py-1"
-          >
-            Lukk
-          </button>
+          {!embedded ? (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Lukk observasjonsdetaljer"
+              className="ui-focus-ring min-h-11 min-w-11 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9 lg:min-w-0 lg:px-2.5 lg:py-1"
+            >
+              Lukk
+            </button>
+          ) : null}
         </div>
 
         <div className="space-y-1.5 border-t border-line pt-2.5">

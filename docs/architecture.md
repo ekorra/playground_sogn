@@ -53,11 +53,11 @@ playground_sogn/
 ├── src/
 │   ├── app/                  # Next.js App Router (sider og API-ruter)
 │   │   └── api/              # Server-side proxy/caching mot eksterne API-er og auth
-│   ├── components/           # UI-, skall- og kartkomponenter (shell/DesktopShell, ThemeNav, MapControls, MobileShell, MobileDialogs, MobileKartvalgPanel, BottomSheet, BottomNav; MapLibre, paneler, AuthStatus)
+│   ├── components/           # UI-, skall-, tema- og kartkomponenter (themes/AvalancheTheme, shell/DesktopShell, ThemeNav, MapControls, MobileShell, MobileDialogs, MobileKartvalgPanel, BottomSheet, BottomNav; MapLibre, paneler, AuthStatus)
 │   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er, temaer)
 │   ├── db/                   # Drizzle ORM skjema, klient og migreringskjører
-│   ├── hooks/                # Kart-, skall- og datahooks (useMediaQuery, useVisualViewport, useMobileShellState, useMapSelection, useMapViewState, usePointForecast, useSnowLayer, useRegobs, useCameras, useRoadWeather, useStations, useTerrain3D, useTodayOslo, useBuildInfo)
-│   ├── lib/                  # Felles hjelpere (cache, auth/JWT, kartlagrekkefølge, orbit-drag, URL-tilstand, ui/sheet, fetch med retry)
+│   ├── hooks/                # Kart-, skall- og datahooks (useAvalancheForecast, useMediaQuery, useVisualViewport, useMobileShellState, useMapSelection, useMapViewState, usePointForecast, useSnowLayer, useRegobs, useCameras, useRoadWeather, useStations, useTerrain3D, useTodayOslo, useBuildInfo)
+│   ├── lib/                  # Felles hjelpere (cache, auth/JWT, kartlagrekkefølge, orbit-drag, URL-tilstand, avalanche/expositions, ui/sheet, fetch med retry)
 │   └── types/                # Delte TypeScript-typer/kontrakter (inkl. felles MapSelection)
 ├── drizzle/                  # Versjonerte SQL-migreringer (PostGIS + tabeller)
 ├── scripts/                  # Drift- og seed-scripts (med prod-guardrails)

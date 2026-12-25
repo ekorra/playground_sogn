@@ -1,19 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AvalancheForecastCard } from "@/components/avalanche/AvalancheForecastCard";
-import { RegobsLayerControls } from "@/components/avalanche/RegobsLayerControls";
-import { RegobsObservationList } from "@/components/avalanche/RegobsObservationList";
-import {
-  AvalancheOverlaySection,
-  FrostStationsSection,
-} from "@/components/map/LayerControlsSections";
+import type { RegobsLayerControls } from "@/components/avalanche/RegobsLayerControls";
+import type { RegobsObservationList } from "@/components/avalanche/RegobsObservationList";
+import { FrostStationsSection } from "@/components/map/LayerControlsSections";
 import { MapAttribution } from "@/components/map/MapAttribution";
 import { MapDetailPanel } from "@/components/map/MapDetailPanel";
 import { MapLegend } from "@/components/map/MapLegend";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
 import { MapControls } from "@/components/shell/MapControls";
 import { SnowLayerControls } from "@/components/snow/SnowLayerControls";
+import { AvalancheTheme } from "@/components/themes/AvalancheTheme";
 import { VegvesenLayerControls } from "@/components/vegvesen/VegvesenLayerControls";
 import { SkiSpotBar } from "@/components/weather/SkiSpotBar";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
@@ -249,24 +246,18 @@ export function buildDesktopThemePanels(params: {
 
   return {
     avalanche: (
-      <div className="space-y-4">
-        <AvalancheForecastCard embedded />
-        <AvalancheOverlaySection
-          activeLayers={viewState.layers}
-          onToggleLayer={onToggleLayer}
-          steepnessOpacity={viewState.steepnessOpacity}
-          runoutOpacity={viewState.runoutOpacity}
-          onChangeOpacity={onChangeOpacity}
-        />
-        <RegobsLayerControls
-          enabled={regobsEnabled}
-          embedded
-          {...groups.regobsControlsProps}
-        />
-        {regobsEnabled && groups.regobsListProps.filteredCount > 0 ? (
-          <RegobsObservationList embedded {...groups.regobsListProps} />
-        ) : null}
-      </div>
+      <AvalancheTheme
+        activeLayers={viewState.layers}
+        onToggleLayer={onToggleLayer}
+        steepnessOpacity={viewState.steepnessOpacity}
+        runoutOpacity={viewState.runoutOpacity}
+        onChangeOpacity={onChangeOpacity}
+        regobsEnabled={regobsEnabled}
+        regobsControlsProps={groups.regobsControlsProps}
+        regobsListProps={groups.regobsListProps}
+        selectedObservation={groups.detailPanelProps.selectedObservation}
+        onCloseObservation={groups.detailPanelProps.onCloseObservation}
+      />
     ),
     snow: (
       <SnowLayerControls enabled={snowEnabled} embedded {...groups.snowControlsProps} />

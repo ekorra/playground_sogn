@@ -383,7 +383,11 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           snowTheme={snow.snowTheme}
           tileWarning={tileWarning}
           onDismissTileWarning={handleDismissTileWarning}
-          detailPanelProps={detailPanelProps}
+          detailPanelProps={
+            activeTheme === "avalanche"
+              ? { ...detailPanelProps, selectedObservation: null }
+              : detailPanelProps
+          }
           showTerrainAttribution={showTerrainAttribution}
         />
       }

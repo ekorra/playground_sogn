@@ -86,7 +86,7 @@ Knappen «Vis min posisjon» på kartet har tre tilstander:
 - Prikk med nøyaktighetssirkel i meter. Vis «Nøyaktighet ca. 120 m» når den er dårligere enn 50 m.
 - Posisjon eldre enn 30 s tones ned og merkes «Sist oppdatert 09:41». I fjellet er en gammel posisjon farlig hvis den ser fersk ut.
 - Retning vises bare når `coords.heading` finnes og farten er over 0,5 m/s.
-- Vurder MapLibres `GeolocateControl` før egen kode. Den dekker det meste, men skal styres fra vår knapp og ha norske tekster.
+- Vurdering av MapLibres `GeolocateControl`: Den gir innebygd posisjon, nøyaktighetssirkel og følgemodus via `trigger()`, men dekker ikke kravene til (1) nedtoning og «Sist oppdatert HH:mm» etter 30 s, (2) eksakte norske feil- og dekningsmeldinger inkl. felles knappetilstand i både `MapControls` og `MobileShell`, (3) pause av URL-synkronisering i `useMapViewState`/`SogndalMap` mens følging er aktiv, (4) `visibilitychange`-stopp/gjenopptak, (5) retning styrt av fart > 0,5 m/s, (6) klikkbar posisjonsmarkør (`<div>`-wrapper, `AGENTS.md §8`) som åpner `PointCard`, og (7) ren enhetstestbar tilstandsmaskin. Derfor er del B implementert med `src/lib/geolocation/tracker.ts`, `src/hooks/useMyLocation.ts` og `MyLocationButton`/`MyLocationStatusBanner` i `src/components/shell/MapControls.tsx` (også koblet i `MobileShell.tsx` under `3D`).
 
 ### Feil
 | Årsak | Tekst |
@@ -102,13 +102,13 @@ Knappen «Vis min posisjon» på kartet har tre tilstander:
 - Trykker brukeren på sin egen posisjon for å åpne punktkort, sendes koordinaten til `/api/weather` og `/api/snow/point` som for ethvert punkt.
 
 ### Tester
-- Enhet: tilstandsmaskinen, foreldet posisjon, tekster per feilkode.
-- E2E (krever godkjenning): Playwright `context.setGeolocation` og `grantPermissions`, samt avslag.
+- Enhet: `tests/unit/geolocation-tracker.test.ts` (tilstandsmaskinen, foreldet posisjon > 30 s, tekster per feilkode, URL-pause, nøyaktighetssirkel, fartsstyrt retning).
+- E2E: `e2e/tests/geolocation.spec.ts` (deterministisk `navigator.geolocation`-mock, ingen auto-prompt, URL-personvern, `PointCard`-klikk, draing, foreldelse, `visibilitychange`, feilmeldinger, mobil 390×844 og skjult knapp uten støtte).
 
 ## Akseptansekriterier
 - [ ] Søk på «Togga» gir fjellet i Sogndal som første treff og åpner riktig sted.
 - [ ] Søk virker med tastatur og skjermleser, og på mobil uten at tastaturet skjuler treffene.
 - [ ] Egne skisteder kan søkes når Kartverket er nede.
-- [ ] Appen ber om posisjon bare etter trykk.
-- [ ] Posisjonen forlater ikke nettleseren uten at brukeren åpner et punkt.
-- [ ] Foreldet eller unøyaktig posisjon er tydelig merket.
+- [x] Appen ber om posisjon bare etter trykk.
+- [x] Posisjonen forlater ikke nettleseren uten at brukeren åpner et punkt.
+- [x] Foreldet eller unøyaktig posisjon er tydelig merket.

@@ -20,6 +20,7 @@ import { useMapSelection } from "@/hooks/useMapSelection";
 import { useMapViewState } from "@/hooks/useMapViewState";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { useMobileShellState } from "@/hooks/useMobileShellState";
+import { useMyLocation } from "@/hooks/useMyLocation";
 import { usePointDetails } from "@/hooks/usePointDetails";
 import { useRegobs } from "@/hooks/useRegobs";
 import { useRoadWeather } from "@/hooks/useRoadWeather";
@@ -46,6 +47,7 @@ import {
   buildPanelGroups,
 } from "@/components/shell/DesktopMapOverlays";
 import { DesktopShell } from "@/components/shell/DesktopShell";
+import type { MyLocationControlProps } from "@/components/shell/MapControls";
 import { MobileShell } from "@/components/shell/MobileShell";
 import { CameraModal } from "@/components/vegvesen/CameraModal";
 
@@ -63,6 +65,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const styleLoadedRef = useRef(false);
   const commitCameraRef = useRef<(map: maplibregl.Map) => void>(() => {});
+  const suppressCameraUrlSyncRef = useRef(false);
 
   const isDesktop = useIsDesktop();
   const [tileWarning, setTileWarning] = useState<string | null>(null);
@@ -122,12 +125,19 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   });
   const { updateLiveAngles, stopOrbitSweep } = terrain;
 
+  const handleUrlSyncPauseChange = useCallback((paused: boolean) => {
+    suppressCameraUrlSyncRef.current = paused;
+  }, []);
+
   const commitCameraToStateAndUrl = useCallback(
     (map: maplibregl.Map) => {
       const center = map.getCenter();
       const pitch = clampPitch(map.getPitch());
       const bearing = normalizeBearing(map.getBearing());
       updateLiveAngles(pitch, bearing);
+      if (suppressCameraUrlSyncRef.current) {
+        return;
+      }
       commitCamera({
         lat: center.lat,
         lng: center.lng,
@@ -305,6 +315,17 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     mobileSheetHalfHeightPx,
   });
 
+  const layerStackKey = `${viewState.basemap}:${viewState.layers.join(",")}:${snowEnabled ? "1" : "0"}`;
+  const myLocation = useMyLocation({
+    mapRef,
+    mapLoaded,
+    layerStackKey,
+    onSelectPoint: pointDetails.selectPoint,
+    onStopOrbitSweep: stopOrbitSweep,
+    onUrlSyncPauseChange: handleUrlSyncPauseChange,
+  });
+  const { stopFollowing } = myLocation;
+
   const dayStripSnow = useDayStripSnow({
     mapLoaded,
     todayOslo,
@@ -380,6 +401,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     [toggleOverlayLayer],
   );
   const handleResetView = useCallback(() => {
+    stopFollowing();
     stopOrbitSweep(false);
     const is3d = stateRef.current.terrain3d;
     mapRef.current?.flyTo({
@@ -390,7 +412,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       duration: 600,
     });
     resetCameraToSogndal();
-  }, [stopOrbitSweep, stateRef, resetCameraToSogndal]);
+  }, [stopFollowing, stopOrbitSweep, stateRef, resetCameraToSogndal]);
   const handleZoomIn = useCallback(() => {
     stopOrbitSweep(false);
     mapRef.current?.zoomIn({ duration: 200 });
@@ -494,6 +516,27 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     snowLoading: dayStripSnow.loading,
   };
 
+  const myLocationControlProps: MyLocationControlProps = useMemo(
+    () => ({
+      supported: myLocation.supported,
+      status: myLocation.status,
+      followIntent: myLocation.followIntent,
+      buttonMeta: myLocation.buttonMeta,
+      statusNotice: myLocation.statusNotice,
+      onToggle: myLocation.handleToggle,
+      onDismissNotice: myLocation.handleDismissNotice,
+    }),
+    [
+      myLocation.supported,
+      myLocation.status,
+      myLocation.followIntent,
+      myLocation.buttonMeta,
+      myLocation.statusNotice,
+      myLocation.handleToggle,
+      myLocation.handleDismissNotice,
+    ],
+  );
+
   return (
     <DesktopShell
       isDesktop={isDesktop}
@@ -515,6 +558,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           layersProps={kartvalgLayers}
           terrain3d={viewState.terrain3d}
           terrainControlsProps={groups.terrainControlsProps}
+          myLocation={myLocationControlProps}
           onResetView={handleResetView}
           onZoomIn={handleZoomIn}
           onZoomOut={handleZoomOut}
@@ -529,6 +573,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           onToggleOverlayLayer={handleToggleLayer}
           onToggleSnow={snow.handleToggleSnow}
           terrainExaggerated={terrainExaggerated}
+          myLocation={myLocationControlProps}
           tileWarning={tileWarning}
           onDismissTileWarning={handleDismissTileWarning}
           detailPanelProps={
@@ -572,6 +617,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
               {...groups.terrainControlsProps}
             />
           }
+          myLocation={myLocationControlProps}
           onResetView={handleResetView}
           tileWarning={tileWarning}
           onDismissTileWarning={handleDismissTileWarning}

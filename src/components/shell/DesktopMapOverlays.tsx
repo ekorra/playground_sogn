@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import type { RegobsLayerControls } from "@/components/avalanche/RegobsLayerControls";
 import type { RegobsObservationList } from "@/components/avalanche/RegobsObservationList";
-import { FrostStationsSection } from "@/components/map/LayerControlsSections";
 import { MapAttribution } from "@/components/map/MapAttribution";
 import { MapDetailPanel } from "@/components/map/MapDetailPanel";
 import { MapLegend } from "@/components/map/MapLegend";
@@ -11,9 +10,10 @@ import { Terrain3DControls } from "@/components/map/Terrain3DControls";
 import { MapControls } from "@/components/shell/MapControls";
 import { SnowLayerControls } from "@/components/snow/SnowLayerControls";
 import { AvalancheTheme } from "@/components/themes/AvalancheTheme";
+import { WeatherTheme } from "@/components/themes/WeatherTheme";
 import { VegvesenLayerControls } from "@/components/vegvesen/VegvesenLayerControls";
-import { SkiSpotBar } from "@/components/weather/SkiSpotBar";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
+import type { SkiSpot } from "@/config/ski-spots";
 import type { MapThemeId } from "@/config/themes";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
 import type { useCameras } from "@/hooks/useCameras";
@@ -25,15 +25,19 @@ import type { useStations } from "@/hooks/useStations";
 import type { useTerrain3D } from "@/hooks/useTerrain3D";
 import type { MapViewState } from "@/lib/map-url";
 import type { SnowLayerTheme } from "@/types/snow";
+import type { WeatherStationObservation } from "@/types/weather";
 
 export interface PanelGroups {
   readonly stationsProps: {
     readonly onToggleStations: () => void;
+    readonly stations: readonly WeatherStationObservation[];
     readonly stationsCount: number;
     readonly stationsLoading: boolean;
     readonly stationsConfigured: boolean | null;
     readonly stationsStale: boolean;
     readonly stationsError: string | null;
+    readonly selectedStationId: string | null;
+    readonly onSelectStation: (station: WeatherStationObservation) => void;
   };
   readonly snowControlsProps: Omit<
     React.ComponentProps<typeof SnowLayerControls>,
@@ -91,11 +95,14 @@ export function buildPanelGroups(params: {
   return {
     stationsProps: {
       onToggleStations: stations.handleToggleStations,
+      stations: stations.stationsData?.stations ?? [],
       stationsCount: stations.stationsData?.stations.length ?? 0,
       stationsLoading: stations.stationsLoading,
       stationsConfigured: stations.stationsData ? stations.stationsData.configured : null,
       stationsStale: stations.stationsData?.stale ?? false,
       stationsError: stations.stationsError,
+      selectedStationId: stations.selectedStation?.id ?? null,
+      onSelectStation: stations.handleSelectStationFromList,
     },
     snowControlsProps: {
       onToggleEnabled: snow.handleToggleSnow,
@@ -225,7 +232,7 @@ export function buildDesktopThemePanels(params: {
   readonly camerasEnabled: boolean;
   readonly weatherEnabled: boolean;
   readonly selectedSpotId: string | null;
-  readonly onSelectSkiSpot: React.ComponentProps<typeof SkiSpotBar>["onSelectSpot"];
+  readonly onSelectSkiSpot: (spot: SkiSpot) => void;
   readonly onToggleLayer: (layerId: OverlayLayerId) => void;
   readonly onChangeOpacity: (layerId: OverlayLayerId, opacity: number) => void;
   readonly groups: PanelGroups;
@@ -263,17 +270,18 @@ export function buildDesktopThemePanels(params: {
       <SnowLayerControls enabled={snowEnabled} embedded {...groups.snowControlsProps} />
     ),
     weather: (
-      <div className="space-y-4">
-        <SkiSpotBar
-          embedded
-          selectedSpotId={selectedSpotId}
-          onSelectSpot={onSelectSkiSpot}
-        />
-        <FrostStationsSection
-          stationsEnabled={stationsEnabled}
-          {...groups.stationsProps}
-        />
-      </div>
+      <WeatherTheme
+        selectedSpotId={selectedSpotId}
+        onSelectSpot={onSelectSkiSpot}
+        stationsEnabled={stationsEnabled}
+        {...groups.stationsProps}
+        roadWeatherEnabled={weatherEnabled}
+        onToggleRoadWeather={groups.vegvesenControlsProps.onToggleWeather}
+        roadWeatherCount={groups.vegvesenControlsProps.weatherStations.length}
+        roadWeatherLoading={groups.vegvesenControlsProps.weatherLoading}
+        roadWeatherStale={groups.vegvesenControlsProps.weatherCacheStale}
+        roadWeatherError={groups.vegvesenControlsProps.weatherError}
+      />
     ),
     cameras: (
       <VegvesenLayerControls

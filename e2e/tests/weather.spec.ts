@@ -13,6 +13,7 @@ function makeForecastFixture(options: {
   elevationSource: "provided" | "kartverket";
   label: string | null;
 }) {
+  // Utelater med vilje `days[]` for å verifisere bakoverkompatibilitet i WeatherDetailPanel.
   return {
     location: {
       lat: options.lat,
@@ -47,7 +48,7 @@ function makeForecastFixture(options: {
         temperatureC: -4.8,
         windSpeedMs: 5.5,
         windDirectionDeg: 225,
-        windGustMs: 9.4,
+        windGustMs: 7.5, // diff 2.0 < 3 -> kast skal skjules
         precipitation1hMm: 0.8,
         precipitation6hMm: null,
         symbolCode: "snow",
@@ -62,6 +63,128 @@ function makeForecastFixture(options: {
         : "Data fra MET Norway / Yr",
   };
 }
+
+const SPOTS_WEATHER_FIXTURE = {
+  fetchedAt: "2026-12-23T12:00:00.000Z",
+  attribution: "Data fra MET Norway / Yr",
+  spots: [
+    {
+      spotId: "hodlekve",
+      status: "ok",
+      stale: false,
+      days: [
+        {
+          date: "2026-12-23",
+          temperatureMinC: -1.8,
+          temperatureMaxC: -1.2,
+          windMaxMs: 3.5,
+          windMaxDirectionDeg: 225,
+          gustMaxMs: null,
+          precipitationMm: 0.5,
+          symbolCode: "lightsnow",
+          coverageHours: 24,
+        },
+      ],
+    },
+    {
+      spotId: "rindabotn",
+      status: "ok",
+      stale: false,
+      days: [
+        {
+          date: "2026-12-23",
+          temperatureMinC: -2.0,
+          temperatureMaxC: -0.04, // skal rundes til 0°, aldri −0°
+          windMaxMs: 4.0,
+          windMaxDirectionDeg: 180,
+          gustMaxMs: 6.2,
+          precipitationMm: 0.2,
+          symbolCode: "cloudy",
+          coverageHours: 24,
+        },
+      ],
+    },
+    {
+      spotId: "togga",
+      status: "error",
+      stale: false,
+      days: [],
+      error: "Kunne ikke hente værvarsel for dette stedet.",
+    },
+    {
+      spotId: "storehaugfjellet",
+      status: "ok",
+      stale: false,
+      days: [
+        {
+          date: "2026-12-23",
+          temperatureMinC: -4.2,
+          temperatureMaxC: -2.1,
+          windMaxMs: 6.0,
+          windMaxDirectionDeg: 270,
+          gustMaxMs: 10.1,
+          precipitationMm: 1.4,
+          symbolCode: "snow",
+          coverageHours: 24,
+        },
+      ],
+    },
+    {
+      spotId: "anestolen",
+      status: "ok",
+      stale: false,
+      days: [
+        {
+          date: "2026-12-23",
+          temperatureMinC: 0.2,
+          temperatureMaxC: 1.8,
+          windMaxMs: 2.4,
+          windMaxDirectionDeg: 135,
+          gustMaxMs: 4.0,
+          precipitationMm: 0,
+          symbolCode: "partlycloudy_day",
+          coverageHours: 24,
+        },
+      ],
+    },
+    {
+      spotId: "gunvordalsbreen",
+      status: "ok",
+      stale: false,
+      days: [
+        {
+          date: "2026-12-23",
+          temperatureMinC: -6.5,
+          temperatureMaxC: -4.8,
+          windMaxMs: 9.2,
+          windMaxDirectionDeg: 270,
+          gustMaxMs: 11.5, // diff 2.3 < 3 -> ingen kasttekst
+          precipitationMm: 2.2,
+          symbolCode: "heavysnow",
+          coverageHours: 24,
+        },
+      ],
+    },
+    {
+      spotId: "frudalshesten",
+      status: "ok",
+      stale: false,
+      days: [
+        {
+          date: "2026-12-23",
+          temperatureMinC: -7.2,
+          temperatureMaxC: -5.4,
+          windMaxMs: 11.0,
+          windMaxDirectionDeg: 270,
+          gustMaxMs: 16.2, // diff 5.2 >= 3 -> vis kast
+          precipitationMm: 3.1,
+          symbolCode: "fog",
+          coverageHours: 24,
+        },
+      ],
+    },
+  ],
+};
 
 const STATIONS_FIXTURE = {
   bbox: { minLon: 6.45, minLat: 61.05, maxLon: 7.85, maxLat: 61.55 },
@@ -87,9 +210,10 @@ const STATIONS_FIXTURE = {
   ],
 };
 
-test("selects ski spot, clicks map for point forecast, and toggles Frost stations layer", async ({
+test("lazy-loads spots comparison, handles partial spot error, selects ski spot, clicks map, and toggles Frost stations list", async ({
   page,
 }) => {
+  const spotsRequests: string[] = [];
   const stationRequests: string[] = [];
 
   await page.route("https://cache.kartverket.no/**", (route) =>
@@ -125,6 +249,15 @@ test("selects ski spot, clicks map for point forecast, and toggles Frost station
       body: JSON.stringify(payload),
     });
   });
+  // Registreres etter **/api/weather** så Playwright treffer spots-endepunktet først
+  await page.route("**/api/weather/spots**", (route) => {
+    spotsRequests.push(route.request().url());
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(SPOTS_WEATHER_FIXTURE),
+    });
+  });
   await page.route("**/api/stations**", (route) => {
     stationRequests.push(route.request().url());
     route.fulfill({
@@ -137,30 +270,64 @@ test("selects ski spot, clicks map for point forecast, and toggles Frost station
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
-  // Open Vær theme in desktop shell
-  await page.getByRole("button", { name: "Vær", exact: true }).click();
-  await expect(page).toHaveURL(/tema=vaer/);
-
-  // Stations layer starts OFF (no request on initial load)
-  const stationsCheckbox = page.getByRole("checkbox", { name: /Værstasjoner \(Frost\)/ });
-  await expect(stationsCheckbox).not.toBeChecked();
+  // Lazy fetch: ingen kall til /api/weather/spots eller /api/stations før Vær-temaet åpnes
+  expect(spotsRequests).toHaveLength(0);
   expect(stationRequests).toHaveLength(0);
 
-  // Quick-select Hodlekve from SkiSpotBar
-  const spotBar = page.getByRole("region", { name: "Hurtigvalg for skisteder og topper" });
-  await expect(spotBar).toBeVisible();
+  // Open Vær theme in desktop shell
+  const spotsResponse = page.waitForResponse("**/api/weather/spots");
+  await page.getByRole("button", { name: "Vær", exact: true }).click();
+  await spotsResponse;
+  await expect(page).toHaveURL(/tema=vaer/);
+  expect(spotsRequests).toHaveLength(1);
+
+  // Stations and road weather layers start OFF
+  const stationsCheckbox = page.getByRole("checkbox", { name: /Værstasjoner \(Frost\)/ });
+  await expect(stationsCheckbox).not.toBeChecked();
+  const roadWeatherCheckbox = page.getByRole("checkbox", { name: /Vegvær/ });
+  await expect(roadWeatherCheckbox).not.toBeChecked();
+  expect(stationRequests).toHaveLength(0);
+
+  // Spot list is sorted highest elevation first, clearly labeled "Varsel fra MET",
+  // tolerates single-spot error, rounds -0.04 to 0°, and respects 3 m/s gust threshold
+  const spotRegion = page.getByRole("region", {
+    name: "Hurtigvalg for skisteder og topper",
+  });
+  await expect(spotRegion).toBeVisible();
+  await expect(spotRegion.getByText("Varsel fra MET")).toBeVisible();
+
+  const spotButtons = spotRegion.getByRole("button");
+  await expect(spotButtons).toHaveCount(7);
+  await expect(spotButtons.nth(0)).toContainText("Frudalshesten");
+  await expect(spotButtons.nth(0)).toContainText("kast 16");
+  await expect(spotButtons.nth(1)).toContainText("Gunvordalsbreen");
+  await expect(spotButtons.nth(1)).not.toContainText("kast");
+  await expect(spotButtons.nth(2)).toContainText("Togga");
+  await expect(spotButtons.nth(2)).toContainText("Ikke tilgjengelig");
+  await expect(spotButtons.nth(3)).toContainText("Storehaugfjellet");
+  await expect(spotButtons.nth(4)).toContainText("Rindabotn");
+  await expect(spotButtons.nth(4)).toContainText("0°");
+  await expect(spotButtons.nth(4)).not.toContainText("−0°");
+  await expect(spotButtons.nth(5)).toContainText("Hodlekve");
+  await expect(spotButtons.nth(6)).toContainText("Anestølen");
+
+  // Select Hodlekve from comparison list
   const hodlekveResponse = page.waitForResponse(
-    (res) => res.url().includes("/api/weather") && res.url().includes("altitude=475"),
+    (res) => res.url().includes("/api/weather?") && res.url().includes("altitude=475"),
   );
-  await spotBar.getByRole("button", { name: /Hodlekve/ }).click();
+  await spotRegion.getByRole("button", { name: /Hodlekve/ }).click();
   await hodlekveResponse;
 
   const weatherPanel = page.getByRole("region", { name: "Værdetaljer" });
   await expect(weatherPanel).toBeVisible();
   await expect(weatherPanel.getByRole("heading", { name: "Hodlekve" })).toBeVisible();
+  await expect(weatherPanel.getByText("Varsel fra MET")).toBeVisible();
   await expect(weatherPanel.getByText(/475 moh\./)).toBeVisible();
-  await expect(weatherPanel.getByText("-4.2 °C")).toBeVisible();
+  await expect(weatherPanel.getByText("−4,2 °C")).toBeVisible();
+  await expect(weatherPanel.getByText("5,1 m/s (kast 9,0) SV")).toBeVisible();
+  await expect(weatherPanel.getByText("0,6 mm/t")).toBeVisible();
   await expect(weatherPanel.getByText("Lett snø")).toBeVisible();
+  await expect(weatherPanel.getByText("kast 7,5")).toHaveCount(0);
   await expect(weatherPanel.getByRole("link", { name: /Se detaljert varsel på Yr/ })).toBeVisible();
 
   // Close weather panel
@@ -169,7 +336,7 @@ test("selects ski spot, clicks map for point forecast, and toggles Frost station
 
   // Free click on map canvas fetches point weather without explicit altitude (uses Kartverket)
   const freeClickResponse = page.waitForResponse(
-    (res) => res.url().includes("/api/weather") && !res.url().includes("altitude="),
+    (res) => res.url().includes("/api/weather?") && !res.url().includes("altitude="),
   );
   await page.getByTestId("map-container").click({ position: { x: 640, y: 360 } });
   await freeClickResponse;
@@ -178,30 +345,48 @@ test("selects ski spot, clicks map for point forecast, and toggles Frost station
   await weatherPanel.getByRole("button", { name: "Lukk værdetaljer" }).click();
   await expect(weatherPanel).toBeHidden();
 
-  // Enable Frost stations layer -> fetches /api/stations and updates URL
+  // Enable Frost stations layer -> fetches /api/stations, shows inline list, updates URL
   const stationsResponse = page.waitForResponse("**/api/stations");
   await stationsCheckbox.check();
   await stationsResponse;
   expect(stationRequests).toHaveLength(1);
   await expect(page).toHaveURL(/layers=stations/);
 
-  // Click station marker button to inspect live observations
+  const stationList = page.getByRole("list", {
+    name: "Liste over Frost-målestasjoner",
+  });
+  await expect(stationList).toBeVisible();
+  const stationListButton = stationList.getByRole("button", {
+    name: /SOGNDAL LUFTHAVN/,
+  });
+  await expect(stationListButton).toContainText("Målt kl. 12:00");
+  await expect(stationListButton).toContainText("−2,4 °C");
+  await expect(stationListButton).toContainText("Snø: 85 cm");
+
+  // Click station from inline list to open measured details
+  await stationListButton.click();
+  await expect(weatherPanel).toBeVisible();
+  await expect(weatherPanel.getByRole("heading", { name: "SOGNDAL LUFTHAVN" })).toBeVisible();
+  await expect(weatherPanel.getByText(/Målt kl\. 12:00/)).toBeVisible();
+  await expect(weatherPanel.getByText("−2,4 °C")).toBeVisible();
+  await expect(weatherPanel.getByText("85 cm")).toBeVisible();
+  await expect(weatherPanel.getByText("0,3 mm")).toBeVisible();
+
+  // Close and verify map marker click still works
+  await weatherPanel.getByRole("button", { name: "Lukk værdetaljer" }).click();
   const stationMarker = page.getByTestId("station-marker-SN55820");
   await expect(stationMarker).toBeVisible();
   await stationMarker.click();
-
   await expect(weatherPanel).toBeVisible();
-  await expect(weatherPanel.getByRole("heading", { name: "SOGNDAL LUFTHAVN" })).toBeVisible();
-  await expect(weatherPanel.getByText("-2.4 °C")).toBeVisible();
-  await expect(weatherPanel.getByText("85 cm")).toBeVisible();
 
   // Click "Vis Yr-varsel her" to load forecast for station's position and elevation
   const stationForecastResponse = page.waitForResponse(
-    (res) => res.url().includes("/api/weather") && res.url().includes("altitude=498"),
+    (res) => res.url().includes("/api/weather?") && res.url().includes("altitude=498"),
   );
   await weatherPanel.getByRole("button", { name: "Vis Yr-varsel her" }).click();
   await stationForecastResponse;
 
+  await expect(weatherPanel.getByText("Varsel fra MET")).toBeVisible();
   await expect(weatherPanel.getByText(/498 moh\./)).toBeVisible();
   await expect(weatherPanel.getByRole("link", { name: /Se detaljert varsel på Yr/ })).toBeVisible();
 
@@ -216,6 +401,13 @@ test("shows discreet info notice when Frost API is unconfigured", async ({ page 
   );
   await page.route("**/api/avalanche/forecast**", (route) =>
     route.fulfill({ status: 502, contentType: "application/json", body: "{}" }),
+  );
+  await page.route("**/api/weather/spots**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(SPOTS_WEATHER_FIXTURE),
+    }),
   );
   await page.route("**/api/stations**", (route) =>
     route.fulfill({

@@ -1,6 +1,13 @@
 "use client";
 
 import { VEGVESEN_SHORT_ATTRIBUTION, formatAgeLabel } from "@/config/vegvesen";
+import {
+  formatDateTimeOslo,
+  formatNumber,
+  formatRoadSnowDepth,
+  formatVisibility,
+  shouldShowWindGust,
+} from "@/lib/format";
 import { joinClasses } from "@/lib/ui/primitives";
 import type { VegvesenWeatherFeature } from "@/types/vegvesen";
 
@@ -10,25 +17,6 @@ interface VegvesenWeatherDetailPanelProps {
   readonly onRefresh: () => void;
   readonly onClose: () => void;
   readonly embedded?: boolean;
-}
-
-function formatNorwegianDateTime(iso: string | null): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("nb-NO", {
-    timeZone: "Europe/Oslo",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function formatNumber(value: number | null, decimals: number, unit: string): string {
-  if (value === null) return "—";
-  return `${value.toFixed(decimals).replace(".", ",")} ${unit}`;
 }
 
 export function VegvesenWeatherDetailPanel({
@@ -43,7 +31,7 @@ export function VegvesenWeatherDetailPanel({
   }
 
   const s = station.properties;
-  const formattedTime = formatNorwegianDateTime(s.measuredAt);
+  const formattedTime = formatDateTimeOslo(s.measuredAt, true);
   const ageLabel = formatAgeLabel(s.ageMinutes);
   const frostRisk =
     s.roadSurfaceTemperatureC !== null && s.roadSurfaceTemperatureC <= 0.5;
@@ -58,19 +46,13 @@ export function VegvesenWeatherDetailPanel({
     s.visibilityM !== null
       ? {
           label: "Sikt",
-          value:
-            s.visibilityM >= 1000
-              ? `${(s.visibilityM / 1000).toFixed(1).replace(".", ",")} km`
-              : `${Math.round(s.visibilityM)} m`,
+          value: formatVisibility(s.visibilityM),
         }
       : null,
     s.snowDepthMm !== null
       ? {
           label: "Snødybde på veg",
-          value:
-            s.snowDepthMm >= 10
-              ? `${(s.snowDepthMm / 10).toFixed(1).replace(".", ",")} cm`
-              : `${Math.round(s.snowDepthMm)} mm`,
+          value: formatRoadSnowDepth(s.snowDepthMm),
         }
       : null,
   ].filter((item): item is { label: string; value: string } => item !== null);
@@ -159,7 +141,7 @@ export function VegvesenWeatherDetailPanel({
               {formatNumber(s.windSpeedMs, 1, "m/s")}
               {s.windDirectionLabel ? ` ${s.windDirectionLabel}` : ""}
             </dd>
-            {s.maxWindSpeedMs !== null ? (
+            {shouldShowWindGust(s.windSpeedMs, s.maxWindSpeedMs) ? (
               <p className="mt-0.5 text-xs text-muted">
                 Kast: {formatNumber(s.maxWindSpeedMs, 1, "m/s")}
               </p>

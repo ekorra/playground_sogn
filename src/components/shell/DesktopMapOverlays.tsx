@@ -8,7 +8,11 @@ import { MapAttribution } from "@/components/map/MapAttribution";
 import { MapDetailPanel } from "@/components/map/MapDetailPanel";
 import { MapLegend } from "@/components/map/MapLegend";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
-import { MapControls } from "@/components/shell/MapControls";
+import {
+  MapControls,
+  MyLocationStatusBanner,
+  type MyLocationControlProps,
+} from "@/components/shell/MapControls";
 import { Icon } from "@/components/ui/Icon";
 import type { SnowLayerControls } from "@/components/snow/SnowLayerControls";
 import { AvalancheTheme } from "@/components/themes/AvalancheTheme";
@@ -346,6 +350,7 @@ export function DesktopMapOverlays({
   onToggleOverlayLayer,
   onToggleSnow,
   terrainExaggerated = false,
+  myLocation = null,
   tileWarning,
   onDismissTileWarning,
   detailPanelProps,
@@ -357,6 +362,7 @@ export function DesktopMapOverlays({
   readonly onToggleOverlayLayer?: (layerId: OverlayLayerId) => void;
   readonly onToggleSnow?: () => void;
   readonly terrainExaggerated?: boolean;
+  readonly myLocation?: MyLocationControlProps | null;
   readonly tileWarning: string | null;
   readonly onDismissTileWarning: () => void;
   readonly detailPanelProps: PanelGroups["detailPanelProps"];
@@ -382,6 +388,14 @@ export function DesktopMapOverlays({
             <Icon name="alert" size={14} />
             <span>Høydene er forsterket</span>
           </div>
+        ) : null}
+
+        {myLocation?.statusNotice ? (
+          <MyLocationStatusBanner
+            status={myLocation.status}
+            statusNotice={myLocation.statusNotice}
+            onDismissNotice={myLocation.onDismissNotice}
+          />
         ) : null}
       </div>
 
@@ -421,6 +435,7 @@ export function DesktopMapControlsSlot({
   layersProps,
   terrain3d,
   terrainControlsProps,
+  myLocation = null,
   onResetView,
   onZoomIn,
   onZoomOut,
@@ -434,6 +449,7 @@ export function DesktopMapControlsSlot({
   readonly layersProps: KartvalgLayersProps;
   readonly terrain3d: boolean;
   readonly terrainControlsProps: PanelGroups["terrainControlsProps"];
+  readonly myLocation?: MyLocationControlProps | null;
   readonly onResetView: () => void;
   readonly onZoomIn: () => void;
   readonly onZoomOut: () => void;
@@ -460,6 +476,7 @@ export function DesktopMapControlsSlot({
           {...terrainControlsProps}
         />
       }
+      myLocation={myLocation}
       bearing={terrainControlsProps.bearing}
       onZoomIn={onZoomIn}
       onZoomOut={onZoomOut}

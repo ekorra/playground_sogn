@@ -11,7 +11,136 @@ import { MapAttributionLinks } from "@/components/map/MapAttribution";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
+import type {
+  LocationButtonMeta,
+  LocationStatus,
+  LocationStatusNotice,
+} from "@/lib/geolocation/tracker";
 import { getIconButtonClassName, joinClasses } from "@/lib/ui/primitives";
+
+export interface MyLocationControlProps {
+  readonly supported: boolean;
+  readonly status: LocationStatus;
+  readonly followIntent: boolean;
+  readonly buttonMeta: LocationButtonMeta;
+  readonly statusNotice: LocationStatusNotice | null;
+  readonly onToggle: () => void;
+  readonly onDismissNotice: () => void;
+}
+
+/**
+ * 48 px posisjonsknapp (Spec 15, del B):
+ * - Av/feil: kontur
+ * - Følger/finner: fylt `ink`
+ * - Synlig, følger ikke: kontur med liten `ink`-prikk
+ * - Foreldet (> 30 s): tonet ned med indikatorprikk
+ */
+export function MyLocationButton({
+  status,
+  followIntent,
+  buttonMeta,
+  onToggle,
+}: Omit<MyLocationControlProps, "supported" | "statusNotice" | "onDismissNotice">) {
+  const isFilled = status === "following" || status === "requesting";
+  const isStaleFollowing = status === "stale" && followIntent;
+  const isStaleVisible = status === "stale" && !followIntent;
+  const showVisibleDot = status === "visible";
+
+  return (
+    <button
+      type="button"
+      data-testid="my-location-toggle"
+      data-location-state={status}
+      aria-label={buttonMeta.label}
+      aria-pressed={buttonMeta.pressed}
+      title={buttonMeta.title}
+      onClick={onToggle}
+      className={joinClasses(
+        getIconButtonClassName({
+          size: 48,
+          variant: "surface",
+          pressed: isFilled,
+        }),
+        "pointer-events-auto relative",
+        isStaleFollowing
+          ? "border-ink bg-ink/80 text-surface hover:bg-ink/90 active:bg-ink"
+          : null,
+        isStaleVisible
+          ? "border-outline bg-fill text-ink hover:bg-fill-strong active:bg-fill-strong"
+          : null,
+      )}
+    >
+      <Icon name="location" size={20} />
+      {status === "requesting" ? (
+        <span
+          aria-hidden="true"
+          className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-surface motion-safe:animate-pulse"
+        />
+      ) : null}
+      {showVisibleDot ? (
+        <span
+          aria-hidden="true"
+          className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-ink ring-2 ring-surface"
+        />
+      ) : null}
+      {status === "stale" ? (
+        <span
+          aria-hidden="true"
+          className={joinClasses(
+            "absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full ring-2",
+            isStaleFollowing ? "bg-surface/80 ring-ink" : "bg-muted ring-fill",
+          )}
+        />
+      ) : null}
+    </button>
+  );
+}
+
+/**
+ * Kompakt status-/feilvarsel for «Min posisjon» (Spec 15, del B).
+ * Bruker `fill`/`surface` med `outline`-kant uten farefarger.
+ */
+export function MyLocationStatusBanner({
+  status,
+  statusNotice,
+  onDismissNotice,
+}: {
+  readonly status: LocationStatus;
+  readonly statusNotice: LocationStatusNotice;
+  readonly onDismissNotice: () => void;
+}) {
+  const isAlert = statusNotice.tone === "alert";
+  const iconName = isAlert ? "alert" : status === "stale" ? "clock" : "info";
+
+  return (
+    <div
+      role={isAlert ? "alert" : "status"}
+      aria-live={isAlert ? "assertive" : "polite"}
+      data-testid="my-location-status"
+      className="pointer-events-auto inline-flex max-w-full items-start gap-2 rounded-control border border-outline bg-surface/95 px-3 py-2 text-xs leading-snug text-ink shadow-map-control backdrop-blur-sm"
+    >
+      <Icon name={iconName} size={14} className="mt-0.5 text-ink" />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="font-semibold text-ink">{statusNotice.message}</p>
+        {statusNotice.secondaryMessages.map((line) => (
+          <p key={line} className="text-muted">
+            {line}
+          </p>
+        ))}
+      </div>
+      {statusNotice.dismissible ? (
+        <button
+          type="button"
+          onClick={onDismissNotice}
+          aria-label="Lukk posisjonsvarsel"
+          className="ui-focus-ring inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border border-outline bg-fill px-2.5 text-xs font-semibold text-ink hover:bg-fill-strong lg:min-h-8 lg:min-w-8"
+        >
+          Lukk
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 interface MapControlsProps {
   readonly kartvalgOpen: boolean;
@@ -26,6 +155,7 @@ interface MapControlsProps {
   readonly terrain3d: boolean;
   readonly onToggleTerrain3D: () => void;
   readonly terrainPanelSlot?: ReactNode;
+  readonly myLocation?: MyLocationControlProps | null;
   readonly bearing: number;
   readonly onZoomIn: () => void;
   readonly onZoomOut: () => void;
@@ -34,8 +164,9 @@ interface MapControlsProps {
 }
 
 /**
- * Kartknapper oppe til høyre på web (Spec 12): 48 px knapper for Kartvalg, 3D,
- * zoom og kompass. Kort som åpnes, legger seg til venstre for knapperaden.
+ * Kartknapper oppe til høyre på web (Spec 12 / Spec 15): 48 px knapper for
+ * Kartvalg, 3D, Min posisjon, zoom og kompass. Kort som åpnes, legger seg til
+ * venstre for knapperaden.
  */
 export function MapControls({
   kartvalgOpen,
@@ -50,6 +181,7 @@ export function MapControls({
   terrain3d,
   onToggleTerrain3D,
   terrainPanelSlot,
+  myLocation = null,
   bearing,
   onZoomIn,
   onZoomOut,
@@ -222,6 +354,16 @@ export function MapControls({
           <div className="absolute right-[60px] top-0 z-20">{terrainPanelSlot}</div>
         ) : null}
       </div>
+
+      {/* Min posisjon */}
+      {myLocation?.supported ? (
+        <MyLocationButton
+          status={myLocation.status}
+          followIntent={myLocation.followIntent}
+          buttonMeta={myLocation.buttonMeta}
+          onToggle={myLocation.onToggle}
+        />
+      ) : null}
 
       {/* Zoom +/- */}
       <div

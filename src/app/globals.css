@@ -1,2 +1,62 @@
 @import "tailwindcss";
 @import "maplibre-gl/dist/maplibre-gl.css";
+
+@theme {
+  /* Farger (Spec 12) */
+  --color-ink: #12242b;
+  --color-surface: #ffffff;
+  --color-ground: #f3f6f7;
+  --color-fill: #edf2f3;
+  --color-fill-strong: #dce5e8;
+  --color-line: #d9e1e4;
+  --color-outline: #6f838b;
+  --color-muted: #4e626a;
+  --color-on-ink-muted: #c9d6da;
+  --color-snow-past: #2c8fbf;
+  --color-snow-forecast: #ddf1fa;
+
+  /* Radius (Spec 12) */
+  --radius-control-sm: 0.5rem;
+  --radius-control: 0.625rem;
+  --radius-button: 0.75rem;
+  --radius-card: 1rem;
+  --radius-sheet: 1.25rem;
+
+  /* Skygge på kartet (Spec 12) */
+  --shadow-map-control: 0 2px 10px rgb(18 36 43 / 0.22);
+  --shadow-map-card: 0 4px 24px rgb(18 36 43 / 0.3);
+}
+
+@theme inline {
+  --font-sans:
+    var(--font-schibsted-grotesk), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    --font-sans:
+      var(--font-schibsted-grotesk), ui-sans-serif, system-ui, sans-serif;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .ui-focus-ring:focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .ui-focus-ring-on-ink:focus-visible {
+    outline: 3px solid var(--color-surface);
+    outline-offset: 2px;
+  }
+
+  .peer:focus-visible + .ui-switch-track {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}

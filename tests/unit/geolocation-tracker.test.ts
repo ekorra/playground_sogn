@@ -373,6 +373,9 @@ describe("geolocation tracker state machine", () => {
     const circle = buildAccuracyCircleGeoJson(makeFix({ accuracyM: 100 }), true);
     expect(circle.features).toHaveLength(1);
     const feature = circle.features[0];
+    if (!feature) {
+      throw new Error("Expected accuracy circle feature");
+    }
     expect(feature.properties).toEqual({ accuracyM: 100, stale: true });
     const ring = feature.geometry.coordinates[0];
     expect(ring).toHaveLength(65);

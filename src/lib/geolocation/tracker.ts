@@ -70,23 +70,21 @@ export interface LocationStatusNotice {
   readonly dismissible: boolean;
 }
 
+export interface AccuracyCircleFeature {
+  type: "Feature";
+  properties: {
+    accuracyM: number;
+    stale: boolean;
+  };
+  geometry: {
+    type: "Polygon";
+    coordinates: number[][][];
+  };
+}
+
 export interface AccuracyCircleGeoJson {
-  readonly type: "FeatureCollection";
-  readonly features:
-    | readonly [
-        {
-          readonly type: "Feature";
-          readonly properties: {
-            readonly accuracyM: number;
-            readonly stale: boolean;
-          };
-          readonly geometry: {
-            readonly type: "Polygon";
-            readonly coordinates: readonly (readonly (readonly [number, number])[])[];
-          };
-        },
-      ]
-    | readonly [];
+  type: "FeatureCollection";
+  features: AccuracyCircleFeature[];
 }
 
 export const GEOLOCATION_STALE_AFTER_MS = 30_000;
@@ -575,7 +573,7 @@ export function buildAccuracyCircleGeoJson(
   const angularDistance = position.accuracyM / EARTH_RADIUS_M;
   const lat1 = (position.lat * Math.PI) / 180;
   const lon1 = (position.lon * Math.PI) / 180;
-  const ring: [number, number][] = [];
+  const ring: number[][] = [];
 
   for (let i = 0; i <= safeSegments; i += 1) {
     const bearing = (2 * Math.PI * i) / safeSegments;

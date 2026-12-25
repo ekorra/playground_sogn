@@ -424,7 +424,7 @@ export function useMyLocation({
 
     const isStale = state.status === "stale";
     const geoJson = buildAccuracyCircleGeoJson(state.position, isStale);
-    const data = geoJson as Parameters<maplibregl.GeoJSONSource["setData"]>[0];
+    const data: Parameters<maplibregl.GeoJSONSource["setData"]>[0] = geoJson;
 
     const existingSource = map.getSource(ACCURACY_SOURCE_ID) as
       | maplibregl.GeoJSONSource

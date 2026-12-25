@@ -1,6 +1,6 @@
 # Spec 15: Stedssøk og min posisjon
 
-**Status:** Planned  
+**Status:** Implemented (`task-030` og `task-031`)  
 **Fase:** 1 / 2 (UX)  
 **Backlog:** `task-030` (stedssøk), `task-031` (min posisjon)  
 **Forutsetter:** Spec 12 (skall). Spec 14 (punktkort) for full nytte.
@@ -112,9 +112,9 @@ Knappen «Vis min posisjon» på kartet har tre tilstander:
 - E2E: `e2e/tests/geolocation.spec.ts` (deterministisk `navigator.geolocation`-mock, ingen auto-prompt, URL-personvern, `PointCard`-klikk, draing, foreldelse, `visibilitychange`, feilmeldinger, mobil 390×844 og skjult knapp uten støtte).
 
 ## Akseptansekriterier
-- [ ] Søk på «Togga» gir fjellet i Sogndal som første treff og åpner riktig sted.
-- [ ] Søk virker med tastatur og skjermleser, og på mobil uten at tastaturet skjuler treffene.
-- [ ] Egne skisteder kan søkes når Kartverket er nede.
+- [x] Søk på «Togga» gir fjellet i Sogndal som første treff og åpner riktig sted (verifisert i `tests/unit/places-search.test.ts`, `tests/integration/places-api.test.ts` og `e2e/tests/place-search.spec.ts`; live `api.kartverket.no/stedsnavn/v1/navneobjekttyper`-kontroll anbefales utenfor sandbox etter deploy).
+- [x] Søk virker med tastatur og skjermleser, og på mobil uten at tastaturet skjuler treffene (verifisert med WAI-ARIA APG combobox, `visualViewport`-høyde og Pixel 7 + `@axe-core/playwright`).
+- [x] Egne skisteder kan søkes når Kartverket er nede.
 - [x] Appen ber om posisjon bare etter trykk.
 - [x] Posisjonen forlater ikke nettleseren uten at brukeren åpner et punkt.
 - [x] Foreldet eller unøyaktig posisjon er tydelig merket.

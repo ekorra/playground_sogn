@@ -1,6 +1,6 @@
 # Spec 12: Redesign – temaer, designsystem og responsivt skall for web og mobil
 
-**Status:** Planned  
+**Status:** Implemented (`task-018`–`task-026`, `task-032`)  
 **Fase:** 1 / 2 (UX)  
 **Backlog:** `task-018`–`task-026`, `task-032`  
 **Bygger på:** Spec 11 (feilretting). **Utvides av:** Spec 13 (dagvelger), Spec 14 (punktkort), Spec 15 (søk og posisjon).
@@ -24,7 +24,7 @@ Bildene viser målbildet. **Tall, faregrader, skredproblemer og kamerabilder i s
 | :--- | :--- | :--- |
 | ![Vær](./assets/redesign/mobil-vaer.jpg) | ![Kamera](./assets/redesign/mobil-kamera.jpg) | ![Kartvalg](./assets/redesign/mobil-kartvalg.jpg) |
 
-Dagstripen øverst i panelet er implementert i Spec 13 (`task-028`). Punktkortet kommer i Spec 14 og søkefeltet i Spec 15. Skallet skal ha plass til dem, men **ikke vise tomme eller døde kontroller** før de virker.
+Originale designskisser er bevart uendret i `docs/specs/assets/redesign/`. Dagstripen (Spec 13, `task-028`), samlet punktkort (Spec 14, `task-029`), stedssøk (Spec 15, `task-030`) og min posisjon (Spec 15, `task-031`) er nå implementert sammen med `task-032`.
 
 ## Problemer i dagens UI
 - Åtte flytende bokser i to stabler, delt etter datakilde (NVE, seNorge, Frost, Regobs, Vegvesen). Vær finnes tre steder.
@@ -46,33 +46,35 @@ Dagstripen øverst i panelet er implementert i Spec 13 (`task-028`). Punktkortet
 
 ## Fra dagens UI til nytt UI
 
-| Funksjon i dag | Komponent i dag | Nytt sted | Task |
-| :--- | :--- | :--- | :--- |
-| Tittel, koordinater og zoom | `<header>` i `SogndalMap` | Tittel i panelhodet på web. Koordinater flyttes til valgt punkt. Zoomnivå vises ikke | 020 |
-| Versjonsmerke (`data-testid="app-version"`), hvis `feat/build-version-info` er merget | `SogndalMap` | Nederst i «Kartvalg» | 020, 026 |
-| Hurtigvalg for sju steder | `SkiSpotBar` | Vær: liste med vær per sted | 024 |
-| Skredvarsel, problemer, råd, dagfaner | `AvalancheForecastCard` | Skred | 022 |
-| Bratthet av/på og opasitet | `LayerControlPanel` | Skred + Kartvalg | 022, 026 |
-| Utløpssoner av/på og opasitet | `LayerControlPanel` | Skred + Kartvalg | 022, 026 |
-| Regobs: av/på, tidsrom, type, liste | `RegobsLayerControls` + liste i `SogndalMap` | Skred | 022 |
-| Regobs-detaljer med bilder | `RegobsDetailPanel` | Detaljvisning i panel/ark | 022 |
-| Snøkart: tema, modus, tidslinje, avspilling, periode, opasitet | `SnowLayerControls` | Snø | 023 |
-| Snødybde i punkt: sammendrag, graf, tabell | `SnowPointDetailPanel` | Snø (graf og tabell) + punktkort (Spec 14) | 023, 029 |
-| Værvarsel i punkt | `WeatherDetailPanel` | Punktkort (Spec 14) | 024, 029 |
-| Frost-stasjoner av/på og detaljer | `LayerControlPanel`, `WeatherDetailPanel` | Vær | 024 |
-| Vegværstasjoner: av/på, liste, detaljer | `VegvesenLayerControls`, `VegvesenWeatherDetailPanel` | Kamera (av/på og liste) + bryter i Vær | 024, 025 |
-| Webkameraer: av/på, kilde, status, liste | `VegvesenLayerControls` | Kamera | 025 |
-| Kamera i stort format, retninger, oppdater | `CameraModal` | Uendret funksjon. Fullskjerm på mobil | 025 |
-| Bakgrunnskart (3) | `LayerControlPanel` | Kartvalg | 026 |
-| Tilbake til Sogndal | `LayerControlPanel` | Kartvalg | 026 |
-| Terrengskygge | `Terrain3DControls` | Kartvalg | 026 |
-| 3D: vinkel, rotasjon, sveip, overdrivelse, dra-modus, hjelp | `Terrain3DControls` | 3D-knapp med eget kort | 026 |
-| Tegnforklaring | `MapLegend` | Øverst på kartet, kompakt og vannrett | 026 |
-| Zoom og kompass | `NavigationControl` | Egne knapper på web. Mobil bruker fingrene | 020, 021 |
-| Målestokk | `ScaleControl` | Beholdes nederst på kartet | 020 |
-| Innlogging | `AuthStatus` via `topLeftExtra` | Ikonknapp som åpner innholdet i et kort | 020 |
-| Kildekreditering (`aria-label="Kartkilder"`) | `SogndalMap` | Alltid synlig nederst på web. På mobil: «Kilder»-knapp som åpner full liste | 020, 021 |
-| Flisfeil-varsel | `SogndalMap` | Beholdes, øverst på kartet | 020 |
+Revidert i `task-032` mot implementert kode (390 × 844 og 1440 × 900):
+
+| Funksjon i dag | Komponent i dag | Nytt sted | Task | Status (`task-032`) |
+| :--- | :--- | :--- | :--- | :--- |
+| Tittel, koordinater og zoom | `<header>` i `SogndalMap` (`MapHeader.tsx` fjernet) | Tittel i panelhodet på web (`DesktopShell`); `sr-only` h1 på mobil med søkeknapp. Koordinater i `PointCard`. Zoomnivå vises ikke | 020 | ok |
+| Versjonsmerke (`data-testid="app-version"`) | `SogndalMap` | Nederst i «Kartvalg» (`MapControls` og `MobileKartvalgPanel`) | 020, 026 | ok |
+| Hurtigvalg for sju steder | `SkiSpotBar` (fjernet) | Vær (`WeatherTheme`): liste med vær per sted sortert høyest først | 024 | ok |
+| Skredvarsel, problemer, råd, dagfaner | `AvalancheForecastCard` (fjernet) | Skred (`AvalancheTheme`). Dagfaner flyttet til felles `DayStrip` (Spec 13) | 022, 028 | bevisst endret (dagfaner → `DayStrip`) |
+| Bratthet av/på og opasitet | `LayerControlPanel` (fjernet) | Skred (`AvalancheTheme`) + Kartvalg (`AllLayersSection`) | 022, 026 | ok |
+| Utløpssoner av/på og opasitet | `LayerControlPanel` (fjernet) | Skred (`AvalancheTheme`) + Kartvalg (`AllLayersSection`) | 022, 026 | ok |
+| Regobs: av/på, tidsrom, type, liste | `RegobsLayerControls` + `RegobsObservationList` (begge fjernet) | Skred (`AvalancheTheme`), innebygd liste når laget er på | 022 | ok |
+| Regobs-detaljer med bilder | `RegobsDetailPanel` | Detaljvisning i panel/ark (`MapDetailPanel` / `AvalancheTheme`) med «Tilbake» | 022 | ok |
+| Snøkart: tema, modus, tidslinje, avspilling, periode, opasitet | `SnowLayerControls` (fjernet) | Snø (`SnowTheme`) + felles `DayStrip`. Modusvalg («Aggregert»/«Fremover») fjernet fordi valgt dag styrer historikk/prognose | 023, 028 | bevisst endret (tidslinje/modus → `DayStrip`) |
+| Snødybde i punkt: sammendrag, graf, tabell | `SnowPointDetailPanel` (fjernet i `029`) | Snø (`SnowTheme`: graf og `SnowDailyTable`) + `PointCard` (`PointSnow`) | 023, 029 | ok |
+| Værvarsel i punkt | `WeatherDetailPanel` (fjernet i `029`) | Punktkort (`PointCard` + `PointWeather`) | 024, 029 | ok |
+| Frost-stasjoner av/på og detaljer | `LayerControlPanel`, `WeatherDetailPanel` | Vær (`WeatherTheme` + `StationDetail` med «Vis Yr-varsel her»). Markører oppdatert til designtokens i `task-032` | 024, 032 | ok |
+| Vegværstasjoner: av/på, liste, detaljer | `VegvesenLayerControls`, `VegvesenWeatherDetailPanel` | Kamera (`CameraTheme`: av/på og liste) + bryter i Vær + `VegvesenWeatherDetailPanel` i `MapDetailPanel` | 024, 025 | ok |
+| Webkameraer: av/på, kilde, status, liste | `VegvesenLayerControls` | Kamera (`CameraTheme`: `Alle`/`Fjell`/`Veg`, 2-kol bildekort, «Skjul utilgjengelige») | 025 | ok |
+| Kamera i stort format, retninger, oppdater | `CameraModal` | Uendret funksjon + fokusfelle, fokusretur, sveip/faner og «Vis i kartet». Fullskjerm på mobil (`>= 48 px` lukk) | 025 | ok |
+| Bakgrunnskart (3) | `LayerControlPanel` (fjernet) | Kartvalg (`BasemapSection` i `MapControls` og `MobileKartvalgPanel`) | 026 | ok |
+| Tilbake til Sogndal | `LayerControlPanel` (fjernet) | Kartvalg (`MapControls` og `MobileKartvalgPanel`) | 026 | ok |
+| Terrengskygge | `Terrain3DControls` | Kartvalg (`AllLayersSection` med `skygge=1` i URL) | 026 | ok |
+| 3D: vinkel, rotasjon, sveip, overdrivelse, dra-modus, hjelp | `Terrain3DControls` | 3D-knapp med eget kort; forenklet berøringshjelp og skjult dra-modus/tastatursnarveier ved `(pointer: coarse)` | 026 | ok |
+| Tegnforklaring | `MapLegend` | Øverst på kartet, kompakt og vannrett med av-knapp; `+ N til` på mobil | 026 | ok |
+| Zoom og kompass | `NavigationControl` | Egne 48 px knapper på web (`MapControls`); mobil bruker fingre | 020, 021 | ok |
+| Målestokk | `ScaleControl` | Beholdes nederst på kartet (skjules når mobilarket er i hel høyde) | 020 | ok |
+| Innlogging | `AuthStatus` via `topLeftExtra` | Ikonknapp (`ThemeNav` / `MobileShell`) som åpner kort/dialog; skjult når Firebase ikke er konfigurert | 020, 021 | ok |
+| Kildekreditering (`aria-label="Kartkilder"`) | `SogndalMap` | Alltid synlig nederst på web (`MapAttribution`); på mobil «Kilder»-knapp over og nederst i arket | 020, 021 | ok |
+| Flisfeil-varsel | `SogndalMap` | Beholdes øverst på kartet (`DesktopMapOverlays` og `MobileShell`) | 020, 021 | ok |
 
 ---
 
@@ -350,11 +352,11 @@ I `task-020` flyttes dagens paneler inn i temaene med nytt ytre, uten at innhold
 - Nye datakilder.
 
 ## Akseptansekriterier
-- [ ] Alle rader i «Fra dagens UI til nytt UI» er dekket og kan nås på både web og mobil.
-- [ ] På 360 × 640, 390 × 844, 768 × 1024, 1280 × 800 og 1440 × 900 er det ingen vannrett rulling og ingen kontroller som overlapper.
-- [ ] Ingen tekst under 12 px. Bare fargeskala og kreditering er under 13 px.
-- [ ] Alle trykkflater på mobil er minst 44 × 44 px.
-- [ ] Kartet monteres én gang per sidelasting, også når vinduet endres forbi 1024 px.
-- [ ] Gamle delte lenker gir samme kartutsnitt og lag som før.
-- [ ] Lazy loading er bevart: ingen kall til Regobs, kamera, vegvær, Frost, seNorge eller DEM før laget eller temaet trenger det.
-- [ ] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` er grønne.
+- [x] Alle rader i «Fra dagens UI til nytt UI» er dekket og kan nås på både web og mobil (revidert i `task-032`).
+- [x] På 360 × 640, 390 × 844, 768 × 1024, 1280 × 800 og 1440 × 900 er det ingen vannrett rulling og ingen kontroller som overlapper (verifisert i `mobile-shell.spec.ts`, `mobile-redesign.spec.ts` og `a11y.spec.ts`).
+- [x] Ingen tekst under 12 px (`text-[9..11px]` fjernet, inkl. `useStations.ts` og `vegvesen-map-layer.ts` `text-size: 12`). Bare fargeskala og kreditering er under 13 px.
+- [x] Alle trykkflater på mobil er minst 44 × 44 px (verifisert i Playwright Chromium + Pixel 7-emulering).
+- [x] Kartet monteres én gang per sidelasting, også når vinduet endres forbi 1024 px (`mobile-shell.spec.ts`).
+- [x] Gamle delte lenker gir samme kartutsnitt og lag som før (`map-url.test.ts`, `map-layers.spec.ts`).
+- [x] Lazy loading er bevart: ingen kall til Regobs, kamera, vegvær, Frost, seNorge eller DEM før laget eller temaet trenger det.
+- [x] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` (inkl. `mobile` Pixel 7 og `@axe-core/playwright`) er grønne i GitHub Actions CI.

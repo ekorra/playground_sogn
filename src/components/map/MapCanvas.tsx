@@ -1,0 +1,302 @@
+"use client";
+
+import { type RefObject, useEffect, useRef } from "react";
+import maplibregl from "maplibre-gl";
+import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
+import { TERRAIN_MAX_PITCH } from "@/config/terrain";
+import type { CamerasMapRefs } from "@/hooks/useCameras";
+import type { RegobsMapRefs } from "@/hooks/useRegobs";
+import type { RoadWeatherMapRefs } from "@/hooks/useRoadWeather";
+import type { SnowMapRefs } from "@/hooks/useSnowLayer";
+import type { TerrainMapRefs } from "@/hooks/useTerrain3D";
+import { bindRegobsMapInteractions, syncRegobsMapLayer } from "@/lib/avalanche/regobs-map-layer";
+import {
+  INTERACTIVE_MARKER_LAYER_IDS,
+  ensureBasemapLayer,
+  getFirstAboveHillshadeLayerId,
+  getFirstAboveSnowRasterLayerId,
+  getFirstPointOverlayLayerId,
+  syncOverlayLayer,
+} from "@/lib/map/layer-order";
+import { clampPitch, normalizeBearing, syncTerrain3D } from "@/lib/map/terrain-3d";
+import { parseMapStateFromSearchParams, type MapViewState } from "@/lib/map-url";
+import { syncSnowPointMarker, syncSnowRasterLayer } from "@/lib/snow/snow-map-layer";
+import {
+  bindVegvesenCamerasInteractions,
+  bindVegvesenWeatherInteractions,
+  syncVegvesenCamerasLayer,
+  syncVegvesenWeatherLayer,
+} from "@/lib/vegvesen/vegvesen-map-layer";
+import type { RegobsObservationFeature } from "@/types/avalanche";
+import type { CameraFeature } from "@/types/cameras";
+import type { VegvesenWeatherFeature } from "@/types/vegvesen";
+
+export interface MapCanvasProps {
+  readonly containerRef: RefObject<HTMLDivElement | null>;
+  readonly mapRef: RefObject<maplibregl.Map | null>;
+  readonly styleLoadedRef: RefObject<boolean>;
+  readonly stateRef: RefObject<MapViewState>;
+  readonly basemap: BasemapId;
+  readonly layers: readonly OverlayLayerId[];
+  readonly steepnessOpacity: number;
+  readonly runoutOpacity: number;
+  readonly cursorClassName: string;
+  readonly terrainRefs: TerrainMapRefs;
+  readonly snowRefs: SnowMapRefs;
+  readonly regobsRefs: RegobsMapRefs;
+  readonly camerasRefs: CamerasMapRefs;
+  readonly roadWeatherRefs: RoadWeatherMapRefs;
+  readonly onInitialState: (initial: MapViewState) => void;
+  readonly onCommitCamera: (map: maplibregl.Map) => void;
+  readonly onMoveAngles: (pitch: number, bearing: number) => void;
+  readonly onTileError: () => void;
+  readonly onSelectSnowPoint: (lat: number, lng: number) => void;
+  readonly onSelectWeatherPoint: (lat: number, lon: number) => void;
+  readonly onSelectObservation: (feature: RegobsObservationFeature) => void;
+  readonly onSelectCamera: (feature: CameraFeature) => void;
+  readonly onSelectWeatherStation: (feature: VegvesenWeatherFeature) => void;
+}
+
+/**
+ * Monterer MapLibre-kartet nøyaktig én gang og kobler grunnkart, lagrekkefølge,
+ * interaksjoner og klikk-prioritet via ref-er til siste handlere.
+ */
+export function MapCanvas(props: MapCanvasProps) {
+  const {
+    containerRef,
+    mapRef,
+    styleLoadedRef,
+    stateRef,
+    basemap,
+    layers,
+    steepnessOpacity,
+    runoutOpacity,
+    cursorClassName,
+  } = props;
+
+  const latestRef = useRef(props);
+  useEffect(() => {
+    latestRef.current = props;
+  });
+
+  useEffect(() => {
+    const initial = parseMapStateFromSearchParams(window.location.search);
+    latestRef.current.onInitialState(initial);
+
+    const container = containerRef.current;
+    if (!container || mapRef.current) return;
+
+    const map = new maplibregl.Map({
+      container,
+      style: {
+        version: 8,
+        sources: {},
+        layers: [],
+      },
+      center: [initial.lng, initial.lat],
+      zoom: initial.zoom,
+      pitch: initial.pitch,
+      bearing: initial.bearing,
+      maxPitch: TERRAIN_MAX_PITCH,
+      minZoom: 3,
+      maxZoom: 18,
+      keyboard: false,
+      attributionControl: false,
+    });
+
+    map.addControl(
+      new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }),
+      "bottom-right",
+    );
+    map.addControl(
+      new maplibregl.ScaleControl({ maxWidth: 100, unit: "metric" }),
+      "bottom-right",
+    );
+
+    let unbindRegobs: (() => void) | null = null;
+    let unbindVegvesenCameras: (() => void) | null = null;
+    let unbindVegvesenWeather: (() => void) | null = null;
+
+    const handleStopSweepOnCanvasInteraction = () => {
+      const { terrainRefs } = latestRef.current;
+      if (terrainRefs.orbitPlayingRef.current) {
+        terrainRefs.stopOrbitSweepRef.current(true);
+      }
+    };
+
+    const canvas = map.getCanvas();
+    canvas.addEventListener("pointerdown", handleStopSweepOnCanvasInteraction, {
+      passive: true,
+    });
+    canvas.addEventListener("wheel", handleStopSweepOnCanvasInteraction, {
+      passive: true,
+    });
+    canvas.addEventListener("touchstart", handleStopSweepOnCanvasInteraction, {
+      passive: true,
+    });
+
+    const handleMapClick = (event: maplibregl.MapMouseEvent) => {
+      const current = latestRef.current;
+      if (current.terrainRefs.suppressNextMapClickRef.current) {
+        current.terrainRefs.suppressNextMapClickRef.current = false;
+        return;
+      }
+
+      const target = event.originalEvent?.target;
+      if (target instanceof Element && target !== map.getCanvas()) {
+        return;
+      }
+
+      const activeLayers = INTERACTIVE_MARKER_LAYER_IDS.filter((id) =>
+        Boolean(map.getLayer(id)),
+      );
+      if (activeLayers.length > 0) {
+        const hits = map.queryRenderedFeatures(event.point, { layers: activeLayers });
+        if (hits.length > 0) {
+          return;
+        }
+      }
+
+      if (current.snowRefs.snowEnabledRef.current) {
+        current.onSelectSnowPoint(event.lngLat.lat, event.lngLat.lng);
+        return;
+      }
+
+      current.onSelectWeatherPoint(event.lngLat.lat, event.lngLat.lng);
+    };
+
+    const handleMove = () => {
+      const nextPitch = Math.round(clampPitch(map.getPitch()));
+      const nextBearing = normalizeBearing(Math.round(normalizeBearing(map.getBearing())));
+      latestRef.current.onMoveAngles(nextPitch, nextBearing);
+    };
+
+    const handleMoveEnd = () => {
+      const current = latestRef.current;
+      if (current.terrainRefs.isContinuousCameraMotionRef.current) {
+        return;
+      }
+      current.onCommitCamera(map);
+    };
+
+    map.on("load", () => {
+      styleLoadedRef.current = true;
+      const latest = latestRef.current;
+      const view = stateRef.current;
+      ensureBasemapLayer(map, view.basemap);
+      syncOverlayLayer(map, "steepness", view.layers.includes("steepness"), view.steepnessOpacity);
+      syncOverlayLayer(map, "runout", view.layers.includes("runout"), view.runoutOpacity);
+      if (view.terrain3d || latest.terrainRefs.hillshadeEnabledRef.current) {
+        syncTerrain3D(map, {
+          enabled: view.terrain3d,
+          exaggeration: latest.terrainRefs.terrainExaggerationRef.current,
+          hillshadeEnabled: latest.terrainRefs.hillshadeEnabledRef.current,
+          beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
+        });
+      }
+      if (latest.snowRefs.snowEnabledRef.current) {
+        syncSnowRasterLayer(map, {
+          enabled: true,
+          theme: latest.snowRefs.snowThemeRef.current,
+          date: latest.snowRefs.snowTileDateRef.current,
+          opacityPercent: latest.snowRefs.snowOpacityRef.current,
+          beforeLayerId: getFirstAboveSnowRasterLayerId(map),
+        });
+        syncSnowPointMarker(
+          map,
+          latest.snowRefs.selectedSnowCoordsRef.current,
+          true,
+          getFirstPointOverlayLayerId(map),
+        );
+      }
+      if (latest.regobsRefs.regobsEnabledRef.current) {
+        syncRegobsMapLayer(
+          map,
+          latest.regobsRefs.filteredRegobsRef.current,
+          true,
+          latest.regobsRefs.selectedRegIdRef.current,
+        );
+      }
+      if (latest.roadWeatherRefs.weatherEnabledRef.current) {
+        syncVegvesenWeatherLayer(
+          map,
+          latest.roadWeatherRefs.weatherResponseRef.current,
+          true,
+          latest.roadWeatherRefs.selectedWeatherStationIdRef.current,
+        );
+      }
+      if (latest.camerasRefs.camerasEnabledRef.current) {
+        syncVegvesenCamerasLayer(
+          map,
+          latest.camerasRefs.filteredCamerasRef.current,
+          true,
+          latest.camerasRefs.selectedCameraIdRef.current,
+        );
+      }
+      unbindRegobs = bindRegobsMapInteractions(
+        map,
+        () => latestRef.current.regobsRefs.filteredFeaturesRef.current,
+        (feature) => latestRef.current.onSelectObservation(feature),
+      );
+      unbindVegvesenWeather = bindVegvesenWeatherInteractions(
+        map,
+        () => latestRef.current.roadWeatherRefs.weatherFeaturesRef.current,
+        (feature) => latestRef.current.onSelectWeatherStation(feature),
+      );
+      unbindVegvesenCameras = bindVegvesenCamerasInteractions(
+        map,
+        () => latestRef.current.camerasRefs.filteredCamerasRef.current,
+        (feature) => latestRef.current.onSelectCamera(feature),
+      );
+    });
+
+    map.on("click", handleMapClick);
+    map.on("move", handleMove);
+    map.on("moveend", handleMoveEnd);
+
+    map.on("error", () => {
+      latestRef.current.onTileError();
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      const { terrainRefs } = latestRef.current;
+      terrainRefs.stopOrbitSweepRef.current(false);
+      if (terrainRefs.orbitSuppressTimerRef.current !== null) {
+        window.clearTimeout(terrainRefs.orbitSuppressTimerRef.current);
+        terrainRefs.orbitSuppressTimerRef.current = null;
+      }
+      canvas.removeEventListener("pointerdown", handleStopSweepOnCanvasInteraction);
+      canvas.removeEventListener("wheel", handleStopSweepOnCanvasInteraction);
+      canvas.removeEventListener("touchstart", handleStopSweepOnCanvasInteraction);
+      map.off("click", handleMapClick);
+      map.off("move", handleMove);
+      map.off("moveend", handleMoveEnd);
+      unbindRegobs?.();
+      unbindVegvesenCameras?.();
+      unbindVegvesenWeather?.();
+      styleLoadedRef.current = false;
+      map.remove();
+      mapRef.current = null;
+    };
+  }, [containerRef, mapRef, styleLoadedRef, stateRef]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleLoadedRef.current) return;
+
+    ensureBasemapLayer(map, basemap);
+    syncOverlayLayer(map, "steepness", layers.includes("steepness"), steepnessOpacity);
+    syncOverlayLayer(map, "runout", layers.includes("runout"), runoutOpacity);
+  }, [mapRef, styleLoadedRef, basemap, layers, steepnessOpacity, runoutOpacity]);
+
+  return (
+    <div
+      ref={containerRef}
+      data-testid="map-container"
+      className={cursorClassName}
+      aria-label="Interaktivt kart over Sogndal"
+    />
+  );
+}

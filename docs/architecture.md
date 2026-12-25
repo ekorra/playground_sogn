@@ -56,8 +56,9 @@ playground_sogn/
 │   ├── components/           # UI- og kartkomponenter (MapLibre, paneler, AuthStatus)
 │   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er)
 │   ├── db/                   # Drizzle ORM skjema, klient og migreringskjører
-│   ├── lib/                  # Felles hjelpere (cache, auth/JWT, fetch med retry, typer)
-│   └── types/                # Delte TypeScript-typer/kontrakter
+│   ├── hooks/                # Kart- og datahooks (useMapSelection, useMapViewState, usePointForecast, useSnowLayer, useRegobs, useCameras, useRoadWeather, useStations, useTerrain3D, useTodayOslo, useBuildInfo)
+│   ├── lib/                  # Felles hjelpere (cache, auth/JWT, kartlagrekkefølge, orbit-drag, URL-tilstand, fetch med retry)
+│   └── types/                # Delte TypeScript-typer/kontrakter (inkl. felles MapSelection)
 ├── drizzle/                  # Versjonerte SQL-migreringer (PostGIS + tabeller)
 ├── scripts/                  # Drift- og seed-scripts (med prod-guardrails)
 ├── tests/

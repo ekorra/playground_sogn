@@ -258,8 +258,18 @@ export function MapCanvas(props: MapCanvasProps) {
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
+      let lastWidth = container.clientWidth;
+      let lastHeight = container.clientHeight;
       resizeObserver = new ResizeObserver(() => {
-        if (container.clientWidth > 0 && container.clientHeight > 0) {
+        const nextWidth = container.clientWidth;
+        const nextHeight = container.clientHeight;
+        if (
+          nextWidth > 0 &&
+          nextHeight > 0 &&
+          (nextWidth !== lastWidth || nextHeight !== lastHeight)
+        ) {
+          lastWidth = nextWidth;
+          lastHeight = nextHeight;
           map.resize();
         }
       });

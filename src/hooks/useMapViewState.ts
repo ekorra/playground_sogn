@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { OVERLAY_ORDER, type BasemapId, type OverlayLayerId } from "@/config/map-layers";
 import { SOGNDAL_CENTER } from "@/config/sogndal";
 import {
@@ -31,22 +31,16 @@ export function useMapViewState() {
   const stateRef = useRef<MapViewState>(DEFAULT_MAP_VIEW_STATE);
   const [viewState, setViewState] = useState<MapViewState>(DEFAULT_MAP_VIEW_STATE);
 
-  useEffect(() => {
-    stateRef.current = viewState;
-  }, [viewState]);
-
   const applyInitialState = useCallback((initial: MapViewState) => {
-    setViewState(initial);
     stateRef.current = initial;
+    setViewState(initial);
   }, []);
 
   const updateState = useCallback((updater: (prev: MapViewState) => MapViewState) => {
-    setViewState((prev) => {
-      const next = updater(prev);
-      stateRef.current = next;
-      syncUrlWithState(next);
-      return next;
-    });
+    const next = updater(stateRef.current);
+    stateRef.current = next;
+    setViewState(next);
+    syncUrlWithState(next);
   }, []);
 
   const commitCamera = useCallback(

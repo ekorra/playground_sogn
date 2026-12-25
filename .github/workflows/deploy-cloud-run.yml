@@ -63,6 +63,7 @@ jobs:
           project_id: ${{ vars.GCP_PROJECT_ID }}
           source: .
           env_vars: |
+            APP_ENV=production
             FROST_CLIENT_ID=${{ secrets.FROST_CLIENT_ID }}
             APP_COMMIT_SHA=${{ github.event.workflow_run.head_sha || github.sha }}
           flags: "--allow-unauthenticated --min-instances=0 --max-instances=2 --memory=512Mi"

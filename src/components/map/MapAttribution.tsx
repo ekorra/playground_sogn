@@ -10,22 +10,13 @@ interface MapAttributionProps {
   readonly positioning?: "fixed" | "absolute" | "inline";
 }
 
-export function MapAttribution({
+export function MapAttributionLinks({
   showTerrainAttribution,
-  positioning = "fixed",
-}: MapAttributionProps) {
+}: {
+  readonly showTerrainAttribution: boolean;
+}) {
   return (
-    <div
-      aria-label="Kartkilder"
-      className={joinClasses(
-        "pointer-events-auto z-10 text-xs leading-relaxed text-muted",
-        positioning === "inline"
-          ? "w-full rounded-control border border-line bg-fill p-3"
-          : "rounded-control-sm border border-line bg-surface/90 px-2.5 py-1 backdrop-blur-sm",
-        positioning === "absolute" ? "absolute bottom-2 right-4" : null,
-        positioning === "fixed" ? "fixed bottom-1 right-3" : null,
-      )}
-    >
+    <>
       Kart: ©{" "}
       <a
         href="https://www.kartverket.no"
@@ -93,6 +84,27 @@ export function MapAttribution({
           </a>
         </>
       ) : null}
+    </>
+  );
+}
+
+export function MapAttribution({
+  showTerrainAttribution,
+  positioning = "fixed",
+}: MapAttributionProps) {
+  return (
+    <div
+      aria-label="Kartkilder"
+      className={joinClasses(
+        "pointer-events-auto z-10 text-xs leading-relaxed text-muted",
+        positioning === "inline"
+          ? "w-full rounded-control border border-line bg-fill p-3"
+          : "rounded-control-sm border border-line bg-surface/90 px-2.5 py-1 backdrop-blur-sm",
+        positioning === "absolute" ? "absolute bottom-2 right-4" : null,
+        positioning === "fixed" ? "fixed bottom-1 right-3" : null,
+      )}
+    >
+      <MapAttributionLinks showTerrainAttribution={showTerrainAttribution} />
     </div>
   );
 }

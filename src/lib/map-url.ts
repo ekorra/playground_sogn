@@ -61,6 +61,10 @@ export function isFeatureLayerId(value: string): value is FeatureLayerId {
   return FEATURE_LAYER_SET.has(value);
 }
 
+export function resolveHillshade(state: Pick<MapViewState, "hillshade">): boolean {
+  return state.hillshade === true;
+}
+
 export interface MapViewState {
   readonly lat: number;
   readonly lng: number;
@@ -73,6 +77,7 @@ export interface MapViewState {
   readonly terrain3d: boolean;
   readonly pitch: number;
   readonly bearing: number;
+  readonly hillshade?: boolean;
   readonly theme?: MapThemeId;
 }
 
@@ -166,6 +171,9 @@ export function parseMapStateFromSearchParams(
     ? normalizeBearing(parsedBearing)
     : DEFAULT_MAP_VIEW_STATE.bearing;
 
+  const rawHillshade = params.get("skygge");
+  const hillshade = rawHillshade === "1" || rawHillshade === "true";
+
   const theme = parseThemeParam(params.get("tema"));
 
   return {
@@ -180,6 +188,7 @@ export function parseMapStateFromSearchParams(
     terrain3d,
     pitch,
     bearing,
+    ...(hillshade ? { hillshade: true } : {}),
     ...(theme !== DEFAULT_MAP_THEME ? { theme } : {}),
   };
 }
@@ -232,6 +241,10 @@ export function serializeMapStateToSearchParams(state: MapViewState): URLSearchP
   const roundedBearing = normalizeBearing(Math.round(normalizeBearing(state.bearing)));
   if (roundedBearing !== 0) {
     params.set("b", String(roundedBearing));
+  }
+
+  if (state.hillshade) {
+    params.set("skygge", "1");
   }
 
   const tema = serializeThemeParam(state.theme);

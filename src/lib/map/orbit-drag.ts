@@ -55,6 +55,7 @@ export function bindOrbitDrag(
       return;
     }
     if (
+      event.pointerType === "touch" ||
       !event.isPrimary ||
       event.button !== 0 ||
       event.ctrlKey ||

@@ -10,7 +10,9 @@ import {
 } from "@/config/map-layers";
 import { LayerSwitch } from "@/components/ui/LayerSwitch";
 import { StatusNote } from "@/components/ui/StatusNote";
+import { SNOW_THEME_META } from "@/config/snow-layers";
 import { joinClasses } from "@/lib/ui/primitives";
+import type { SnowLayerTheme } from "@/types/snow";
 
 interface AvalancheOverlaySectionProps {
   readonly activeLayers: readonly OverlayLayerId[];
@@ -180,6 +182,200 @@ export function BasemapSection({ basemap, onChangeBasemap }: BasemapSectionProps
             </label>
           );
         })}
+      </div>
+    </fieldset>
+  );
+}
+
+export interface KartvalgLayersProps {
+  readonly activeLayers: readonly OverlayLayerId[];
+  readonly onToggleOverlayLayer: (layerId: OverlayLayerId) => void;
+  readonly steepnessOpacity: number;
+  readonly runoutOpacity: number;
+  readonly onChangeOverlayOpacity: (layerId: OverlayLayerId, opacity: number) => void;
+  readonly snowEnabled: boolean;
+  readonly onToggleSnow: () => void;
+  readonly snowTheme: SnowLayerTheme;
+  readonly snowOpacity: number;
+  readonly onChangeSnowOpacity: (opacity: number) => void;
+  readonly regobsEnabled: boolean;
+  readonly onToggleRegobs: () => void;
+  readonly stationsEnabled: boolean;
+  readonly onToggleStations: () => void;
+  readonly camerasEnabled: boolean;
+  readonly onToggleCameras: () => void;
+  readonly roadWeatherEnabled: boolean;
+  readonly onToggleRoadWeather: () => void;
+}
+
+interface AllLayersSectionProps extends KartvalgLayersProps {
+  readonly idPrefix: string;
+  readonly hillshadeEnabled: boolean;
+  readonly onToggleHillshade: () => void;
+}
+
+function OpacitySliderRow({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly value: number;
+  readonly onChange: (value: number) => void;
+}) {
+  return (
+    <div className="px-1.5 pb-2">
+      <div className="mb-1 flex items-center justify-between text-[13px] text-muted">
+        <label htmlFor={id}>Opasitet</label>
+        <span className="font-semibold text-ink">{value} %</span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={value}
+        aria-label={label}
+        onChange={(event) => onChange(Number.parseInt(event.target.value, 10))}
+        className="ui-focus-ring h-2 w-full cursor-pointer appearance-none rounded-full bg-fill-strong accent-ink text-base lg:text-xs"
+      />
+    </div>
+  );
+}
+
+/**
+ * Samlet liste med alle kartlag (Spec 12 / task-026) som deles mellom
+ * desktop `MapControls` og mobil `MobileKartvalgPanel`.
+ */
+export function AllLayersSection({
+  idPrefix,
+  activeLayers,
+  onToggleOverlayLayer,
+  steepnessOpacity,
+  runoutOpacity,
+  onChangeOverlayOpacity,
+  snowEnabled,
+  onToggleSnow,
+  snowTheme,
+  snowOpacity,
+  onChangeSnowOpacity,
+  regobsEnabled,
+  onToggleRegobs,
+  stationsEnabled,
+  onToggleStations,
+  camerasEnabled,
+  onToggleCameras,
+  roadWeatherEnabled,
+  onToggleRoadWeather,
+  hillshadeEnabled,
+  onToggleHillshade,
+}: AllLayersSectionProps) {
+  const steepnessActive = activeLayers.includes("steepness");
+  const runoutActive = activeLayers.includes("runout");
+
+  return (
+    <fieldset className="border-t border-line pt-3">
+      <legend className="mb-1.5 text-sm font-bold text-ink">Vis i kartet</legend>
+
+      <div className="divide-y divide-line">
+        <div>
+          <LayerSwitch
+            id={`${idPrefix}-snow`}
+            checked={snowEnabled}
+            onChange={() => onToggleSnow()}
+            label="Snøkart"
+            accessibleName="Snøkart (seNorge)"
+            description={SNOW_THEME_META[snowTheme].label}
+          />
+          {snowEnabled ? (
+            <OpacitySliderRow
+              id={`${idPrefix}-snow-opacity`}
+              label="Opasitet for snøkart"
+              value={snowOpacity}
+              onChange={onChangeSnowOpacity}
+            />
+          ) : null}
+        </div>
+
+        <div>
+          <LayerSwitch
+            id={`${idPrefix}-steepness`}
+            checked={steepnessActive}
+            onChange={() => onToggleOverlayLayer("steepness")}
+            label="Bratthet over 27°"
+            accessibleName={OVERLAY_LAYERS.steepness.label}
+          />
+          {steepnessActive ? (
+            <OpacitySliderRow
+              id={`${idPrefix}-steepness-opacity`}
+              label={`Opasitet for ${OVERLAY_LAYERS.steepness.label}`}
+              value={steepnessOpacity}
+              onChange={(value) => onChangeOverlayOpacity("steepness", value)}
+            />
+          ) : null}
+        </div>
+
+        <div>
+          <LayerSwitch
+            id={`${idPrefix}-runout`}
+            checked={runoutActive}
+            onChange={() => onToggleOverlayLayer("runout")}
+            label="Utløpssoner"
+            accessibleName={OVERLAY_LAYERS.runout.label}
+          />
+          {runoutActive ? (
+            <OpacitySliderRow
+              id={`${idPrefix}-runout-opacity`}
+              label={`Opasitet for ${OVERLAY_LAYERS.runout.label}`}
+              value={runoutOpacity}
+              onChange={(value) => onChangeOverlayOpacity("runout", value)}
+            />
+          ) : null}
+        </div>
+
+        <LayerSwitch
+          id={`${idPrefix}-regobs`}
+          checked={regobsEnabled}
+          onChange={() => onToggleRegobs()}
+          label="Observasjoner fra Regobs"
+          accessibleName="Regobs-observasjoner"
+        />
+
+        <LayerSwitch
+          id={`${idPrefix}-stations`}
+          checked={stationsEnabled}
+          onChange={() => onToggleStations()}
+          label="Værstasjoner"
+          accessibleName="Værstasjoner (Frost)"
+        />
+
+        <LayerSwitch
+          id={`${idPrefix}-cameras`}
+          checked={camerasEnabled}
+          onChange={() => onToggleCameras()}
+          label="Kameraer"
+          accessibleName="Webkameraer"
+        />
+
+        <LayerSwitch
+          id={`${idPrefix}-roadweather`}
+          checked={roadWeatherEnabled}
+          onChange={() => onToggleRoadWeather()}
+          label="Vegvær"
+          accessibleName="Vegværstasjoner"
+        />
+
+        <LayerSwitch
+          id={`${idPrefix}-hillshade`}
+          checked={hillshadeEnabled}
+          onChange={() => onToggleHillshade()}
+          label="Terrengskygge"
+          accessibleName="Terrengskygge (relieff)"
+          description="Relieff for rygger og renner"
+        />
       </div>
     </fieldset>
   );

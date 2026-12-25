@@ -83,6 +83,13 @@ export function computeNext3DEntryPitch(currentPitch: number): number {
 }
 
 /**
+ * Sjekker om høydeoverdrivelsen forsterker terrenget (> 1.0x).
+ */
+export function isTerrainExaggerated(exaggeration: number): boolean {
+  return Number.isFinite(exaggeration) && exaggeration > 1;
+}
+
+/**
  * Beregner ny bearing/pitch ved draing i «Roter & vipp»-modus.
  * Matcher retningen til MapLibres innebygde MouseRotate-/MousePitchHandler.
  */

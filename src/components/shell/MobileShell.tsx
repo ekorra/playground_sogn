@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
 import { getThemeConfig, type MapThemeId } from "@/config/themes";
+import type { KartvalgLayersProps } from "@/components/map/LayerControlsSections";
 import { MapDetailPanel } from "@/components/map/MapDetailPanel";
 import { MapLegend } from "@/components/map/MapLegend";
 import { BottomNav } from "@/components/shell/BottomNav";
@@ -15,6 +16,7 @@ import { Icon } from "@/components/ui/Icon";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
 import type { VisualViewportState } from "@/hooks/useVisualViewport";
 import { isFirebaseClientConfigured } from "@/lib/firebase/client";
+import { isTerrainExaggerated } from "@/lib/map/terrain-3d";
 import { getIconButtonClassName, joinClasses } from "@/lib/ui/primitives";
 import {
   BOTTOM_NAV_HEIGHT_PX,
@@ -45,6 +47,7 @@ export interface MobileShellProps {
   readonly onCloseKartvalg: () => void;
   readonly basemap: BasemapId;
   readonly onChangeBasemap: (basemap: BasemapId) => void;
+  readonly layersProps: KartvalgLayersProps;
   readonly activeLayers: readonly OverlayLayerId[];
   readonly snowEnabled: boolean;
   readonly snowTheme: SnowLayerTheme;
@@ -83,6 +86,7 @@ export function MobileShell({
   onCloseKartvalg,
   basemap,
   onChangeBasemap,
+  layersProps,
   activeLayers,
   snowEnabled,
   snowTheme,
@@ -228,12 +232,25 @@ export function MobileShell({
             ) : null}
           </div>
 
-          <div className="pointer-events-none flex max-h-[28dvh] flex-col items-start gap-2 overflow-y-auto">
+          <div className="pointer-events-none flex max-h-[28dvh] w-full flex-col items-start gap-2 overflow-y-auto">
             <MapLegend
               activeLayers={activeLayers}
               snowEnabled={snowEnabled}
               snowTheme={snowTheme}
+              onToggleOverlayLayer={layersProps.onToggleOverlayLayer}
+              onToggleSnow={layersProps.onToggleSnow}
+              collapsible
             />
+            {terrain3d && isTerrainExaggerated(terrainControlsProps.exaggeration) ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-control border border-outline bg-surface/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-map-control backdrop-blur-sm"
+              >
+                <Icon name="alert" size={14} />
+                <span>Høydene er forsterket</span>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -248,12 +265,25 @@ export function MobileShell({
               Playground Sogn
             </h1>
           </div>
-          <div className="max-h-[45dvh] overflow-y-auto">
+          <div className="flex max-h-[45dvh] w-full flex-col items-start gap-2 overflow-y-auto">
             <MapLegend
               activeLayers={activeLayers}
               snowEnabled={snowEnabled}
               snowTheme={snowTheme}
+              onToggleOverlayLayer={layersProps.onToggleOverlayLayer}
+              onToggleSnow={layersProps.onToggleSnow}
+              collapsible
             />
+            {terrain3d && isTerrainExaggerated(terrainControlsProps.exaggeration) ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-control border border-outline bg-surface/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-map-control backdrop-blur-sm"
+              >
+                <Icon name="alert" size={14} />
+                <span>Høydene er forsterket</span>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -418,6 +448,7 @@ export function MobileShell({
           <MobileKartvalgPanel
             basemap={basemap}
             onChangeBasemap={onChangeBasemap}
+            layersProps={layersProps}
             hillshadeEnabled={terrainControlsProps.hillshadeEnabled}
             onToggleHillshade={terrainControlsProps.onToggleHillshade}
             onResetView={onResetView}

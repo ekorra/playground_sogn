@@ -342,7 +342,7 @@ test("lazy-loads spots comparison, handles partial spot error, selects ski spot,
   await expect(weatherPanel).toBeVisible();
   await expect(pointCard.getByRole("heading", { name: "Hodlekve" })).toBeVisible();
   await expect(weatherPanel.getByText("Varsel fra MET")).toBeVisible();
-  await expect(pointCard.getByText(/475 moh\./)).toBeVisible();
+  await expect(pointCard.locator("header").getByText(/475 moh\./)).toBeVisible();
   await expect(pointCard).toContainText("°Ø");
   await expect(pointCard).not.toContainText("°E");
   await expect(weatherPanel.getByText("−4,2 °C")).toBeVisible();
@@ -363,7 +363,7 @@ test("lazy-loads spots comparison, handles partial spot error, selects ski spot,
   await page.getByTestId("map-container").click({ position: { x: 640, y: 360 } });
   await freeClickResponse;
   await expect(pointCard).toBeVisible();
-  await expect(pointCard.getByText(/842 moh\./)).toBeVisible();
+  await expect(pointCard.locator("header").getByText(/842 moh\./)).toBeVisible();
   await expect(pointCard).not.toContainText("842 moh. (Kartverket)");
   await expect(page.getByTestId("selected-weather-point")).toBeVisible();
   await pointCard.getByRole("button", { name: "Lukk valgt punkt" }).click();
@@ -414,7 +414,7 @@ test("lazy-loads spots comparison, handles partial spot error, selects ski spot,
 
   await expect(pointCard).toBeVisible();
   await expect(pointCard.getByText("Varsel fra MET")).toBeVisible();
-  await expect(pointCard.getByText(/498 moh\./)).toBeVisible();
+  await expect(pointCard.locator("header").getByText(/498 moh\./)).toBeVisible();
   await expect(pointCard.getByRole("link", { name: /Se detaljert varsel på Yr/ })).toBeVisible();
 
   // Turn stations OFF -> URL clears layers=

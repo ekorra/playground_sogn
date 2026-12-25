@@ -352,7 +352,7 @@ test("handles 404 water state without retry and 502 retry recovery", async ({ pa
   await page.mouse.click(box!.x + box!.width * 0.55, box!.y + box!.height * 0.45);
 
   const snowTheme = page.getByTestId("snow-theme");
-  await expect(snowTheme.getByText("Ingen snødata her")).toBeVisible();
+  await expect(snowTheme.getByText("Ingen snødata her", { exact: true })).toBeVisible();
   await expect(snowTheme.getByRole("button", { name: "Prøv igjen" })).toBeHidden();
 
   mode = "502-then-ok";

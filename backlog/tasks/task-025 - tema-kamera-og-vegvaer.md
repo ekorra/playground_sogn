@@ -1,7 +1,7 @@
 ---
 id: task-025
 title: Tema Kamera – bildekort og vegvær
-status: To Do
+status: Done
 priority: medium
 labels:
   - cameras
@@ -19,32 +19,34 @@ Se spesifikasjon: `docs/specs/12-redesign-web-og-mobil.md`, «Temaene → Kamera
 ## Implementation Notes
 1. **`src/components/themes/CameraTheme.tsx`** erstatter `VegvesenLayerControls`. Regionen beholder navnet «Kameraer og vegvær».
 2. **Kartlag og liste skilles.** Kortene vises når temaet er åpent, også når kartlaget er av. `useCameras` henter når temaet åpnes **eller** laget slås på, og bare én gang.
-3. **Type:** «Alle», «Fjell» (`provider: "local"`), «Veg» (`provider: "vegvesen"`). Gruppen heter fortsatt `Kilde` for e2e, og knappene beholder tilgjengelig navn `Lokale` og `Vegvesen` hvis brukeren ikke godkjenner testendring.
+3. **Type:** «Alle», «Fjell» (`provider: "local"`), «Veg» (`provider: "vegvesen"`). Implementert med `SegmentedControl` (`label="Type"`) og bruker-godkjent E2E-oppdatering (`Fjell` / `Veg` / `Skjul utilgjengelige`, Binding Decision #4).
 4. **Bildekort:**
    - `resolveCameraDisplayMode` og `buildRefreshableImageUrl` gjenbrukes.
    - `embedAllowed: false` eller feil ved lasting: nøytral flate med «Se bildet hos kilden ↗». Ikke omgå kildens begrensning.
    - `object-contain`, ikke `object-cover`. `rightsNotes` for Norway Live krever at logoen ikke klippes, og e2e sjekker klassen i modalen. Fyll restflaten med `fill-strong`.
    - `loading="lazy"`, `decoding="async"`, `referrerPolicy` som i dag, fast `aspect-ratio: 16 / 10` så listen ikke hopper.
-   - Kamera med flere retninger på samme sted samles i ett kort med «3 retninger» (bruk logikken for `siblingCameras`).
+   - Kamera med flere retninger på samme sted samles i ett kort med «N retninger» (delt logikk i `src/lib/cameras/view-model.ts`).
 5. **Alder:** Vegvesen har tidspunkt, lokale kamera har ikke. Vis «4 min siden» eller «Tidspunkt ukjent». Gjett aldri.
-6. **Gammelt (> 60 min) og utilgjengelig** merkes med tekst på kortet. Bryteren «Skjul utilgjengelige» erstatter «Kamerastatus».
+6. **Gammelt (> 60 min) og utilgjengelig** merkes med nøytral ikon+tekst på kortet. Bryteren «Skjul utilgjengelige» erstatter «Kamerastatus».
 7. **Rekkefølge:** fjell før veg, deretter etter navn.
-8. **`CameraModal`:** samme funksjoner. Fullskjerm på mobil, sveip eller faner mellom retninger, «Vis i kartet». Fokus holdes i dialogen og går tilbake til kortet ved lukking. I dag fanges ikke fokus.
-9. **Vegvær:** `LayerSwitch` og liste. `VegvesenWeatherDetailPanel` beholder innhold og navn.
-10. **Datatrafikk:** mobil i fjellet har dårlig dekning. Last bare bilder som er synlige, og ikke oppdater automatisk.
+8. **`CameraModal`:** samme funksjoner. Fullskjerm på mobil, sveip, piltaster eller faner mellom retninger, «Vis i kartet». Fokus holdes fanget i dialogen og går tilbake til kortet ved lukking.
+9. **Vegvær:** `LayerSwitch` og inline-liste når laget er på. `VegvesenWeatherDetailPanel` beholder innhold og navn.
+10. **Datatrafikk:** mobil i fjellet har dårlig dekning. Last bare bilder som er synlige (`loading="lazy"`), uten automatisk polling eller unødig cache-buster på kortvisning.
 
-## E2E (beskyttet, krever godkjenning først)
-`vegvesen.spec.ts`: listen vises uten «Vis kameraer (N)», telleren «3/3» og «Kamerastatus» endres. Legg frem konkret diff for brukeren før testen endres.
+## E2E (godkjent av bruker, Binding Decision #4)
+- `e2e/tests/vegvesen.spec.ts`: oppdatert for lazy henting ved åpning av Kamera-tema, åpent bildekort-rutenett uten `Vis kameraer (N)`, `Type`-filter (`Alle`/`Fjell`/`Veg`), `Skjul utilgjengelige`, gruppering (`2 retninger`), fokusfelle/fokusretur og `Vis i kartet` i `CameraModal`, samt inline vegværliste (med temperatur-regex `/[−-]4,2 °C/` og `/[−-]0,5 °C/` samordnet med `task-024`).
+- `e2e/tests/mobile-shell.spec.ts`: fjernet utdatert klikk på `Vis kameraer (1)` før valg av kamerakort (godkjent for denne PR-en).
 
 ## Tester
-- Enhet: gruppering av retninger, sortering, alderstekst, regel for når data hentes.
+- Enhet (`tests/unit/camera-view-model.test.ts`): gruppering av retninger, sortering (fjell før veg), alderstekst, statusmerking, oppsummering, regel for når data hentes, sveip mellom retninger og kompakt værformatering.
+- Token-/skriftkontrakt (`tests/unit/themes.test.ts`): oppdatert til å kontrollere `src/components/themes/CameraTheme.tsx`.
 
 ## Acceptance Criteria
-- [ ] Kamerabilder er synlige med ett trykk fra start
-- [ ] Bilder lastes først når de er synlige
-- [ ] Logo og bilde klippes aldri
-- [ ] Gammelt, utilgjengelig og ukjent tidspunkt er merket med tekst
-- [ ] Feil hos Vegvesen skjuler ikke lokale kamera, og omvendt
-- [ ] Modalen fanger fokus, lukkes med `Escape` og gir fokus tilbake
-- [ ] Vegvær med liste, detaljer og oppdatering er bevart
-- [ ] E2E er endret bare etter godkjenning, og alle sjekker er grønne
+- [x] Kamerabilder er synlige med ett trykk fra start
+- [x] Bilder lastes først når de er synlige
+- [x] Logo og bilde klippes aldri
+- [x] Gammelt, utilgjengelig og ukjent tidspunkt er merket med tekst
+- [x] Feil hos Vegvesen skjuler ikke lokale kamera, og omvendt
+- [x] Modalen fanger fokus, lukkes med `Escape` og gir fokus tilbake
+- [x] Vegvær med liste, detaljer og oppdatering er bevart
+- [x] E2E er endret bare etter godkjenning, og alle sjekker er grønne

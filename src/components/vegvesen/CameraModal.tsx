@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 import {
   LOCAL_CAMERA_BADGE_CLASS,
   VEGVESEN_SOURCE_BADGE_CLASS,
@@ -11,14 +11,29 @@ import {
   formatAgeLabel,
   formatCameraAvailabilityReason,
 } from "@/config/vegvesen";
+import { Icon } from "@/components/ui/Icon";
 import { StatusNote } from "@/components/ui/StatusNote";
 import {
   buildRefreshableImageUrl,
   resolveCameraDisplayMode,
 } from "@/lib/cameras/local-cameras";
+import {
+  formatRoadWeatherTempCompact,
+  formatRoadWeatherWindCompact,
+  resolveSiblingSwipeIndex,
+} from "@/lib/cameras/view-model";
 import { joinClasses } from "@/lib/ui/primitives";
 import type { CameraFeature } from "@/types/cameras";
 import type { VegvesenWeatherStation } from "@/types/vegvesen";
+
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
 
 interface CameraModalProps {
   readonly camera: CameraFeature | null;
@@ -26,8 +41,18 @@ interface CameraModalProps {
   readonly nearbyWeather: VegvesenWeatherStation | null;
   readonly refreshing: boolean;
   readonly onSelectCamera: (feature: CameraFeature) => void;
+  readonly onShowInMap?: (feature: CameraFeature) => void;
   readonly onRefresh: () => void;
   readonly onClose: () => void;
+}
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+    (element) =>
+      !element.hasAttribute("disabled") &&
+      element.getAttribute("aria-hidden") !== "true" &&
+      element.getClientRects().length > 0,
+  );
 }
 
 function formatNorwegianDateTime(iso: string | null): string | null {
@@ -50,22 +75,100 @@ export function CameraModal({
   nearbyWeather,
   refreshing,
   onSelectCamera,
+  onShowInMap,
   onRefresh,
   onClose,
 }: CameraModalProps) {
   const [cacheBuster, setCacheBuster] = useState<number>(() => Date.now());
   const [failedKey, setFailedKey] = useState<string | null>(null);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const swipeStartRef = useRef<{
+    readonly pointerId: number;
+    readonly x: number;
+    readonly y: number;
+  } | null>(null);
+
+  const isOpen = camera !== null;
+
+  // Fang opp åpner ved åpning, sett fokus inn i dialogen, og gi fokus tilbake ved lukking.
   useEffect(() => {
-    if (!camera) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
+    if (isOpen && !wasOpenRef.current) {
+      wasOpenRef.current = true;
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      closeButtonRef.current?.focus();
+    } else if (!isOpen && wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const opener = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (opener && opener.isConnected) {
+        opener.focus();
+      }
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (wasOpenRef.current) {
+        const opener = previousFocusRef.current;
+        previousFocusRef.current = null;
+        wasOpenRef.current = false;
+        if (opener && opener.isConnected) {
+          opener.focus();
+        }
       }
     };
+  }, []);
+
+  // Lukk på Escape og hold Tab / Shift+Tab fanget inni dialogen.
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key !== "Tab") {
+        return;
+      }
+
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const focusables = getFocusableElements(dialog);
+      if (focusables.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+      if (event.shiftKey) {
+        if (!active || active === first || !dialog.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !dialog.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [camera, onClose]);
+  }, [isOpen, onClose]);
 
   if (!camera) {
     return null;
@@ -81,6 +184,10 @@ export function CameraModal({
   const imageLoadFailed = failedKey === currentImageKey;
   const displayMode = resolveCameraDisplayMode(cam, imageLoadFailed);
   const isVegvesenUnavailable = !isLocal && cam.status === "unavailable";
+
+  const currentSiblingIndex = siblingCameras.findIndex(
+    (sibling) => sibling.id === camera.id,
+  );
 
   const imageSrc =
     !isVegvesenUnavailable && displayMode === "embed" && cam.imageUrl
@@ -118,6 +225,59 @@ export function CameraModal({
     onRefresh();
   };
 
+  const selectSiblingByIndex = (nextIndex: number, moveFocus = false) => {
+    const nextCamera = siblingCameras[nextIndex];
+    if (!nextCamera || nextCamera.id === camera.id) return;
+    setFailedKey(null);
+    onSelectCamera(nextCamera);
+    if (moveFocus) {
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  const handleTablistKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (siblingCameras.length <= 1 || currentSiblingIndex < 0) return;
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      selectSiblingByIndex((currentSiblingIndex + 1) % siblingCameras.length, true);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      selectSiblingByIndex(
+        (currentSiblingIndex - 1 + siblingCameras.length) % siblingCameras.length,
+        true,
+      );
+    }
+  };
+
+  const handleMediaPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (siblingCameras.length <= 1) return;
+    swipeStartRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
+  };
+
+  const handleMediaPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start || start.pointerId !== event.pointerId) return;
+
+    const nextIndex = resolveSiblingSwipeIndex({
+      currentIndex: currentSiblingIndex,
+      total: siblingCameras.length,
+      deltaX: event.clientX - start.x,
+      deltaY: event.clientY - start.y,
+    });
+    if (nextIndex !== null) {
+      selectSiblingByIndex(nextIndex);
+    }
+  };
+
+  const handleMediaPointerCancel = () => {
+    swipeStartRef.current = null;
+  };
+
   const linkOnlyMetadata = [
     cam.area ?? null,
     cam.elevationM !== null ? `${cam.elevationM} moh.` : null,
@@ -125,6 +285,10 @@ export function CameraModal({
   ]
     .filter((item): item is string => Boolean(item))
     .join(" · ");
+
+  const nearbyWindLabel = nearbyWeather
+    ? formatRoadWeatherWindCompact(nearbyWeather.windSpeedMs)
+    : null;
 
   return (
     <div
@@ -136,6 +300,8 @@ export function CameraModal({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={isLocal ? "Lokalt webkamera" : "Vegkamera"}
@@ -169,6 +335,7 @@ export function CameraModal({
           </div>
 
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Lukk kamera"
@@ -180,38 +347,46 @@ export function CameraModal({
 
         <div className="space-y-3 p-4 sm:p-5">
           {siblingCameras.length > 1 ? (
-            <div
-              role="tablist"
-              aria-label="Velg kameraretning"
-              className="flex flex-wrap gap-1.5"
-            >
-              {siblingCameras.map((sibling, index) => {
-                const selected = sibling.id === camera.id;
-                const tabLabel =
-                  sibling.properties.orientation ??
-                  sibling.properties.direction ??
-                  `Retning ${index + 1}`;
-                return (
-                  <button
-                    key={sibling.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => {
-                      setFailedKey(null);
-                      onSelectCamera(sibling);
-                    }}
-                    className={joinClasses(
-                      "ui-focus-ring min-h-11 cursor-pointer rounded-button border px-3 py-1 text-xs font-semibold transition-colors lg:min-h-9",
-                      selected
-                        ? "border-ink bg-ink text-surface"
-                        : "border-line bg-fill text-ink hover:bg-fill-strong",
-                    )}
-                  >
-                    {tabLabel}
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="tablist"
+                aria-label="Velg kameraretning"
+                onKeyDown={handleTablistKeyDown}
+                className="flex flex-wrap gap-1.5"
+              >
+                {siblingCameras.map((sibling, index) => {
+                  const selected = sibling.id === camera.id;
+                  const tabLabel =
+                    sibling.properties.orientation ??
+                    sibling.properties.direction ??
+                    `Retning ${index + 1}`;
+                  return (
+                    <button
+                      key={sibling.id}
+                      ref={(el) => {
+                        tabRefs.current[index] = el;
+                      }}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => selectSiblingByIndex(index)}
+                      className={joinClasses(
+                        "ui-focus-ring min-h-11 cursor-pointer rounded-button border px-3 py-1 text-[13px] font-semibold transition-colors lg:min-h-9 lg:text-xs",
+                        selected
+                          ? "border-ink bg-ink text-surface"
+                          : "border-line bg-fill text-ink hover:bg-fill-strong",
+                      )}
+                    >
+                      {tabLabel}
+                    </button>
+                  );
+                })}
+              </div>
+              {currentSiblingIndex >= 0 ? (
+                <p className="text-[13px] text-muted">
+                  Retning {currentSiblingIndex + 1} av {siblingCameras.length}
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -237,7 +412,12 @@ export function CameraModal({
             </StatusNote>
           ) : null}
 
-          <div className="overflow-hidden rounded-control border border-line bg-fill">
+          <div
+            onPointerDown={handleMediaPointerDown}
+            onPointerUp={handleMediaPointerUp}
+            onPointerCancel={handleMediaPointerCancel}
+            className="overflow-hidden rounded-control border border-line bg-fill-strong touch-pan-y"
+          >
             {isVegvesenUnavailable ? (
               <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
                 <p className="text-sm font-bold text-ink">{reasonLabel}</p>
@@ -264,7 +444,7 @@ export function CameraModal({
                     href={cam.pageUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="ui-focus-ring inline-flex min-h-10 items-center rounded-button bg-ink px-3.5 py-2 text-xs font-semibold text-surface transition-opacity hover:opacity-90"
+                    className="ui-focus-ring inline-flex min-h-11 items-center rounded-button bg-ink px-3.5 py-2 text-[13px] font-semibold text-surface transition-opacity hover:opacity-90 lg:min-h-9 lg:text-xs"
                   >
                     Se webkamera hos kilde ↗
                   </a>
@@ -272,7 +452,7 @@ export function CameraModal({
                     <button
                       type="button"
                       onClick={handleManualRefresh}
-                      className="ui-focus-ring min-h-10 cursor-pointer rounded-button border border-outline bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
+                      className="ui-focus-ring min-h-11 cursor-pointer rounded-button border border-outline bg-surface px-3 py-2 text-[13px] font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9 lg:text-xs"
                     >
                       Prøv igjen
                     </button>
@@ -287,7 +467,7 @@ export function CameraModal({
                 alt={`${isLocal ? "Lokalt webkamera" : "Vegkamera"}: ${cam.name}${directionLabel ? ` mot ${directionLabel}` : ""}`}
                 referrerPolicy="no-referrer"
                 onError={() => setFailedKey(currentImageKey)}
-                className="aspect-[16/9] w-full bg-fill object-contain"
+                className="aspect-[16/9] w-full bg-fill-strong object-contain select-none"
               />
             )}
           </div>
@@ -297,25 +477,14 @@ export function CameraModal({
               <span className="font-semibold text-ink">
                 Nærmeste vegvær: {nearbyWeather.name}
               </span>
-              <span className="flex flex-wrap items-center gap-3 text-xs text-muted">
+              <span className="flex flex-wrap items-center gap-3 text-[13px] text-muted">
                 <span>
-                  Luft:{" "}
-                  {nearbyWeather.airTemperatureC !== null
-                    ? `${nearbyWeather.airTemperatureC.toFixed(1).replace(".", ",")} °C`
-                    : "—"}
+                  Luft: {formatRoadWeatherTempCompact(nearbyWeather.airTemperatureC)}
                 </span>
                 <span>
-                  Veg:{" "}
-                  {nearbyWeather.roadSurfaceTemperatureC !== null
-                    ? `${nearbyWeather.roadSurfaceTemperatureC.toFixed(1).replace(".", ",")} °C`
-                    : "—"}
+                  Veg: {formatRoadWeatherTempCompact(nearbyWeather.roadSurfaceTemperatureC)}
                 </span>
-                <span>
-                  Vind:{" "}
-                  {nearbyWeather.windSpeedMs !== null
-                    ? `${nearbyWeather.windSpeedMs.toFixed(1).replace(".", ",")} m/s`
-                    : "—"}
-                </span>
+                <span>Vind: {nearbyWindLabel ?? "—"}</span>
               </span>
             </div>
           ) : null}
@@ -331,11 +500,21 @@ export function CameraModal({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {onShowInMap ? (
+                <button
+                  type="button"
+                  onClick={() => onShowInMap(camera)}
+                  className="ui-focus-ring inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-button border border-outline bg-surface px-3 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9 lg:text-xs"
+                >
+                  <Icon name="location" size={16} />
+                  Vis i kartet
+                </button>
+              ) : null}
               <a
                 href={cam.pageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ui-focus-ring inline-flex min-h-11 items-center rounded-button border border-outline bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9"
+                className="ui-focus-ring inline-flex min-h-11 items-center rounded-button border border-outline bg-fill px-3 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9 lg:text-xs"
               >
                 {isLocal ? "Åpne hos kilde ↗" : "Vegvesen trafikk ↗"}
               </a>
@@ -343,7 +522,7 @@ export function CameraModal({
                 type="button"
                 onClick={handleManualRefresh}
                 disabled={refreshing}
-                className="ui-focus-ring min-h-11 cursor-pointer rounded-button bg-ink px-3 py-1.5 text-xs font-semibold text-surface transition-opacity hover:opacity-90 disabled:opacity-60 lg:min-h-9"
+                className="ui-focus-ring min-h-11 cursor-pointer rounded-button bg-ink px-3 py-1.5 text-[13px] font-semibold text-surface transition-opacity hover:opacity-90 disabled:opacity-60 lg:min-h-9 lg:text-xs"
               >
                 {refreshing ? "Oppdaterer…" : "Oppdater bilde"}
               </button>

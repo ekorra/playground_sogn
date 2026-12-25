@@ -314,7 +314,7 @@ const WEATHER_FIXTURE = {
   },
 };
 
-test("toggles Vegvesen cameras and road weather with modal, direction tabs, stale/unavailable warnings, and refresh", async ({
+test("loads cameras lazily on Kamera theme open with grouped cards, hide-unavailable switch, modal focus trap, Vis i kartet, and inline road weather", async ({
   page,
 }) => {
   let cameraFetchCount = 0;
@@ -368,10 +368,19 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
+  // Verify lazy loading on default Skred view before opening Kamera or toggling layers
+  await page.waitForTimeout(150);
+  expect(cameraFetchCount).toBe(0);
+  expect(localCameraFetchCount).toBe(0);
+  expect(weatherFetchCount).toBe(0);
+
+  // Opening Kamera theme fetches cameras once while keeping map layers OFF
+  const initialCamerasResponse = page.waitForResponse("**/api/vegvesen/cameras");
+  const initialLocalResponse = page.waitForResponse("**/api/cameras/local");
   await page.getByRole("button", { name: "Kamera", exact: true }).click();
+  await Promise.all([initialCamerasResponse, initialLocalResponse]);
   await expect(page).toHaveURL(/tema=kamera/);
 
-  // Verify lazy loading before toggling either layer
   const vegvesenControls = page.getByRole("region", {
     name: "Kameraer og vegvær",
   });
@@ -381,57 +390,66 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
   const weatherCheckbox = vegvesenControls.getByRole("checkbox", {
     name: "Vegværstasjoner",
   });
+  const hideUnavailableCheckbox = vegvesenControls.getByRole("checkbox", {
+    name: "Skjul utilgjengelige",
+  });
   await expect(camerasCheckbox).not.toBeChecked();
   await expect(weatherCheckbox).not.toBeChecked();
-  expect(cameraFetchCount).toBe(0);
-  expect(localCameraFetchCount).toBe(0);
+  await expect(hideUnavailableCheckbox).not.toBeChecked();
+  expect(cameraFetchCount).toBe(1);
+  expect(localCameraFetchCount).toBe(1);
   expect(weatherFetchCount).toBe(0);
 
-  // Toggle cameras ON
-  const initialCamerasResponse = page.waitForResponse("**/api/vegvesen/cameras");
-  const initialLocalResponse = page.waitForResponse("**/api/cameras/local");
-  await camerasCheckbox.check();
-  await Promise.all([initialCamerasResponse, initialLocalResponse]);
-  await expect(vegvesenControls.getByText("3/3")).toBeVisible();
+  // Open 2-column card grid is shown immediately without a "Vis kameraer (N)" button
   await expect(
-    vegvesenControls.getByText("1 utilgjengelige · 1 gamle (> 60 min)"),
+    vegvesenControls.getByText("1 utilgjengelig · 1 gammelt (> 60 min)"),
   ).toBeVisible();
-  await expect(
-    vegvesenControls.getByRole("button", { name: "Vis kameraer (3)" }),
-  ).toBeVisible();
-
-  // Filter to available cameras only and back to all
-  const statusGroup = vegvesenControls.getByRole("group", { name: "Kamerastatus" });
-  await statusGroup.getByRole("button", { name: "Tilgjengelige" }).click();
-  await expect(vegvesenControls.getByText("2/3")).toBeVisible();
-  await expect(
-    vegvesenControls.getByRole("button", { name: "Vis kameraer (2)" }),
-  ).toBeVisible();
-
-  await statusGroup.getByRole("button", { name: "Alle" }).click();
-  await expect(vegvesenControls.getByText("3/3")).toBeVisible();
-
-  // Toggle road weather stations ON
-  const initialWeatherResponse = page.waitForResponse("**/api/vegvesen/weather");
-  await weatherCheckbox.check();
-  await initialWeatherResponse;
-  await expect(
-    vegvesenControls.getByRole("button", { name: "Vis målestasjoner (2)" }),
-  ).toBeVisible();
-
-  // Open camera list and select Sogndalsfjøra (Kaupanger)
-  await vegvesenControls.getByRole("button", { name: "Vis kameraer (3)" }).click();
   const cameraList = vegvesenControls.getByRole("list", {
     name: "Liste over kameraer",
   });
-  await cameraList.getByRole("button", { name: /Sogndalsfjøra.*Kaupanger/ }).click();
+  await expect(cameraList).toBeVisible();
+  // Sogndalsfjøra's two directions are grouped into one card, Gaularfjellet is separate
+  await expect(cameraList.getByRole("listitem")).toHaveCount(2);
+  await expect(cameraList.getByText("2 retninger")).toBeVisible();
+  const gaularCardBtn = cameraList.getByRole("button", { name: /Gaularfjellet/ });
+  await expect(gaularCardBtn).toContainText("Utilgjengelig");
 
-  // Verify camera modal with nearby weather and cacheBuster image
+  // Filter out unavailable cameras and restore
+  await hideUnavailableCheckbox.check();
+  await expect(cameraList.getByRole("listitem")).toHaveCount(1);
+  await expect(gaularCardBtn).toBeHidden();
+
+  await hideUnavailableCheckbox.uncheck();
+  await expect(cameraList.getByRole("listitem")).toHaveCount(2);
+  await expect(gaularCardBtn).toBeVisible();
+
+  // Toggle road weather stations ON -> inline list appears immediately
+  const initialWeatherResponse = page.waitForResponse("**/api/vegvesen/weather");
+  await weatherCheckbox.check();
+  await initialWeatherResponse;
+  const weatherList = vegvesenControls.getByRole("list", {
+    name: "Liste over vegværstasjoner",
+  });
+  await expect(weatherList).toBeVisible();
+
+  // Select Sogndalsfjøra card -> modal opens with focus inside and traps Tab/Shift+Tab
+  const sogndalBtn = cameraList.getByRole("button", { name: /Sogndalsfjøra.*Kaupanger/ });
+  await sogndalBtn.click();
+
   const modal = page.getByRole("dialog", { name: "Vegkamera" });
   await expect(modal).toBeVisible();
+  const closeBtn = modal.getByRole("button", { name: "Lukk kamera" });
+  const refreshBtn = modal.getByRole("button", { name: "Oppdater bilde" });
+  await expect(closeBtn).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(refreshBtn).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(closeBtn).toBeFocused();
+
   await expect(modal.getByText("Rv 5", { exact: true })).toBeVisible();
   await expect(modal.getByText(/Oppdatert \d{2}\.\d{2}\.\d{4}/)).toBeVisible();
   await expect(modal.getByText("Nærmeste vegvær: Rv 55 Turtagrø")).toBeVisible();
+  await expect(modal.getByText("Retning 1 av 2")).toBeVisible();
 
   const modalImg = modal.locator("img");
   await expect(modalImg).toBeVisible();
@@ -441,7 +459,7 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
 
   // Manual refresh increments cacheBuster and refetches camera metadata
   const refreshCameraResponse = page.waitForResponse("**/api/vegvesen/cameras");
-  await modal.getByRole("button", { name: "Oppdater bilde" }).click();
+  await refreshBtn.click();
   await refreshCameraResponse;
   const refreshedSrc = await modalImg.getAttribute("src");
   expect(refreshedSrc).toContain("cacheBuster=");
@@ -450,25 +468,32 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
   // Switch sibling direction tab to stale Fjærland view
   await modal.getByRole("tab", { name: "Fjærland" }).click();
   await expect(modal.getByText(/Gammelt bilde:/)).toBeVisible();
+  await expect(modal.getByText("Retning 2 av 2")).toBeVisible();
 
-  // Close modal and open unavailable camera Gaularfjellet
+  // "Vis i kartet" enables camera layer on map and closes modal without extra fetch
+  await modal.getByRole("button", { name: "Vis i kartet" }).click();
+  await expect(modal).toBeHidden();
+  await expect(camerasCheckbox).toBeChecked();
+  expect(cameraFetchCount).toBe(2);
+
+  // Re-open Sogndalsfjøra and confirm closing restores focus to the opener card
+  await sogndalBtn.click();
+  await expect(modal).toBeVisible();
   await modal.getByRole("button", { name: "Lukk kamera" }).click();
   await expect(modal).toBeHidden();
+  await expect(sogndalBtn).toBeFocused();
 
-  await cameraList.getByRole("button", { name: /Gaularfjellet/ }).click();
+  // Open unavailable camera Gaularfjellet and close with Escape -> focus returns
+  await gaularCardBtn.click();
   await expect(modal).toBeVisible();
   await expect(modal.getByRole("alert")).toContainText("Utilgjengelig (kamerafeil)");
   await expect(modal.locator("img")).toHaveCount(0);
 
-  // Escape closes modal
   await page.keyboard.press("Escape");
   await expect(modal).toBeHidden();
+  await expect(gaularCardBtn).toBeFocused();
 
-  // Open weather station list and inspect Turtagrø detail panel
-  await vegvesenControls.getByRole("button", { name: "Vis målestasjoner (2)" }).click();
-  const weatherList = vegvesenControls.getByRole("list", {
-    name: "Liste over vegværstasjoner",
-  });
+  // Inspect Turtagrø road weather detail panel
   await weatherList.getByRole("button", { name: /Rv 55 Turtagrø/ }).click();
 
   const weatherPanel = page.getByRole("region", {
@@ -489,18 +514,14 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
   await weatherPanel.getByRole("button", { name: "Lukk vegværstasjon" }).click();
   await expect(weatherPanel).toBeHidden();
 
-  // Turn both layers off
+  // Turn both map layers off -> camera cards stay visible, weather list hides
   await camerasCheckbox.uncheck();
   await weatherCheckbox.uncheck();
-  await expect(
-    vegvesenControls.getByRole("button", { name: /Vis kameraer/ }),
-  ).toBeHidden();
-  await expect(
-    vegvesenControls.getByRole("button", { name: /Vis målestasjoner/ }),
-  ).toBeHidden();
+  await expect(cameraList).toBeVisible();
+  await expect(weatherList).toBeHidden();
 });
 
-test("displays local cameras alongside Vegvesen with source filter, object-contain image refresh, and link-only fallbacks", async ({
+test("displays Fjell cameras before Veg with type filter, object-contain lazy cards, and link-only fallbacks", async ({
   page,
 }) => {
   const singleVegvesenFixture = {
@@ -555,27 +576,52 @@ test("displays local cameras alongside Vegvesen with source filter, object-conta
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Kamera", exact: true }).click();
-
-  const controls = page.getByRole("region", { name: "Kameraer og vegvær" });
   const initialResponses = Promise.all([
     page.waitForResponse("**/api/vegvesen/cameras"),
     page.waitForResponse("**/api/cameras/local"),
   ]);
-  await controls.getByRole("checkbox", { name: "Webkameraer" }).check();
+  await page.getByRole("button", { name: "Kamera", exact: true }).click();
   await initialResponses;
 
-  await expect(controls.getByText("4/4")).toBeVisible();
-
-  const sourceGroup = controls.getByRole("group", { name: "Kilde" });
-  await sourceGroup.getByRole("button", { name: "Vegvesen" }).click();
-  await expect(controls.getByText("1/1")).toBeVisible();
-
-  await sourceGroup.getByRole("button", { name: "Lokale" }).click();
-  await expect(controls.getByText("3/3")).toBeVisible();
-
-  await controls.getByRole("button", { name: "Vis kameraer (3)" }).click();
+  const controls = page.getByRole("region", { name: "Kameraer og vegvær" });
   const cameraList = controls.getByRole("list", { name: "Liste over kameraer" });
+  await expect(cameraList.getByRole("listitem")).toHaveCount(4);
+
+  // Fjell (local) cameras appear before Veg (Vegvesen), sorted by name
+  const allItemTexts = await cameraList.getByRole("listitem").allTextContents();
+  expect(allItemTexts[0]).toContain("Link-only Testkamera");
+  expect(allItemTexts[1]).toContain("Hodlekve");
+  expect(allItemTexts[2]).toContain("Rindabotn");
+  expect(allItemTexts[3]).toContain("Sogndalsfjøra");
+
+  const typeGroup = controls.getByRole("group", { name: "Type" });
+  await typeGroup.getByRole("button", { name: "Veg" }).click();
+  await expect(cameraList.getByRole("listitem")).toHaveCount(1);
+
+  await typeGroup.getByRole("button", { name: "Fjell" }).click();
+  await expect(cameraList.getByRole("listitem")).toHaveCount(3);
+
+  // Verify lazy object-contain image and unknown timestamp label on Hodlekve card
+  const hodlekveCard = cameraList.getByRole("listitem").filter({ hasText: "Hodlekve" });
+  await expect(hodlekveCard.getByText("Tidspunkt ukjent")).toBeVisible();
+  const hodlekveCardImg = hodlekveCard.locator("img");
+  await expect(hodlekveCardImg).toHaveClass(/object-contain/);
+  await expect(hodlekveCardImg).toHaveAttribute("loading", "lazy");
+
+  // Link-only card renders external link directly without trying to embed an image
+  const linkOnlyCard = cameraList
+    .getByRole("listitem")
+    .filter({ hasText: "Link-only Testkamera" });
+  await expect(
+    linkOnlyCard.getByRole("link", { name: "Se bildet hos kilden ↗" }),
+  ).toHaveAttribute("href", "https://www.sognskisenter.no/webcams");
+  await expect(linkOnlyCard.locator("img")).toHaveCount(0);
+
+  // Rindabotn card image fails (HTTP 500) -> neutral card fallback link
+  const rindabotnCard = cameraList.getByRole("listitem").filter({ hasText: "Rindabotn" });
+  await expect(
+    rindabotnCard.getByRole("link", { name: "Se bildet hos kilden ↗" }),
+  ).toHaveAttribute("href", "https://www.sogndalskisenter.no/sno-og-vaer");
 
   // Open Hodlekve: direct embed with object-contain, attribution, source link, and ?t= refresh
   await cameraList.getByRole("button", { name: /Hodlekve/ }).click();
@@ -660,26 +706,21 @@ test("keeps local cameras available when Vegvesen cameras API fails", async ({ p
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Kamera", exact: true }).click();
-
-  const controls = page.getByRole("region", { name: "Kameraer og vegvær" });
   const responses = Promise.all([
     page.waitForResponse("**/api/vegvesen/cameras"),
     page.waitForResponse("**/api/cameras/local"),
   ]);
-  await controls.getByRole("checkbox", { name: "Webkameraer" }).check();
+  await page.getByRole("button", { name: "Kamera", exact: true }).click();
   await responses;
 
+  const controls = page.getByRole("region", { name: "Kameraer og vegvær" });
   await expect(controls.getByRole("alert")).toContainText(
     "Kunne ikke hente vegkameraer fra Statens vegvesen akkurat nå.",
   );
-  await expect(controls.getByText("3/3")).toBeVisible();
+  const cameraList = controls.getByRole("list", { name: "Liste over kameraer" });
+  await expect(cameraList.getByRole("listitem")).toHaveCount(3);
 
-  await controls.getByRole("button", { name: "Vis kameraer (3)" }).click();
-  await controls
-    .getByRole("list", { name: "Liste over kameraer" })
-    .getByRole("button", { name: /Hodlekve/ })
-    .click();
+  await cameraList.getByRole("button", { name: /Hodlekve/ }).click();
 
   const localModal = page.getByRole("dialog", { name: "Lokalt webkamera" });
   await expect(localModal).toBeVisible();

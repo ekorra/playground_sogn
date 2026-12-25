@@ -29,6 +29,7 @@ npm run dev
 | `npm run typecheck` | Kjører TypeScript-sjekk |
 | `npm run test` | Kjører alle enhets- og integrasjonstester (Vitest) |
 | `npm run test:e2e` | Kjører Playwright E2E-tester fra beskyttet `e2e/` |
+| `npx backlog.md browser` | Åpner redigerbar Backlog.md-tavle lokalt (port `6420`) |
 
 ## Dokumentasjon og oppgaver
 - [AGENTS.md](./AGENTS.md) — Arbeidsregler (inkl. beskyttet `e2e/`, Git/PR-flyt og CI-krav)

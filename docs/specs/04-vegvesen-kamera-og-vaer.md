@@ -1,6 +1,6 @@
 # Spec 04: Statens vegvesen (vegkameraer og værstasjoner)
 
-**Status:** Implemented  
+**Status:** Done (PR #8, `0691a02`)  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-005`
 
@@ -12,7 +12,7 @@ Vise relevante **vegkameraer** og **vegværstasjoner** fra Statens vegvesen på 
 - **Valgt kilde:** Statens vegvesen **OGC API Features** (`https://ogckart-sn1.atlas.vegvesen.no/ogc/features/v1`), åpent og nøkkelfritt under **NLOD**:
   1. **Vegkameraer:** `GET /collections/datex_3_1%3ACctvSimple_v2/items?f=application%2Fjson&limit=1000&bbox={minLon},{minLat},{maxLon},{maxLat}`
      - Verifiserte `UPPER_SNAKE_CASE`-felter: `CAMERA_ID`, `RECORD_ID`, `DESCRIPTION`, `ORIENTATION_DESCRIPTION`, `ROAD_NUMBER`, `STILL_IMAGE_URL`, `STILL_IMAGE_FORMAT`, `STILL_IMAGE_SERVICE_LEVEL`, `STATUS_STILL_IMAGE_SERVICE_LEVEL`, `STATUS_STILL_IMAGE_AVAILABILITY`, `PUBLICATION_TIME`, `LAST_UPDATE_TIME`, samt punktgeometri `[lon, lat]`.
-     - Stillbilder hentes direkte fra tillatt opprinnelse `https://kamera.atlas.vegvesen.no/api/images/{cameraId}` (JPEG uten `ETag`/`Last-Modified`; manuell oppdatering legger på `?cacheBuster=<timestamp>`).
+     - Stillbilder hentes direkte i nettleser (`referrerPolicy="no-referrer"`, 0 kr bilde-egress over Cloud Run) fra tillatt opprinnelse `https://kamera.atlas.vegvesen.no/api/images/{cameraId}` (JPEG uten `ETag`/`Last-Modified`; manuell oppdatering legger på monotont `?cacheBuster=<timestamp>` via `Math.max(Date.now(), prev + 1)`).
      - Flere kameraretninger på samme punkt (`_1`, `_2`, ...) beholdes som egne kilder slik at brukeren kan bytte retning i kameramodalen.
   2. **Vegværstasjoner:** `GET /collections/datex_3_1%3AWeatherSimple_v2/items?f=application%2Fjson&limit=500&bbox={minLon},{minLat},{maxLon},{maxLat}`
      - Verifiserte `UPPER_SNAKE_CASE`-felter: `REFERENCE_ID`, `RECORD_ID`, `LOCATION_DESCRIPTION`, `ROAD_NUMBER`, `COUNTY`, `MEASUREMENT_TIME`, `VALID_AT_TIME`, `PUBLICATION_TIME`, `AIR_TEMPERATURE` (°C), `ROAD_SURFACE_TEMPERATURE` (°C), `WIND_SPEED` (m/s), `MAXIMUM_WIND_SPEED` (m/s), `WIND_DIRECTION_BEARING` (grader), `WIND_DIRECTION_COMPASS`, `PRECIPITATION_INTENSITY` (mm/t), `PRECIPITATION_TYPE`, `RELATIVE_HUMIDITY` (%), `DEW_POINT_TEMPERATURE` (°C), `DEPTH_OF_SNOW` (mm — Statens vegvesen leverer snødybde på veg i millimeter), `MINIMUM_VISIBILITY_DISTANCE` (m), samt punktgeometri `[lon, lat]`.
@@ -20,7 +20,7 @@ Vise relevante **vegkameraer** og **vegværstasjoner** fra Statens vegvesen på 
   - **Paginering & sikkerhet:** Klienten følger `links[rel="next"]` kun når URL-ens origin matcher `https://ogckart-sn1.atlas.vegvesen.no`, med maks 5 sider og 10 s timeout. Kun `https://kamera.atlas.vegvesen.no/api/images/{cameraId}` godtas som bilde-URL.
 
 ## Delt datamodell (kompatibel med Spec 05 / `task-006`)
-Felles `CameraSource`-interface i `src/types/vegvesen.ts` med `provider: "vegvesen" | "local"`, `id`, `name`, `lat`, `lon`, `elevationM`, `orientation`, `roadNumber`, `roadLabel`, `imageUrl`, `pageUrl`, `updatedAt`, `publicationTime`, `status`, `rawAvailability`, `freshness`, `ageMinutes`, `attribution` og `embedAllowed`.
+Felles `CameraSource`-interface ble innført i `src/types/vegvesen.ts` i `task-005` og senere trukket ut til `src/types/cameras.ts` (re-eksportert fra `src/types/vegvesen.ts`) i `task-006`, med `provider: "vegvesen" | "local"`, `id`, `name`, `lat`, `lon`, `elevationM`, `orientation`, `roadNumber`, `roadLabel`, `imageUrl`, `pageUrl`, `updatedAt`, `publicationTime`, `status`, `rawAvailability`, `freshness`, `ageMinutes`, `attribution` og `embedAllowed`.
 
 ## API-endepunkter (server-side proxy)
 - `GET /api/vegvesen/cameras?availableOnly=<true|false>`
@@ -49,7 +49,7 @@ Felles `CameraSource`-interface i `src/types/vegvesen.ts` med `provider: "vegves
 ## UI-arkitektur (integrert i `SogndalMap` på `/`)
 - **Lazy loading:** Både **Vegkameraer** og **Vegværstasjoner** starter avslått slik at ingen ekstra API-kall gjøres ved første sidelast.
 - **Kontrollpanel (`VegvesenLayerControls`):** Plassert under `RegobsLayerControls` i øvre høyre stabel. Uavhengige avkrysningsbokser, kamerafilter (`Alle` / `Tilgjengelige`), antall gamle/utilgjengelige, og kollapserbare lister (`Vis kameraer (N)` / `Vis målestasjoner (N)`).
-- **Lagrekkefølge (z-order):** Bakgrunnskart → Utløpssoner (KAST) → Bratthetskart → Punktlag (Regobs / Vegvesen kamera & vær). Cluster-tallslag legges kun til når kartstilen har `glyphs`.
+- **Lagrekkefølge (z-order):** Bakgrunnskart → Utløpssoner (KAST) → Bratthetskart → Punktlag (Regobs / Vegvesen kamera & vær), holdt over raster-overlegg via `getFirstPointOverlayLayerId`. Cluster-tallslag legges kun til når kartstilen har `glyphs`, og canvas-genererte kameraikoner (`map.addImage`) sikres med `try/catch` og sirkel-fallback.
 - **Kameramodal (`CameraModal`):** Tilgjengelig dialog med retningsfaner for flere kameraer på samme sted, tydelig status-/ferskhetsvarsel, tidsstempel (med merknad om at metadata-tidspunkt ikke garanterer opptakstidspunkt), knapp for manuell oppdatering (`Oppdater bilde` med cache-buster), feilvisning ved utilgjengelig bilde, fallback-lenke når `embedAllowed: false`, nærliggende værmåling (hvis lastet og innen ~2 km) og NLOD-kreditering.
 - **Vegvær-detaljpanel (`VegvesenWeatherDetailPanel`):** Nedre midt, viser lufttemp, vegbanetemp (med frostmarkering `<= 0.5 °C`), vind/kast/retning, nedbør/type, evt. luftfuktighet, duggpunkt, sikt og snødybde på veg, manuell oppdatering og NLOD-kreditering.
 - **Kildekreditering:** Lenke til `Statens vegvesen` (`https://www.vegvesen.no/trafikk/`) i nedre høyre kildelinje.

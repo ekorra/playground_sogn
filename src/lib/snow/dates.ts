@@ -352,6 +352,12 @@ export function rolloverSnowDates(
         periodFrom = addDays(prev.periodFrom, deltaDays);
       }
     } else if (
+      prev.periodFrom === addDays(prevTodayOslo, -9) &&
+      prev.periodTo === addDays(prevTodayOslo, 6)
+    ) {
+      periodFrom = addDays(prev.periodFrom, deltaDays);
+      periodTo = addDays(prev.periodTo, deltaDays);
+    } else if (
       prev.periodFrom === prevTodayOslo &&
       prev.periodTo === addDays(prevTodayOslo, SNOW_FORECAST_HORIZON_DAYS)
     ) {

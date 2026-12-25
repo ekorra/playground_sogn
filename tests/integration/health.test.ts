@@ -2,24 +2,27 @@ import { afterEach, describe, expect, it } from "vitest";
 import { GET } from "@/app/api/health/route";
 
 describe("GET /api/health", () => {
-  const originalCommitSha = process.env.APP_COMMIT_SHA;
-  const originalRevision = process.env.K_REVISION;
+  const originalEnv = {
+    APP_COMMIT_SHA: process.env.APP_COMMIT_SHA,
+    NEXT_PUBLIC_APP_COMMIT_SHA: process.env.NEXT_PUBLIC_APP_COMMIT_SHA,
+    GITHUB_SHA: process.env.GITHUB_SHA,
+    K_REVISION: process.env.K_REVISION,
+  };
 
   afterEach(() => {
-    if (originalCommitSha === undefined) {
-      delete process.env.APP_COMMIT_SHA;
-    } else {
-      process.env.APP_COMMIT_SHA = originalCommitSha;
-    }
-    if (originalRevision === undefined) {
-      delete process.env.K_REVISION;
-    } else {
-      process.env.K_REVISION = originalRevision;
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
     }
   });
 
   it("returns HTTP 200 with ok status, version metadata, and no-store cache header", async () => {
     delete process.env.APP_COMMIT_SHA;
+    delete process.env.NEXT_PUBLIC_APP_COMMIT_SHA;
+    delete process.env.GITHUB_SHA;
     delete process.env.K_REVISION;
 
     const response = await GET();
@@ -37,6 +40,8 @@ describe("GET /api/health", () => {
   });
 
   it("exposes APP_COMMIT_SHA (with shortSha) and Cloud Run K_REVISION when set", async () => {
+    delete process.env.NEXT_PUBLIC_APP_COMMIT_SHA;
+    delete process.env.GITHUB_SHA;
     process.env.APP_COMMIT_SHA = "8ccf84c45ba1463be6e5ed533a2a11731b7c2a54";
     process.env.K_REVISION = "playground-sogn-00012-abc";
 

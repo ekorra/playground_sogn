@@ -341,7 +341,6 @@ test("opens fullscreen CameraModal with >=48px close button and fits 3D controls
   const nav = page.getByRole("navigation", { name: "Temaer" });
   await nav.getByRole("button", { name: "Kamera", exact: true }).click();
   await page.getByRole("checkbox", { name: "Webkameraer" }).check();
-  await page.getByRole("button", { name: "Vis kameraer (1)" }).click();
   await page.getByRole("button", { name: /Sogndalsfjøra.*Kaupanger/ }).click();
 
   const modal = page.getByRole("dialog", { name: "Vegkamera" });

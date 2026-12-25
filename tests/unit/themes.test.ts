@@ -79,7 +79,7 @@ describe("themes config and desktop shell contracts", () => {
       "src/components/snow/SnowPointDetailPanel.tsx",
       "src/components/weather/SkiSpotBar.tsx",
       "src/components/weather/WeatherDetailPanel.tsx",
-      "src/components/vegvesen/VegvesenLayerControls.tsx",
+      "src/components/themes/CameraTheme.tsx",
       "src/components/vegvesen/VegvesenWeatherDetailPanel.tsx",
       "src/components/vegvesen/CameraModal.tsx",
       "src/components/AuthStatus.tsx",

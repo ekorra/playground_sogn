@@ -9,6 +9,14 @@ import {
   useState,
 } from "react";
 import type maplibregl from "maplibre-gl";
+import {
+  areCamerasAtSameSite,
+  compareCamerasFjellFirst,
+  compareSiblingCameras,
+  countCameraIssues,
+  groupCamerasBySite,
+  shouldFetchCameras,
+} from "@/lib/cameras/view-model";
 import { localCameraToFeature } from "@/lib/cameras/local-cameras";
 import { distanceKm } from "@/lib/geo";
 import {
@@ -29,11 +37,6 @@ import type {
 
 const NEARBY_WEATHER_MAX_KM = 2.0;
 
-function getCameraSitePrefix(cameraId: string): string | null {
-  const match = /^(\d+)_\d+$/.exec(cameraId);
-  return match ? match[1] : null;
-}
-
 const getCameraId = (feature: CameraFeature) => feature.id;
 
 export interface CamerasMapRefs {
@@ -46,6 +49,7 @@ interface UseCamerasParams {
   readonly mapRef: RefObject<maplibregl.Map | null>;
   readonly styleLoadedRef: RefObject<boolean>;
   readonly enabled: boolean;
+  readonly themeOpen?: boolean;
   readonly onToggleEnabled: () => void;
   readonly selection: MapSelection;
   readonly weatherData: VegvesenWeatherResponse | null;
@@ -54,13 +58,15 @@ interface UseCamerasParams {
 }
 
 /**
- * Styrer lazy henting av Vegvesen- og lokale webkameraer, filtrering,
- * søskenretninger, nærmeste vegværstasjon og kartlagssynkronisering.
+ * Styrer lazy henting av Vegvesen- og lokale webkameraer (når temaet åpnes
+ * eller kartlaget slås på), filtrering, gruppering, nærmeste vegværstasjon
+ * og kartlagssynkronisering.
  */
 export function useCameras({
   mapRef,
   styleLoadedRef,
   enabled,
+  themeOpen = false,
   onToggleEnabled,
   selection,
   weatherData,
@@ -70,6 +76,7 @@ export function useCameras({
   const camerasEnabledRef = useRef(false);
   const filteredCamerasRef = useRef<readonly CameraFeature[]>([]);
   const selectedCameraIdRef = useRef<string | null>(null);
+  const fetchedTickRef = useRef<number | null>(null);
 
   const [cameraSourceFilter, setCameraSourceFilter] =
     useState<CameraSourceFilter>("all");
@@ -80,12 +87,16 @@ export function useCameras({
   const [camerasError, setCamerasError] = useState<string | null>(null);
   const [localCamerasError, setLocalCamerasError] = useState<string | null>(null);
   const [camerasRefreshTick, setCamerasRefreshTick] = useState(0);
+  const [camerasImageVersion, setCamerasImageVersion] = useState<number | null>(null);
   const [lastSelected, setLastSelected] = useState<CameraFeature | null>(null);
 
   const selectedCameraId = selection.kind === "camera" ? selection.cameraId : null;
+  const shouldLoad = enabled || themeOpen;
 
   const allCameras = useMemo<readonly CameraFeature[]>(() => {
-    return [...localCameras, ...(camerasData?.features ?? [])];
+    return [...localCameras, ...(camerasData?.features ?? [])].sort(
+      compareCamerasFjellFirst,
+    );
   }, [localCameras, camerasData]);
 
   const sourceFilteredCameras = useMemo<readonly CameraFeature[]>(() => {
@@ -101,6 +112,11 @@ export function useCameras({
       (feature) => feature.properties.status === "available",
     );
   }, [sourceFilteredCameras, camerasAvailableOnly]);
+
+  const cameraGroups = useMemo(
+    () => groupCamerasBySite(filteredCameras),
+    [filteredCameras],
+  );
 
   const selectedCamera = useMemo(
     () =>
@@ -118,21 +134,9 @@ export function useCameras({
 
   const siblingCameras = useMemo<readonly CameraFeature[]>(() => {
     if (!selectedCamera) return [];
-    const targetProvider = selectedCamera.properties.provider;
-    const targetPrefix =
-      targetProvider === "vegvesen" ? getCameraSitePrefix(selectedCamera.id) : null;
-    const targetLat = selectedCamera.properties.lat.toFixed(4);
-    const targetLon = selectedCamera.properties.lon.toFixed(4);
-
-    return allCameras.filter((feature) => {
-      if (feature.properties.provider !== targetProvider) return false;
-      const sameSpot =
-        feature.properties.lat.toFixed(4) === targetLat &&
-        feature.properties.lon.toFixed(4) === targetLon;
-      if (sameSpot) return true;
-      if (!targetPrefix) return false;
-      return getCameraSitePrefix(feature.id) === targetPrefix;
-    });
+    return allCameras
+      .filter((feature) => areCamerasAtSameSite(selectedCamera, feature))
+      .sort(compareSiblingCameras);
   }, [selectedCamera, allCameras]);
 
   const nearbyWeather = useMemo<VegvesenWeatherStation | null>(() => {
@@ -163,11 +167,21 @@ export function useCameras({
   }, [enabled, filteredCameras, selectedCamera]);
 
   useEffect(() => {
-    if (!enabled) {
+    const prevFetchedTick = fetchedTickRef.current;
+    if (
+      !shouldFetchCameras({
+        layerEnabled: shouldLoad,
+        themeOpen: shouldLoad,
+        lastFetchedTick: prevFetchedTick,
+        refreshTick: camerasRefreshTick,
+      })
+    ) {
       return;
     }
 
     const controller = new AbortController();
+    let settled = false;
+    fetchedTickRef.current = camerasRefreshTick;
     const fetchCache: RequestCache = camerasRefreshTick > 0 ? "no-store" : "default";
     setCamerasLoading(true);
     setCamerasError(null);
@@ -218,12 +232,18 @@ export function useCameras({
       })
       .finally(() => {
         if (!controller.signal.aborted) {
+          settled = true;
           setCamerasLoading(false);
         }
       });
 
-    return () => controller.abort();
-  }, [enabled, camerasRefreshTick]);
+    return () => {
+      controller.abort();
+      if (!settled) {
+        fetchedTickRef.current = prevFetchedTick;
+      }
+    };
+  }, [shouldLoad, camerasRefreshTick]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -255,27 +275,41 @@ export function useCameras({
     [mapRef, onSelectCameraId],
   );
 
+  const handleShowCameraInMap = useCallback(
+    (feature: CameraFeature) => {
+      if (!enabled) {
+        onToggleEnabled();
+      }
+      onClearCameraSelection();
+      const map = mapRef.current;
+      if (map) {
+        const [lng, lat] = feature.geometry.coordinates;
+        map.easeTo({
+          center: [lng, lat],
+          zoom: Math.max(map.getZoom(), 12.5),
+          duration: 450,
+        });
+      }
+    },
+    [enabled, mapRef, onClearCameraSelection, onToggleEnabled],
+  );
+
   const handleToggleCameras = useCallback(() => {
-    if (enabled) {
+    if (enabled && !themeOpen) {
       onClearCameraSelection();
     }
     onToggleEnabled();
-  }, [enabled, onClearCameraSelection, onToggleEnabled]);
+  }, [enabled, themeOpen, onClearCameraSelection, onToggleEnabled]);
 
   const handleRefreshCameras = useCallback(() => {
+    setCamerasImageVersion((prev) => Math.max(Date.now(), (prev ?? 0) + 1));
     setCamerasRefreshTick((prev) => prev + 1);
   }, []);
 
-  const staleCameraCount = sourceFilteredCameras.filter(
-    (feature) =>
-      feature.properties.provider === "vegvesen" &&
-      feature.properties.freshness === "stale",
-  ).length;
-  const unavailableCameraCount = sourceFilteredCameras.filter(
-    (feature) =>
-      feature.properties.provider === "vegvesen" &&
-      feature.properties.status === "unavailable",
-  ).length;
+  const issueCounts = useMemo(
+    () => countCameraIssues(sourceFilteredCameras),
+    [sourceFilteredCameras],
+  );
 
   const camerasMapRefs = useMemo<CamerasMapRefs>(
     () => ({
@@ -293,12 +327,14 @@ export function useCameras({
     setCamerasAvailableOnly,
     camerasData,
     visibleCameras: filteredCameras,
+    cameraGroups,
     totalCameraCount: sourceFilteredCameras.length,
-    staleCameraCount,
-    unavailableCameraCount,
+    staleCameraCount: issueCounts.staleCount,
+    unavailableCameraCount: issueCounts.unavailableCount,
     camerasLoading,
     camerasError,
     localCamerasError,
+    camerasImageVersion,
     selectedCamera,
     siblingCameras,
     nearbyWeather,
@@ -306,5 +342,6 @@ export function useCameras({
     handleToggleCameras,
     handleRefreshCameras,
     handleSelectCamera,
+    handleShowCameraInMap,
   };
 }

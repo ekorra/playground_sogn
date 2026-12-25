@@ -43,10 +43,10 @@ Felles `CameraSource`-interface i `src/types/cameras.ts` (`provider: "vegvesen" 
 
 ## UI-krav (integrert med `task-005` i `SogndalMap`)
 - Gjenbruk felles kamerapunkt-lag og kameramodal fra `task-005` — ingen duplisering.
-- Hent `/api/cameras/local` lazy sammen med `/api/vegvesen/cameras` (via `Promise.allSettled` slik at lokale kameraer vises uavhengig av om Vegvesen-API-et feiler).
-- Vis tydelig visuell forskjell på kilde (`Lokalt kamera` vs. `Statens vegvesen`) på markør/badge og i modal, samt enkel kildefiltrering (**Alle / Vegvesen / Lokale**) i kamerakontrollen (`Kameraer og vegvær`).
+- Hent `/api/cameras/local` lazy sammen med `/api/vegvesen/cameras` første gang **Kamera**-temaet åpnes eller kartlaget **Webkameraer** slås på (via `Promise.allSettled` slik at lokale kameraer vises uavhengig av om Vegvesen-API-et feiler).
+- Vis **Fjell** (`local`) før **Veg** (`vegvesen`) i `CameraTheme` med filter (`Type`: **Alle / Fjell / Veg**), ubeskårne bildekort (`object-contain`, `loading="lazy"`, `aspect-[16/10]`, `bg-fill-strong`), «Tidspunkt ukjent» når alder mangler, samt fallback-lenke **«Se bildet hos kilden ↗»** ved `embedAllowed: false` eller `onError`.
 - I kameramodalen:
-  - `"embed"`-modus: ubeskåret `<img>` (`object-contain`), stedsnavn, område, høyde (`moh.`), attribusjon, knapp for manuell oppdatering og lenke **«Åpne hos kilde ↗»**.
+  - `"embed"`-modus: ubeskåret `<img>` (`object-contain`), stedsnavn, område, høyde (`moh.`), attribusjon, **Vis i kartet**, knapp for manuell oppdatering og lenke **«Åpne hos kilde ↗»**.
   - `"link-only"`-modus (`embedAllowed: false` eller `onError`): pent kort med metadata, attribusjon og primærknapp **«Se webkamera hos kilde ↗»** (`target="_blank" rel="noopener noreferrer"`).
 
 ## Akseptansekriterier og testkrav

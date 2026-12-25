@@ -10,8 +10,8 @@ import { Terrain3DControls } from "@/components/map/Terrain3DControls";
 import { MapControls } from "@/components/shell/MapControls";
 import { SnowLayerControls } from "@/components/snow/SnowLayerControls";
 import { AvalancheTheme } from "@/components/themes/AvalancheTheme";
+import { CameraTheme } from "@/components/themes/CameraTheme";
 import { WeatherTheme } from "@/components/themes/WeatherTheme";
-import { VegvesenLayerControls } from "@/components/vegvesen/VegvesenLayerControls";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
 import type { SkiSpot } from "@/config/ski-spots";
 import type { MapThemeId } from "@/config/themes";
@@ -51,9 +51,9 @@ export interface PanelGroups {
     React.ComponentProps<typeof RegobsObservationList>,
     "embedded"
   >;
-  readonly vegvesenControlsProps: Omit<
-    React.ComponentProps<typeof VegvesenLayerControls>,
-    "camerasEnabled" | "weatherEnabled" | "embedded"
+  readonly cameraThemeProps: Omit<
+    React.ComponentProps<typeof CameraTheme>,
+    "camerasEnabled" | "weatherEnabled"
   >;
   readonly terrainControlsProps: Omit<
     React.ComponentProps<typeof Terrain3DControls>,
@@ -146,13 +146,13 @@ export function buildPanelGroups(params: {
       selectedObservation: regobs.selectedObservation,
       onSelectObservation: regobs.handleSelectObservation,
     },
-    vegvesenControlsProps: {
+    cameraThemeProps: {
       onToggleCameras: cameras.handleToggleCameras,
       cameraSourceFilter: cameras.cameraSourceFilter,
       onChangeCameraSourceFilter: cameras.setCameraSourceFilter,
       availableOnly: cameras.camerasAvailableOnly,
       onChangeAvailableOnly: cameras.setCamerasAvailableOnly,
-      cameras: cameras.visibleCameras,
+      cameraGroups: cameras.cameraGroups,
       totalCameraCount: cameras.totalCameraCount,
       staleCameraCount: cameras.staleCameraCount,
       unavailableCameraCount: cameras.unavailableCameraCount,
@@ -162,6 +162,8 @@ export function buildPanelGroups(params: {
       camerasError: cameras.cameraSourceFilter === "local" ? null : cameras.camerasError,
       localCamerasError:
         cameras.cameraSourceFilter === "vegvesen" ? null : cameras.localCamerasError,
+      camerasImageVersion: cameras.camerasImageVersion,
+      onRefreshCameras: cameras.handleRefreshCameras,
       selectedCameraId: cameras.selectedCamera?.id ?? null,
       onSelectCamera: cameras.handleSelectCamera,
       onToggleWeather: roadWeather.handleToggleWeather,
@@ -169,6 +171,7 @@ export function buildPanelGroups(params: {
       weatherLoading: roadWeather.weatherLoading,
       weatherCacheStale: roadWeather.weatherData?.meta.stale ?? false,
       weatherError: roadWeather.weatherError,
+      onRefreshWeather: roadWeather.handleRefreshWeather,
       selectedWeatherStationId: roadWeather.selectedWeatherStation?.id ?? null,
       onSelectWeatherStation: roadWeather.handleSelectWeatherStation,
     },
@@ -284,11 +287,10 @@ export function buildDesktopThemePanels(params: {
       />
     ),
     cameras: (
-      <VegvesenLayerControls
+      <CameraTheme
         camerasEnabled={camerasEnabled}
         weatherEnabled={weatherEnabled}
-        embedded
-        {...groups.vegvesenControlsProps}
+        {...groups.cameraThemeProps}
       />
     ),
   };

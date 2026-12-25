@@ -193,6 +193,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     mapRef,
     styleLoadedRef,
     enabled: camerasEnabled,
+    themeOpen: activeTheme === "cameras",
     onToggleEnabled: onToggleCamerasLayer,
     selection,
     weatherData: roadWeather.weatherData,
@@ -437,6 +438,10 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           nearbyWeather={cameras.nearbyWeather}
           refreshing={cameras.camerasLoading}
           onSelectCamera={cameras.handleSelectCamera}
+          onShowInMap={(feature) => {
+            cameras.handleShowCameraInMap(feature);
+            mobile.collapseSheetOnMobile();
+          }}
           onRefresh={cameras.handleRefreshCameras}
           onClose={onClearCameraSelection}
         />

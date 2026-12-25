@@ -254,6 +254,8 @@ Alle fire har samme rekkefølge: hovedsvar, detaljer, «Vis i kartet» (lagbryte
 3. **Skjul utilgjengelige** som bryter. Gamle og utilgjengelige kamera merkes med tekst på kortet.
 4. **Vis i kartet:** Webkameraer, Vegværstasjoner. **Vegvær** som liste under når laget er på.
 
+Implementert i `task-025` med `src/lib/cameras/view-model.ts`, `src/components/themes/CameraTheme.tsx`, oppdatert lazy `useCameras` (henter én gang når temaet åpnes eller kartlaget slås på) og oppgradert `CameraModal` (fokusfelle, fokusretur, sveip/piltaster/faner mellom retninger og «Vis i kartet»). `e2e/tests/vegvesen.spec.ts` og `e2e/tests/mobile-shell.spec.ts` er oppdatert etter godkjenning.
+
 ### Kartvalg, tegnforklaring og 3D (`task-026`)
 - **Kartvalg** (`role="region"`, `aria-label="Kartlag og bakgrunnskart"`): bakgrunnskart, alle lagbrytere samlet, styrke per aktivt lag, terrengskygge, «Tilbake til Sogndal», kilder og versjon.
 - **Tegnforklaring** øverst på kartet: én vannrett rad per aktivt lag med navn, fargeskala og av-knapp. På mobil vises ett lag om gangen med «+ 1 til» når flere er på.

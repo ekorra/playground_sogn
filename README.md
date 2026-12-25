@@ -10,6 +10,17 @@ Kartbasert webapplikasjon (web og mobil med fire temaer: **Skred**, **Snø**, **
 - **Fase 2 (grunnmur):** Firebase Authentication (Google Sign-In + Auth Emulator) + Neon PostgreSQL/PostGIS med Drizzle ORM
 - **Planlagt fase 3:** Cloudflare R2 + Cloud Scheduler (timelapse & snapshots)
 
+## Skjermbilder (live produksjon)
+Tatt fra live Cloud Run (`https://playground-sogn-ma4i6ivj4a-nw.a.run.app`, revisjon `playground-sogn-00031-lgn`, commit `37af975`). Alle 8 bilder ligger i [`docs/specs/assets/implemented/`](./docs/specs/assets/implemented/) (se også [Spec 12](./docs/specs/12-redesign-web-og-mobil.md#implementert-app-live-produksjon)).
+
+| Web — Skred (`1440 × 900`) | Web — Punktkort (`1440 × 900`) |
+| :--- | :--- |
+| ![Skred på web](./docs/specs/assets/implemented/desktop-skred.png) | ![Samlet punktkort på web](./docs/specs/assets/implemented/desktop-punktkort.png) |
+
+| Mobil — Skred (`390 × 844`) | Mobil — Punktkort (`390 × 844`) | Mobil — Kamera (`390 × 844`) |
+| :--- | :--- | :--- |
+| ![Skred på mobil](./docs/specs/assets/implemented/mobile-skred.png) | ![Samlet punktkort på mobil](./docs/specs/assets/implemented/mobile-punktkort.png) | ![Kamera på mobil](./docs/specs/assets/implemented/mobile-kamera.png) |
+
 ## Kom i gang lokalt
 
 ```bash

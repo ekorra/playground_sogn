@@ -26,6 +26,23 @@ Bildene viser målbildet. **Tall, faregrader, skredproblemer og kamerabilder i s
 
 Originale designskisser er bevart uendret i `docs/specs/assets/redesign/`. Dagstripen (Spec 13, `task-028`), samlet punktkort (Spec 14, `task-029`), stedssøk (Spec 15, `task-030`) og min posisjon (Spec 15, `task-031`) er nå implementert sammen med `task-032`.
 
+### Implementert app (live produksjon)
+Skjermbildene under er tatt med Playwright Chromium mot live Cloud Run (`https://playground-sogn-ma4i6ivj4a-nw.a.run.app`, revisjon `playground-sogn-00031-lgn`, commit `37af975`) med ekte kartfliser, Varsom, NVE seNorge, MET Norway og lokale webkameraer.
+
+| Web (1440 × 900) | |
+| :--- | :--- |
+| ![Skred (implementert)](./assets/implemented/desktop-skred.png) | ![Snø (implementert)](./assets/implemented/desktop-sno.png) |
+| ![Vær (implementert)](./assets/implemented/desktop-vaer.png) | ![Kamera (implementert)](./assets/implemented/desktop-kamera.png) |
+| ![Samlet punktkort – Togga (implementert)](./assets/implemented/desktop-punktkort.png) | |
+
+| Mobil Skred (390 × 844) | Mobil Punktkort (390 × 844) | Mobil Kamera (390 × 844) |
+| :--- | :--- | :--- |
+| ![Mobil Skred (implementert)](./assets/implemented/mobile-skred.png) | ![Mobil Punktkort – Togga (implementert)](./assets/implemented/mobile-punktkort.png) | ![Mobil Kamera (implementert)](./assets/implemented/mobile-kamera.png) |
+
+*Kjente mindre observasjoner ved live-visning (`37af975`):*
+- `DayStrip` har tett mellomrom mellom tosifrede nysnøverdier (f.eks. `12,5 cm` og `19,2 cm`).
+- På mobil (`390 × 844`) ble kartets `flyTo` til `Togga` avbrutt/forskjøvet da bunnarket åpnet seg til halv høyde, slik at `Sogndalsfjøra` vises over punktkortet i `mobile-punktkort.png`.
+
 ## Problemer i dagens UI
 - Åtte flytende bokser i to stabler, delt etter datakilde (NVE, seNorge, Frost, Regobs, Vegvesen). Vær finnes tre steder.
 - Venstre stabel er `min(21rem, …)` = 336 px og høyre stabel `min(19rem, …)` = 304 px. På en 390 px bred telefon konkurrerer de om samme plass.

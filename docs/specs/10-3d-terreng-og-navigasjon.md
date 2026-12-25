@@ -31,7 +31,7 @@ Aktivere ekte **3D-terrengvisning** i `SogndalMap` (MapLibre GL JS v5) slik at K
 Standard MapLibre-navigasjon (`Høyreklikk + dra` / `Ctrl + dra`) er tungvint på laptop-trackpad og lite synlig for nye brukere. Vi bygger derfor en komplett, tydelig 3D-navigasjonspakke:
 
 1. **2D / 3D-hurtigknapp (`Terrain3DControls`):**
-   - Tydelig knapp i nedre høyre kontrollgruppe (over MapLibre zoom/kompass): **«3D»** / **«2D»**.
+   - Tydelig knapp i **nedre venstre** stabel rett over `MapLegend` (`fixed bottom-3 left-3 z-20`, for å unngå overlapp mot høyrestabelen på desktop): **«3D»** / **«2D»** (sammen med **«Skygge»**).
    - Ved skifte til 3D: aktiverer `map.setTerrain({ source, exaggeration })` og kjører myk `easeTo({ pitch: 58, duration: 500 })` (hvis `pitch < 15`).
    - Ved skifte til 2D: kjører `easeTo({ pitch: 0, bearing: 0, duration: 400 })` og slår av `map.setTerrain(null)`.
 
@@ -71,4 +71,4 @@ Standard MapLibre-navigasjon (`Høyreklikk + dra` / `Ctrl + dra`) er tungvint p�
 - [x] Intuitiv PC-navigasjon i 3D: veksling mellom **Panorer** og **Roter & vipp (venstreklikk/trackpad)**, `-45°`/`+45°`/Nord opp, pitch-kontroll (`0°–80°`), 360°-sveip, tastatursnarveier (`WASD`/`QE`/`RF`/`N`/`3`) og `?`-hurtighjelp.
 - [x] `3d`, `p` (pitch) og `b` (bearing) synkroniseres i URL-parametere uten å endre standard tom URL i 2D.
 - [x] Enhetstester i `tests/unit/terrain-3d.test.ts`, `tests/unit/keyboard-3d.test.ts` og utvidet `tests/unit/map-url.test.ts`.
-- [ ] `e2e/` holdes urørt uten eksplisitt godkjenning, og `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` passerer grønt.
+- [x] `e2e/tests/terrain-3d.spec.ts` lagt til med eksplisitt godkjenning, og `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` passerer grønt (PR #16, `8ccf84c`).

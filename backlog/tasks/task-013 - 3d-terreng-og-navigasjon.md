@@ -1,7 +1,7 @@
 ---
 id: task-013
 title: 3D-terreng og 3D-navigasjon i nettleser (turplanlegging på PC)
-status: In Review
+status: Done
 priority: medium
 labels:
   - map
@@ -17,12 +17,13 @@ Legg til ekte **3D-terrengvisning** i `SogndalMap` (MapLibre GL JS `raster-dem` 
 
 Se fullstendig spesifikasjon: `docs/specs/10-3d-terreng-og-navigasjon.md`.
 
-## Beslutninger (implementert 2026-12-24)
+## Beslutninger (implementert & merget i PR #16, `8ccf84c`)
 - **Separate DEM-kilder (`terrain-dem-source` vs. `terrain-hillshade-source`):** `setTerrain` og `hillshade`-laget bruker hver sin `raster-dem`-instans mot AWS Open Data / Mapzen Terrarium DEM (`encoding: "terrarium"`, `tileSize: 256`, `maxzoom: 14`), slik at MapLibre ikke deler kildebuffer.
 - **Lazy-lasting i 2D:** Kartet starter i 2D (`pitch: 0`, `bearing: 0`, `3d` utelatt fra URL) uten å opprette DEM-kilder før brukeren aktiverer **3D** eller **Skygge**. Dermed unngås unødvendige nettverkskall ved oppstart og eksisterende E2E-tester forblir grønne.
+- **Plassering av `Terrain3DControls`:** Flyttet fra nedre høyre (`z-[9]`, der den åpne høyrestabelen på `z-10` blokkerte klikk på `3D`-knappen ved `1280×800`) til **nedre venstre** stabel rett over `MapLegend` (`fixed bottom-3 left-3 z-20 flex flex-col items-start gap-2`), med `?`-hurtighjelp justert mot venstre kant.
 - **Throttling av URL-synk og klikkbeskyttelse:** `isContinuousCameraMotionRef` hindrer `history.replaceState`-spam under 360°-sveip og Orbit-draing, og URL oppdateres én gang når bevegelsen stopper. Slipp etter Orbit-draing (> 4 px) undertrykker etterfølgende kartklikk for vær/snøpunkt.
 - **Tastatur og lagrekkefølge:** MapLibres innebygde `keyboard` er satt til `false` for å unngå dobbelthåndtering mot `src/lib/map/keyboard-3d.ts`. `Escape` propagerer alltid videre uten `preventDefault`/`stopPropagation` slik at `CameraModal` fortsatt lukkes. `terrain-hillshade-layer` holdes alltid over bakgrunnskart og under snø-/skredlag ved bakgrunnskartbytte.
-- **Beskyttet `e2e/`-mappe:** Lagt til `e2e/tests/terrain-3d.spec.ts` etter eksplisitt godkjenning fra brukeren (dekker lazy loading i 2D, 2D/3D-toggle, rotasjonsknapper, pitch-presets, `1.3x` overdrivelse, `?`-hurtighjelp, Orbit- og panoreringsdraing med mus, tastaturnavigasjon, 360°-sveip og URL-gjenoppretting).
+- **Beskyttet `e2e/`-mappe:** Lagt til `e2e/tests/terrain-3d.spec.ts` etter eksplisitt godkjenning fra brukeren. Splittet i 4 parallelle tester for å unngå 30 s timeout under SwiftShader i CI, og bruker gyldig 1×1 `rgb(128, 0, 0)` PNG (`0 m` havnivå) i stedet for gjennomsiktig PNG (`rgb(0,0,0)` → `-32 768 m` i Terrarium).
 
 ## Implementation Notes
 - Bruk gratis Terrarium DEM (`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`, `encoding: "terrarium"`, `maxzoom: 14`) som standardkilde i `src/config/terrain.ts`, med `exaggeration: 1.0` som standard (ekte helningsproporsjoner).
@@ -39,4 +40,4 @@ Se fullstendig spesifikasjon: `docs/specs/10-3d-terreng-og-navigasjon.md`.
 - [x] `Terrain3DControls` med `2D/3D`, **Panorer / Roter & vipp (venstreklikk)**, `-45°`/`+45°`/`Nord opp`, pitch-kontroll (`0°–80°`), `1.0x`/`1.3x` overdrivelse, 360°-sveip og `?`-hurtighjelp
 - [x] Tastaturnavigasjon på PC (`WASD`/piltaster, `Q/E`, `R/F`, `N`, `3`) som ikke forstyrrer skjemafelter
 - [x] URL-synk for `3d`, `p` (pitch) og `b` (bearing) i `src/lib/map-url.ts` med utvidede enhetstester
-- [ ] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` passerer grønt
+- [x] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` passerer grønt (verifisert i GitHub Actions på PR #16)

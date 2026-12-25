@@ -1,0 +1,352 @@
+# Spec 12: Redesign – temaer, designsystem og responsivt skall for web og mobil
+
+**Status:** Planned  
+**Fase:** 1 / 2 (UX)  
+**Backlog:** `task-018`–`task-026`, `task-032`  
+**Bygger på:** Spec 11 (feilretting). **Utvides av:** Spec 13 (dagvelger), Spec 14 (punktkort), Spec 15 (søk og posisjon).
+
+## Mål
+Gjøre appen enkel å bruke for turplanlegging på PC og fullt brukbar på telefon, uten å fjerne funksjoner. Ny organisering følger spørsmålene en skiløper stiller, ikke hvilken datakilde svaret kommer fra.
+
+## Designreferanse
+Bildene viser målbildet. **Tall, faregrader, skredproblemer og kamerabilder i skissene er eksempeldata.** Der bildet og teksten i specen er ulike, gjelder teksten.
+
+| Web (1440 × 900) | |
+| :--- | :--- |
+| ![Skred](./assets/redesign/web-skred.jpg) | ![Snø](./assets/redesign/web-sno.jpg) |
+| ![Vær](./assets/redesign/web-vaer.jpg) | ![Kamera og 3D](./assets/redesign/web-kamera-3d.jpg) |
+
+| Start | Skred | Snø | Trykk i kartet |
+| :--- | :--- | :--- | :--- |
+| ![Start](./assets/redesign/mobil-start.jpg) | ![Skred](./assets/redesign/mobil-skred.jpg) | ![Snø](./assets/redesign/mobil-sno.jpg) | ![Punkt](./assets/redesign/mobil-punkt.jpg) |
+
+| Vær | Kamera | Kartvalg |
+| :--- | :--- | :--- |
+| ![Vær](./assets/redesign/mobil-vaer.jpg) | ![Kamera](./assets/redesign/mobil-kamera.jpg) | ![Kartvalg](./assets/redesign/mobil-kartvalg.jpg) |
+
+Dagstripen øverst i panelet kommer i Spec 13, punktkortet i Spec 14 og søkefeltet i Spec 15. Skallet i denne specen skal ha plass til dem, men **ikke vise tomme eller døde kontroller** før de virker.
+
+## Problemer i dagens UI
+- Åtte flytende bokser i to stabler, delt etter datakilde (NVE, seNorge, Frost, Regobs, Vegvesen). Vær finnes tre steder.
+- Venstre stabel er `min(21rem, …)` = 336 px og høyre stabel `min(19rem, …)` = 304 px. På en 390 px bred telefon konkurrerer de om samme plass.
+- Kartklikk gir vær eller snø avhengig av om snølaget er på (`handleMapClick` i `SogndalMap.tsx`). Det er ikke synlig for brukeren.
+- 176 klasser bruker `text-[9px]`, `text-[10px]` eller `text-[11px]`. Mange knapper er 24–28 px høye.
+- `SogndalMap.tsx` er 2544 linjer med nesten 60 `useState`, og seks gjensidig utelukkende valg nullstilles for hånd i hver handler.
+- 3D-hjelpen beskriver bare mus og tastatur.
+
+## Prinsipper
+1. **Fire temaer:** Skred, Snø, Vær, Kamera. Samme rekkefølge og ikoner på web og mobil.
+2. **Kartet er hovedflaten.** Paneler dekker aldri mer enn de må, og valgt punkt skal være synlig.
+3. **Farge er forbeholdt data.** Faregrad, bratthet, utløp, snø og Regobs-kategorier har farger. Knapper, faner og valg er mørke, hvite og grå. Slik kan ingen kontroll forveksles med en fareklasse.
+4. **Kartlag er uavhengige av tema.** Et lag brukeren har slått på, blir stående ved temabytte. Aktive lag vises alltid i tegnforklaringen på kartet med egen av-knapp.
+5. **Ingen funksjon forsvinner.** Se tabellen «Fra dagens UI til nytt UI».
+6. **Sikkerhetsteksten er alltid med:** «Alltid sjekk offisielt varsel på varsom.no og gjør egne vurderinger i fjellet.» vises nederst i hvert tema.
+
+---
+
+## Fra dagens UI til nytt UI
+
+| Funksjon i dag | Komponent i dag | Nytt sted | Task |
+| :--- | :--- | :--- | :--- |
+| Tittel, koordinater og zoom | `<header>` i `SogndalMap` | Tittel i panelhodet på web. Koordinater flyttes til valgt punkt. Zoomnivå vises ikke | 020 |
+| Versjonsmerke (`data-testid="app-version"`), hvis `feat/build-version-info` er merget | `SogndalMap` | Nederst i «Kartvalg» | 026 |
+| Hurtigvalg for sju steder | `SkiSpotBar` | Vær: liste med vær per sted | 024 |
+| Skredvarsel, problemer, råd, dagfaner | `AvalancheForecastCard` | Skred | 022 |
+| Bratthet av/på og opasitet | `LayerControlPanel` | Skred + Kartvalg | 022, 026 |
+| Utløpssoner av/på og opasitet | `LayerControlPanel` | Skred + Kartvalg | 022, 026 |
+| Regobs: av/på, tidsrom, type, liste | `RegobsLayerControls` + liste i `SogndalMap` | Skred | 022 |
+| Regobs-detaljer med bilder | `RegobsDetailPanel` | Detaljvisning i panel/ark | 022 |
+| Snøkart: tema, modus, tidslinje, avspilling, periode, opasitet | `SnowLayerControls` | Snø | 023 |
+| Snødybde i punkt: sammendrag, graf, tabell | `SnowPointDetailPanel` | Snø (graf og tabell) + punktkort (Spec 14) | 023, 029 |
+| Værvarsel i punkt | `WeatherDetailPanel` | Punktkort (Spec 14) | 024, 029 |
+| Frost-stasjoner av/på og detaljer | `LayerControlPanel`, `WeatherDetailPanel` | Vær | 024 |
+| Vegværstasjoner: av/på, liste, detaljer | `VegvesenLayerControls`, `VegvesenWeatherDetailPanel` | Kamera (av/på og liste) + bryter i Vær | 024, 025 |
+| Webkameraer: av/på, kilde, status, liste | `VegvesenLayerControls` | Kamera | 025 |
+| Kamera i stort format, retninger, oppdater | `CameraModal` | Uendret funksjon. Fullskjerm på mobil | 025 |
+| Bakgrunnskart (3) | `LayerControlPanel` | Kartvalg | 026 |
+| Tilbake til Sogndal | `LayerControlPanel` | Kartvalg | 026 |
+| Terrengskygge | `Terrain3DControls` | Kartvalg | 026 |
+| 3D: vinkel, rotasjon, sveip, overdrivelse, dra-modus, hjelp | `Terrain3DControls` | 3D-knapp med eget kort | 026 |
+| Tegnforklaring | `MapLegend` | Øverst på kartet, kompakt og vannrett | 026 |
+| Zoom og kompass | `NavigationControl` | Egne knapper på web. Mobil bruker fingrene | 020, 021 |
+| Målestokk | `ScaleControl` | Beholdes nederst på kartet | 020 |
+| Innlogging | `AuthStatus` via `topLeftExtra` | Ikonknapp som åpner innholdet i et kort | 020 |
+| Kildekreditering (`aria-label="Kartkilder"`) | `SogndalMap` | Alltid synlig nederst på web. På mobil: «Kilder»-knapp som åpner full liste | 020, 021 |
+| Flisfeil-varsel | `SogndalMap` | Beholdes, øverst på kartet | 020 |
+
+---
+
+## Designsystem (`task-019`)
+
+### Farger
+Legges som CSS-variabler i `@theme` i `src/app/globals.css` (Tailwind v4), slik at `bg-ink`, `text-muted` osv. virker. Komponentene skal bruke disse navnene, ikke `slate-*`/`sky-*`.
+
+| Token | Verdi | Bruk | Kontrast |
+| :--- | :--- | :--- | :--- |
+| `--color-ink` | `#12242B` | Tekst, temameny, valgt tilstand | 16,0 : 1 på hvit |
+| `--color-surface` | `#FFFFFF` | Paneler, kort, knapper på kartet | – |
+| `--color-ground` | `#F3F6F7` | Sidebakgrunn | – |
+| `--color-fill` | `#EDF2F3` | Søkefelt, uvalgte segmenter, sekundærknapper | – |
+| `--color-fill-strong` | `#DCE5E8` | Tom faregrad, kompassrose | – |
+| `--color-line` | `#D9E1E4` | Skillelinjer (kun dekor) | – |
+| `--color-outline` | `#6F838B` | Kant på kontroller, bryter i av-stilling | 4,0 : 1 på hvit |
+| `--color-muted` | `#4E626A` | Sekundærtekst | 6,4 : 1 på hvit, 5,7 : 1 på `fill` |
+| `--color-on-ink-muted` | `#C9D6DA` | Uvalgte temaer i menyen | 10,8 : 1 på `ink` |
+| `--color-snow-past` | `#2C8FBF` | Søyler for beregnet snødybde | 3,6 : 1 på hvit |
+| `--color-snow-forecast` | `#DDF1FA` med kant `#2C8FBF` | Søyler for prognose | kant 3,6 : 1 |
+
+- Skissene bruker `#8C9EA5` for bryter i av-stilling. Den har bare 2,8 : 1 mot hvit. Bruk `--color-outline`.
+- Datafarger beholdes: `DANGER_LEVEL_META`, `STEEPNESS_LEGEND`, `RUNOUT_LEGEND`, `SENORGE_*_LEGEND` og `REGOBS_CATEGORY_META`. Tekst på faregrad 1–3 er `ink`, på 4–5 hvit.
+- Feil, advarsel og utdatert data markeres med ikon og tekst på `fill`, ikke med fargede flater som kan ligne en faregrad.
+- Kun lyst tema i denne omgangen. Alle farger går via tokens, slik at mørkt tema kan legges til senere.
+
+### Skrift
+- **Schibsted Grotesk** (Google Fonts, åpen lisens) via `next/font/google` med `subsets: ["latin"]`, vekter 400–800 og `display: "swap"`. Fonten hentes ved bygging, så `npm run build` trenger nett. Hvis byggemiljøet blokkerer Google Fonts, legges woff2-filen i repoet og lastes med `next/font/local`.
+- `font-variant-numeric: tabular-nums` globalt. Ingen monospace for tall.
+
+| Rolle | Web | Mobil | Vekt |
+| :--- | :--- | :--- | :--- |
+| Stort tall (snødybde) | 40 px | 38 px | 800 |
+| Tall i punktkort | 28 px | 34 px | 800 |
+| Faregrad-navn | 26 px | 26 px | 800 |
+| Tittel | 20–22 px | 22–24 px | 800 |
+| Seksjonstittel | 16 px | 17 px | 700 |
+| Brødtekst | 15–16 px | 16–17 px | 400 |
+| Hjelpetekst | 13 px | 14 px | 400 |
+| Minste tillatte | 12 px (kun skala og kreditering) | 12 px (kun skala og kreditering) | 400 |
+
+### Form og mål
+- Radius: 8–10 px på små kontroller, 12 px på knapper, 16 px på punktkort, 20 px på toppen av mobilarket.
+- Skygge på kartet: `0 2px 10px rgb(18 36 43 / .22)` (knapper), `0 4px 24px rgb(18 36 43 / .30)` (kort).
+- Avstand i trinn på 4 px. Panelmarg 20 px på web, 16 px på mobil.
+- **Trykkflate:** minst 44 × 44 px på mobil (48 px for knapper på kartet), minst 36 px høyde på web.
+- Fokus: 3 px `ink`-ramme med 2 px avstand. På mørk meny: hvit ramme.
+
+### Ikoner
+Inline SVG, `viewBox="0 0 24 24"`, strek 1,8, runde ender, `currentColor`. Samles i `src/components/ui/Icon.tsx`.
+
+| Ikon | `path d` |
+| :--- | :--- |
+| Skred | `M2.5 20 10 5l4 7 2-3 5.5 11zM10 5l1.5 6-3 3 2.5 6` |
+| Snø | `M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5` |
+| Vær | `M7 19h10.5a4 4 0 0 0 .5-8 6 6 0 0 0-11.6-1.5A4.8 4.8 0 0 0 7 19z` |
+| Kamera | `M3 7h4l2-3h6l2 3h4v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z` |
+| Kartvalg | `m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5` |
+| Posisjon | `M20.5 3.5 3.5 10.5l7 3 3 7z` |
+
+### UI-primitiver (`src/components/ui/`)
+
+| Komponent | Krav |
+| :--- | :--- |
+| `IconButton` | Påkrevd `label` (blir `aria-label`), valgfri `pressed`, størrelse 40/48 |
+| `SegmentedControl` | `role="group"` med `aria-label`, knapper med `aria-pressed`. Valgt = `ink` med hvit tekst |
+| `LayerSwitch` | **Ekte `<input type="checkbox">`** med bryterutseende, navn og hjelpetekst. Ikke `role="switch"`: e2e-testene bruker `getByRole("checkbox")`, som ikke treffer `switch` |
+| `DangerBadge` | Tall 0–5, størrelsene 26/30/48/64, `aria-label="Faregrad N: Navn"`, tom tilstand «–» |
+| `SnowBars` | Søylediagram, se `task-023` |
+| `StatusNote` | Laster, feil med «Prøv igjen», utdatert, tom. Feil bruker `role="alert"` |
+| `Card` | Flate med radius og skygge |
+
+---
+
+## Sideoppbygging
+
+### Én kartinstans
+MapLibre-kartet skal monteres **én gang** og aldri monteres på nytt ved bytte mellom web og mobil, eller ved temabytte. Skallet legges rundt kartcontaineren, og `map.resize()` kalles når containerens størrelse endres (`ResizeObserver`).
+
+### Bruddpunkt
+| Bredde | Skall |
+| :--- | :--- |
+| `≥ 1024 px` | Web: meny + panel + kart ved siden av hverandre |
+| `640–1023 px` | Mobilskall. Arket er maks 480 px bredt og ligger til venstre |
+| `< 640 px` | Mobilskall i full bredde |
+| Høyde `< 500 px` (telefon på tvers) | Mobilskall. Arket ligger til venstre i 360 px bredde og full høyde, bunnmenyen blir smal sidemeny |
+
+Valget gjøres med en `useMediaQuery`-hook basert på `useSyncExternalStore`, med web som serververdi. **Render bare ett skall om gangen.** To skjulte kopier gir doble `id`-er og doble regioner, og gjør skjermleser og Playwright upålitelige.
+
+### Web (`task-020`)
+```text
+┌──────┬──────────────────┬───────────────────────────────────────────┐
+│ Meny │ Panel 380 px     │ Kart (resten)                             │
+│ 80px │  Hode            │  [Tegnforklaring]              [Kartvalg] │
+│      │  ─────────────   │                                [3D]       │
+│      │  Temainnhold     │                                [+ / −]    │
+│      │  (ruller)        │                                           │
+│      │                  │  ┌ Punktkort (Spec 14) ─────────────────┐ │
+│ Logg │                  │  └──────────────────────────────────────┘ │
+│ inn  │                  │                    Kildekreditering       │
+└──────┴──────────────────┴───────────────────────────────────────────┘
+```
+- Rot: `100dvh`, ingen rulling på siden. Bare panelets innhold ruller.
+- Meny: `<nav aria-label="Temaer">`, `ink`-bakgrunn, fire knapper med ikon og tekst, `aria-pressed`. Valgt er hvit flate med mørk tekst. «Logg inn» nederst.
+- Panelhodet står fast og har `<h1>Playground Sogn</h1>`.
+- Kartknapper oppe til høyre, 48 px, 16 px fra kanten. Kort som åpnes, legger seg til venstre for knappene.
+- Lave vinduer (høyde < 800 px): punktkortet får maks 45 % av høyden og ruller, slik at valgt punkt fortsatt er synlig.
+
+### Mobil (`task-021`)
+```text
+┌─────────────────────────┐
+│ [Søk…            ] [👤] │  12 px fra sikker kant
+│ [Tegnforklaring  ✕]     │
+│                         │
+│         Kart     [Lag]  │
+│                  [3D ]  │
+│                  [Pos]  │
+├───────── ▬ ─────────────┤  Ark: lav / halv / hel
+│ Temainnhold             │
+├──────┬──────┬─────┬─────┤
+│Skred │ Snø  │ Vær │ Kam.│  Bunnmeny 64 px + sikker kant
+└──────┴──────┴─────┴─────┘
+```
+- **Bunnmeny:** `<nav aria-label="Temaer">`, 64 px høy pluss `env(safe-area-inset-bottom)`.
+- **Ark** (`BottomSheet`) ligger over bunnmenyen med tre høyder:
+
+| Høyde | Verdi | Hva brukeren ser |
+| :--- | :--- | :--- |
+| Lav | 214 px | Dagstripe og én linje med hovedsvaret |
+| Halv | 48 % av synlig høyde | Hovedinnholdet, og valgt punkt over arket |
+| Hel | Opp til 74 px under sikker topp | Alt innhold. Kartknappene skjules |
+
+- Start: tema Skred, lav høyde.
+- Trykk på et tema: åpner halv hvis arket er lavt, ellers beholdes høyden. Trykk på valgt tema når arket er halvt eller helt: lav.
+- Dra i håndtaket eller i arkets topp. Slipp velger nærmeste høyde, og et raskt sveip (> 0,5 px/ms) går ett steg i sveipretningen. Bruk pointer-events, `transform` for bevegelse og `touch-action: none` på håndtaket.
+- Innhold som ruller: når innholdet er rullet til toppen og brukeren drar ned, flyttes arket. Ellers ruller innholdet. `overscroll-behavior: contain`.
+- Håndtaket er en `<button>` med `aria-expanded` og navnet «Gjør panelet større» / «Gjør panelet mindre». Enter, mellomrom og pil opp/ned bytter høyde. `Escape` går til lav.
+- `prefers-reduced-motion`: bytt høyde uten animasjon.
+- **Kartet tar hensyn til arket:** `map.setPadding({ bottom: arkhøyde + menyhøyde, top: 72 })` når arket hviler, slik at `flyTo`/`easeTo` plasserer valgt punkt i den synlige delen. Ikke oppdater padding per bilde under draing.
+- Kartknapper (48 px) nede til høyre, 12 px over arket: Kartvalg, 3D, Min posisjon (Spec 15).
+- `viewport` i `src/app/layout.tsx`: `width=device-width`, `initial-scale=1`, `viewport-fit=cover`, `themeColor: "#12242B"`. Ikke sperr zoom.
+- Skjemafelt har minst 16 px skrift, ellers zoomer iOS Safari inn ved fokus.
+- Ingen funksjon kan være avhengig av hover, høyreklikk eller tastatur.
+
+---
+
+## Temaene
+
+Alle fire har samme rekkefølge: hovedsvar, detaljer, «Vis i kartet» (lagbrytere), sikkerhetstekst.
+
+### Skred (`task-022`)
+1. **Hovedsvar:** `DangerBadge` 64 px, navn på faregraden, region og dato, `mainText` i sin helhet (i dag kuttes den etter tre linjer). `emergencyWarning` over alt annet når den finnes.
+2. **Skredproblemer**, åpne som standard: himmelretningsrose, problemnavn, høyde og himmelretninger i ord, utløsbarhet, størrelse og utbredelse. `causeName` og `summaryText` ligger bak «Mer om problemet».
+3. **Ferdselsråd**, deretter «Svake lag og snødekke» sammenfoldet, og lenken til varsom.no.
+4. **Vis i kartet:** Bratthet, Utløpssoner (hver med styrke når på), Regobs-observasjoner.
+5. **Regobs** når laget er på: tidsrom, type, og listen direkte under. Valg åpner detaljer i samme panel med tilbakeknapp.
+
+### Snø (`task-023`)
+1. **Hva kartet viser:** Snødybde eller Nysnø per døgn. Snølaget slås på når temaet åpnes første gang i økten, og aldri på nytt hvis brukeren har slått det av.
+2. **Hovedsvar:** sted, dag og snødybde. Uten valgt punkt: «Trykk i kartet for å se snødybde.»
+3. **Søylediagram** med dager som kan velges. Fylte søyler til og med i dag, omriss for prognose, valgt dag i `ink`. Skill med form, ikke bare farge.
+4. **Tilbakeblikk:** 10 dager, 30 dager, Sesong, Egne datoer. Datofeltene vises bare for «Egne datoer». Avspilling i kartet.
+5. **Tabell** dag for dag, sammenfoldet. Summer: endring i snødybde, samlet nysnø, største snødybde.
+6. seNorge er en **modell**. Bruk «beregnet», aldri «målt».
+
+### Vær (`task-024`)
+1. **Liste over de sju stedene**, sortert etter høyde, med vær, temperatur og vind. Valg flyr kartet dit og åpner detaljene.
+2. **Vis i kartet:** Værstasjoner (Frost) og Vegvær.
+3. **Målestasjoner i nærheten** når laget er på.
+
+### Kamera (`task-025`)
+1. **Type:** Alle, Fjell (lokale), Veg (Vegvesen).
+2. **Bildekort** i to kolonner med navn, høyde eller veg og retning, og alder på bildet.
+3. **Skjul utilgjengelige** som bryter. Gamle og utilgjengelige kamera merkes med tekst på kortet.
+4. **Vis i kartet:** Webkameraer, Vegværstasjoner. **Vegvær** som liste under når laget er på.
+
+### Kartvalg, tegnforklaring og 3D (`task-026`)
+- **Kartvalg** (`role="region"`, `aria-label="Kartlag og bakgrunnskart"`): bakgrunnskart, alle lagbrytere samlet, styrke per aktivt lag, terrengskygge, «Tilbake til Sogndal», kilder og versjon.
+- **Tegnforklaring** øverst på kartet: én vannrett rad per aktivt lag med navn, fargeskala og av-knapp. På mobil vises ett lag om gangen med «+ 1 til» når flere er på.
+- **3D på web:** himmelretning, vinkel (Topp 0°, Skrå 55°, Horisont 75° og skyvekontroll), roter ±45°, nord opp, 360°, 1,0x/1,3x, dra-modus og hjelp.
+- **3D på mobil:** knappen slår 3D av og på. Vri og vipp gjøres med to fingre (MapLibres `touchZoomRotate` og `touchPitch`). Kortet har bare vinkel, nord opp og 360°. Hjelpen beskriver fingerbevegelser. Dra-modus og tastatursnarveier skjules når `(pointer: coarse)` gjelder.
+
+---
+
+## Tilstandsmodell (`task-018`)
+
+### Ett valg om gangen
+Dagens seks separate valg (`selectedObservation`, `selectedStation`, `selectedWeatherStation`, `selectedCamera`, `selectedSnowCoords`, `weatherForecast` + `selectedSpotId`) erstattes av én verdi i `src/types/selection.ts`:
+
+```ts
+export type MapSelection =
+  | { readonly kind: "none" }
+  | {
+      readonly kind: "point";
+      readonly lat: number;
+      readonly lng: number;
+      readonly altitudeM: number | null; // kun når høyden er kjent på forhånd
+      readonly label: string | null;
+      readonly spotId: string | null;
+    }
+  | { readonly kind: "observation"; readonly regId: number }
+  | { readonly kind: "station"; readonly stationId: string }
+  | { readonly kind: "roadStation"; readonly stationId: string }
+  | { readonly kind: "camera"; readonly cameraId: string };
+```
+
+Detaljdata slås opp fra riktig datakilde med id-en, slik at en oppdatering av listen også oppdaterer detaljvisningen (slik kamera og vegvær virker i dag).
+
+### Tema og URL
+- `type ThemeId = "avalanche" | "snow" | "weather" | "cameras"`, i `src/config/themes.ts` med navn, ikon og rekkefølge.
+- Nye, valgfrie URL-parametere i `src/lib/map-url.ts`:
+
+| Parameter | Verdier | Utelates når |
+| :--- | :--- | :--- |
+| `tema` | `sno`, `vaer`, `kamera` | Skred (standard) |
+| `layers` | utvides med `snow`, `regobs`, `cameras`, `roadweather` | ingen lag er på |
+
+- Standard URL skal fortsatt være helt tom. Gamle lenker skal virke uendret. Ukjente verdier ignoreres.
+- `FEATURE_LAYER_ORDER` utvides, men rekkefølgen `steepness, runout, stations, …` beholdes, siden e2e-testene sjekker `layers=steepness,runout` og `layers=stations`.
+- Arkhøyde, åpne kort og snøavspilling lagres ikke i URL.
+
+### Kartklikk
+`task-018` beholder dagens oppførsel (snøpunkt når snølaget er på, ellers vær). Den endres først i Spec 14.
+
+---
+
+## E2E-tester som påvirkes
+`e2e/` er beskyttet. **Hver oppgave under må få godkjenning fra brukeren før testene endres**, og endringen må ligge i samme PR som UI-endringen, ellers stopper den påkrevde sjekken `E2E Smoke Tests (Playwright)` merge.
+
+For å holde endringene små skal disse tilgjengelige navnene bevares: `Playground Sogn` (h1), `Kartlag og bakgrunnskart`, `Tegnforklaring`, `Skredvarsel fra Varsom`, `Filter for Regobs-observasjoner`, `Observasjonsdetaljer`, `Værdetaljer`, `Hurtigvalg for skisteder og topper`, `Kameraer og vegvær`, `Detaljer for vegværstasjon`, `3D-terreng og navigasjon`, `Kartkilder`, samt `data-testid`-ene `map-container`, `terrain-3d-toggle`, `station-marker-*` og `auth-status-*`.
+
+Synlig tekst kan være kortere enn det tilgjengelige navnet når den er en del av det, for eksempel synlig «Bratthet» med navnet «Bratthetskart».
+
+| Test | Hvorfor den knekker | Oppgave | Forventet endring |
+| :--- | :--- | :--- | :--- |
+| `map-layers.spec.ts` | Forventer at regionen «Kartlag og bakgrunnskart» er synlig ved last på 1280 px | 020 | Åpne «Kartvalg» før bakgrunnskart velges, også etter `reload()` |
+| `weather.spec.ts` (2 tester) | Stasjonsbryter og hurtigvalg ligger i Vær | 020 | Klikk temaet «Vær» først |
+| `vegvesen.spec.ts` (3 tester) | Regionen «Kameraer og vegvær» ligger i Kamera | 020 | Klikk temaet «Kamera» først |
+| `auth.spec.ts` | Innlogging ligger bak ikonknapp | 020 | Klikk «Logg inn» først |
+| `avalanche.spec.ts` | Problemer og råd vises uten «Vis skredproblemer & råd» | 022 | Fjern utvid/skjul-stegene. Antall faner endres i Spec 13 |
+| `weather.spec.ts` | Hurtigvalg blir liste, temperaturformat endres | 024 | Oppdater forventet tekst |
+| `vegvesen.spec.ts` | Liste vises uten «Vis kameraer (N)» | 025 | Fjern steget som åpner listen |
+| `terrain-3d.spec.ts` | Bør virke uendret. `page.mouse`-koordinatene (x 480–620) treffer kartet når meny og panel er 460 px brede | 026 | Kontroller. Panelbredde over 460 px knekker testen |
+
+Bruk `getByRole("button", { name: "Vær", exact: true })`. Uten `exact` treffer «Vær» også andre knapper.
+
+---
+
+## Rekkefølge og leveranser
+Hver oppgave skal kunne merges alene og etterlate en app som virker, siden `main` deployes automatisk.
+
+```text
+014–017 feilretting ─┐
+018 tilstand/hooks ──┴─ 020 webskall ─ 021 mobilskall ─┬─ 022 Skred
+019 designsystem ─────┘                                ├─ 023 Snø
+                                                       ├─ 024 Vær
+                                                       ├─ 025 Kamera
+                                                       └─ 026 Kartvalg og 3D
+```
+I `task-020` flyttes dagens paneler inn i temaene med nytt ytre, uten at innholdet bygges om. Innholdet bygges om i `task-022`–`task-026`.
+
+## Ikke med
+- Mørkt tema, PWA og offline-kart (se Spec 08).
+- Favoritter (`task-011`). Punktkortet i Spec 14 skal ha plass til en lagre-knapp senere.
+- Rutetegning og GPX.
+- Nye datakilder.
+
+## Akseptansekriterier
+- [ ] Alle rader i «Fra dagens UI til nytt UI» er dekket og kan nås på både web og mobil.
+- [ ] På 360 × 640, 390 × 844, 768 × 1024, 1280 × 800 og 1440 × 900 er det ingen vannrett rulling og ingen kontroller som overlapper.
+- [ ] Ingen tekst under 12 px. Bare fargeskala og kreditering er under 13 px.
+- [ ] Alle trykkflater på mobil er minst 44 × 44 px.
+- [ ] Kartet monteres én gang per sidelasting, også når vinduet endres forbi 1024 px.
+- [ ] Gamle delte lenker gir samme kartutsnitt og lag som før.
+- [ ] Lazy loading er bevart: ingen kall til Regobs, kamera, vegvær, Frost, seNorge eller DEM før laget eller temaet trenger det.
+- [ ] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` er grønne.

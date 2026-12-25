@@ -25,6 +25,7 @@ Prosjektet bruker tre testlag for å sikre kvalitet i hele kjeden fra ren logikk
 - **Hva som testes:**
   - At appen laster uten konsollfeil
   - At kartcontaineren og lagkontrollene vises og kan slås av/på, med URL-synk og tegnforklaring (`e2e/tests/map-layers.spec.ts` mocker eksterne kartfliser for deterministisk kjøring i CI)
+  - At skredvarsel-kortet og Regobs-observasjoner fungerer deterministisk (`e2e/tests/avalanche.spec.ts` mocker Varsom/Regobs, verifiserer lazy loading, tids-/kategorifilter, detaljpanel og `400`-validering av ugyldige query-parametere)
   - At `/api/health` svarer OK
   - Eksterne API-er, kartfliser og bildeendepunkter mockes deterministisk, med presise locators (`{ exact: true }` ved behov) for å unngå strict-mode-kollisjoner
   - *(Senere)* Autentiserte flyter med isolerte testbrukere

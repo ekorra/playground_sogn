@@ -258,7 +258,7 @@ describe("Snow theme design-token and wording contracts", () => {
       "src/hooks/useSnowAutoEnable.ts",
       "src/components/ui/SnowBars.tsx",
       "src/components/snow/SnowDailyTable.tsx",
-      "src/components/snow/SnowPointDetailPanel.tsx",
+      "src/components/point/PointSnow.tsx",
       "src/components/themes/SnowTheme.tsx",
     ];
 

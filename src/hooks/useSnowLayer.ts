@@ -10,12 +10,8 @@ import {
 } from "react";
 import type maplibregl from "maplibre-gl";
 import { DEFAULT_SNOW_OPACITY } from "@/config/snow-layers";
-import type { PointSelectionMode } from "@/hooks/useMapSelection";
 import type { SetSelectedDayOptions } from "@/hooks/useSelectedDay";
-import {
-  getFirstAboveSnowRasterLayerId,
-  getFirstPointOverlayLayerId,
-} from "@/lib/map/layer-order";
+import { getFirstAboveSnowRasterLayerId } from "@/lib/map/layer-order";
 import {
   addDays,
   getSkiSeasonStart,
@@ -28,27 +24,16 @@ import {
   SNOW_DEFAULT_PAST_OFFSET_DAYS,
 } from "@/lib/snow/snow-ui";
 import {
-  SNOW_POINT_HALO_LAYER_ID,
   SNOW_RASTER_LAYER_ID,
-  syncSnowPointMarker,
   syncSnowRasterLayer,
 } from "@/lib/snow/snow-map-layer";
-import type { MapSelection } from "@/types/selection";
-import type {
-  SnowLayerTheme,
-  SnowPointResponse,
-  SnowPresetId,
-} from "@/types/snow";
+import type { SnowLayerTheme, SnowPresetId } from "@/types/snow";
 
 export interface SnowMapRefs {
   readonly snowEnabledRef: RefObject<boolean>;
   readonly snowThemeRef: RefObject<SnowLayerTheme>;
   readonly snowTileDateRef: RefObject<string>;
   readonly snowOpacityRef: RefObject<number>;
-  readonly selectedSnowCoordsRef: RefObject<{
-    readonly lat: number;
-    readonly lng: number;
-  } | null>;
 }
 
 interface UseSnowLayerParams {
@@ -61,16 +46,12 @@ interface UseSnowLayerParams {
   readonly selectedDayRef: RefObject<string>;
   readonly onSelectDay: (day: string, options?: SetSelectedDayOptions) => void;
   readonly onCommitDayToUrl: () => void;
-  readonly selection: MapSelection;
-  readonly pointMode: PointSelectionMode | null;
-  readonly onSelectSnowPoint: (lat: number, lng: number) => void;
-  readonly onClearSnowSelection: () => void;
 }
 
 /**
- * Styrer NVE seNorge snøkartlag, periode, midnatt-rullering i Europe/Oslo,
- * avspilling (uten URL-skriving per steg), punkt-tidsserier og kartlagssynkronisering.
- * Valgt dato deles med `DayStrip` via `selectedDay`.
+ * Styrer NVE seNorge snøkartlag (WMS-fliser), periode, midnatt-rullering i
+ * Europe/Oslo og avspilling (uten URL-skriving per steg).
+ * Punkt-tidsserier og markør eies nå samlet av `usePointDetails` (Spec 14, `task-029`).
  */
 export function useSnowLayer({
   mapRef,
@@ -82,10 +63,6 @@ export function useSnowLayer({
   selectedDayRef,
   onSelectDay,
   onCommitDayToUrl,
-  selection,
-  pointMode,
-  onSelectSnowPoint,
-  onClearSnowSelection,
 }: UseSnowLayerParams) {
   const prevTodayOsloRef = useRef<string>(todayOslo);
 
@@ -93,10 +70,6 @@ export function useSnowLayer({
   const snowThemeRef = useRef<SnowLayerTheme>("sd");
   const snowTileDateRef = useRef(selectedDay);
   const snowOpacityRef = useRef(DEFAULT_SNOW_OPACITY);
-  const selectedSnowCoordsRef = useRef<{
-    readonly lat: number;
-    readonly lng: number;
-  } | null>(null);
   const onSelectDayRef = useRef(onSelectDay);
   const onCommitDayToUrlRef = useRef(onCommitDayToUrl);
 
@@ -117,21 +90,6 @@ export function useSnowLayer({
   });
   const [snowPlaying, setSnowPlaying] = useState(false);
   const wasPlayingRef = useRef(false);
-  const [snowPointData, setSnowPointData] = useState<SnowPointResponse | null>(null);
-  const [snowPointLoading, setSnowPointLoading] = useState(false);
-  const [snowPointError, setSnowPointError] = useState<string | null>(null);
-  const [snowPointRetryable, setSnowPointRetryable] = useState(false);
-  const [snowRefreshTick, setSnowRefreshTick] = useState(0);
-
-  const selectedSnowCoords = useMemo<{
-    readonly lat: number;
-    readonly lng: number;
-  } | null>(() => {
-    if (!enabled || selection.kind !== "point" || pointMode !== "snow") {
-      return null;
-    }
-    return { lat: selection.lat, lng: selection.lng };
-  }, [enabled, selection, pointMode]);
 
   const snowSliderDates = useMemo(
     () => getSliderDates(snowPeriodFrom, snowPeriodTo, todayOslo),
@@ -159,8 +117,7 @@ export function useSnowLayer({
     return null;
   }, [snowPeriodFrom, snowPeriodTo, todayOslo]);
 
-  // Kjør midnatt-rullering FØR `snowDatesRef` oppdateres med ny `selectedDay`,
-  // slik at `prev.selectedDate` fortsatt gjenspeiler dagen før midnatt.
+  // Kjør midnatt-rullering FØR `snowDatesRef` oppdateres med ny `selectedDay`.
   useEffect(() => {
     const prevToday = prevTodayOsloRef.current;
     if (prevToday === todayOslo) return;
@@ -181,7 +138,6 @@ export function useSnowLayer({
     snowThemeRef.current = snowTheme;
     snowTileDateRef.current = snowTileDate;
     snowOpacityRef.current = snowOpacity;
-    selectedSnowCoordsRef.current = selectedSnowCoords;
     onSelectDayRef.current = onSelectDay;
     onCommitDayToUrlRef.current = onCommitDayToUrl;
     snowDatesRef.current = {
@@ -195,7 +151,6 @@ export function useSnowLayer({
     snowTheme,
     snowTileDate,
     snowOpacity,
-    selectedSnowCoords,
     snowPeriodFrom,
     snowPeriodTo,
     selectedDay,
@@ -253,107 +208,16 @@ export function useSnowLayer({
     });
   }, [mapRef, styleLoadedRef, enabled, snowTheme, snowTileDate, snowOpacity]);
 
-  // Synkroniser valgt snødybdepunkt-markør
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !styleLoadedRef.current) return;
-    if (!enabled && !map.getLayer(SNOW_POINT_HALO_LAYER_ID)) return;
-
-    syncSnowPointMarker(
-      map,
-      selectedSnowCoords,
-      enabled,
-      getFirstPointOverlayLayerId(map),
-    );
-  }, [mapRef, styleLoadedRef, enabled, selectedSnowCoords]);
-
-  // Hent punkt-tidsserie fra NVE GTS når snølaget er aktivt og punkt er valgt
-  useEffect(() => {
-    if (!enabled || !selectedSnowCoords || !snowPeriodValidation.ok) {
-      return;
-    }
-
-    const controller = new AbortController();
-    setSnowPointLoading(true);
-    setSnowPointError(null);
-    setSnowPointRetryable(false);
-
-    const params = new URLSearchParams({
-      lat: selectedSnowCoords.lat.toFixed(5),
-      lon: selectedSnowCoords.lng.toFixed(5),
-      from: snowPeriodValidation.from,
-      to: snowPeriodValidation.to,
-    });
-
-    fetch(`/api/snow/point?${params.toString()}`, {
-      signal: controller.signal,
-      cache: snowRefreshTick > 0 ? "no-store" : "default",
-    })
-      .then(async (response) => {
-        if (response.status === 404) {
-          let message =
-            "Ingen snødata for dette punktet (vann eller utenfor NVE-rutenettet). Klikk på land.";
-          try {
-            const payload = (await response.json()) as { error?: string };
-            if (typeof payload.error === "string" && payload.error.trim() !== "") {
-              message = payload.error;
-            }
-          } catch {
-            // Bruk standardmelding
-          }
-          setSnowPointData(null);
-          setSnowPointError(message);
-          setSnowPointRetryable(false);
-          return;
-        }
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        const json = (await response.json()) as SnowPointResponse;
-        setSnowPointData(json);
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === "AbortError") {
-          return;
-        }
-        setSnowPointError("Kunne ikke hente snødata fra NVE seNorge akkurat nå.");
-        setSnowPointRetryable(true);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setSnowPointLoading(false);
-        }
-      });
-
-    return () => controller.abort();
-  }, [enabled, selectedSnowCoords, snowPeriodValidation, snowRefreshTick]);
-
-  const clearPointData = useCallback(() => {
-    setSnowPointData(null);
-    setSnowPointError(null);
-    setSnowPointRetryable(false);
-  }, []);
-
   const stopPlayback = useCallback(() => {
     setSnowPlaying(false);
   }, []);
 
-  const handleSelectSnowPoint = useCallback(
-    (lat: number, lng: number) => {
-      clearPointData();
-      onSelectSnowPoint(lat, lng);
-    },
-    [clearPointData, onSelectSnowPoint],
-  );
-
   const handleToggleSnow = useCallback(() => {
     if (enabled) {
       setSnowPlaying(false);
-      clearPointData();
-      onClearSnowSelection();
     }
     onToggleEnabled();
-  }, [enabled, clearPointData, onClearSnowSelection, onToggleEnabled]);
+  }, [enabled, onToggleEnabled]);
 
   const handleChangeSnowTheme = useCallback((nextTheme: SnowLayerTheme) => {
     setSnowPlaying(false);
@@ -411,22 +275,12 @@ export function useSnowLayer({
     [todayOslo, onSelectDay],
   );
 
-  const handleRetrySnowPoint = useCallback(() => {
-    setSnowRefreshTick((prev) => prev + 1);
-  }, []);
-
-  const handleCloseSnowPanel = useCallback(() => {
-    clearPointData();
-    onClearSnowSelection();
-  }, [clearPointData, onClearSnowSelection]);
-
   const snowMapRefs = useMemo<SnowMapRefs>(
     () => ({
       snowEnabledRef,
       snowThemeRef,
       snowTileDateRef,
       snowOpacityRef,
-      selectedSnowCoordsRef,
     }),
     [],
   );
@@ -439,17 +293,11 @@ export function useSnowLayer({
     snowPeriodFrom,
     snowPeriodTo,
     snowPlaying,
-    selectedSnowCoords,
-    snowPointData,
-    snowPointLoading,
-    snowPointError,
-    snowPointRetryable,
     snowSliderDates,
     snowPeriodValidation,
     snowActivePreset,
     snowMapRefs,
     stopPlayback,
-    handleSelectSnowPoint,
     handleToggleSnow,
     handleChangeSnowTheme,
     handleSelectSnowDate,
@@ -457,7 +305,5 @@ export function useSnowLayer({
     handleChangeSnowPeriodFrom,
     handleChangeSnowPeriodTo,
     handleApplySnowPreset,
-    handleRetrySnowPoint,
-    handleCloseSnowPanel,
   };
 }

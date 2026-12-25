@@ -13,10 +13,7 @@ import {
   REGOBS_POINT_LAYER_ID,
   getFirstRegobsLayerId,
 } from "@/lib/avalanche/regobs-map-layer";
-import {
-  SNOW_POINT_HALO_LAYER_ID,
-  SNOW_RASTER_LAYER_ID,
-} from "@/lib/snow/snow-map-layer";
+import { SNOW_RASTER_LAYER_ID } from "@/lib/snow/snow-map-layer";
 import {
   VEGVESEN_CAMERAS_CLUSTER_LAYER_ID,
   VEGVESEN_CAMERAS_ICON_LAYER_ID,
@@ -48,7 +45,6 @@ export function getFirstPointOverlayLayerId(map: maplibregl.Map): string | undef
 export function getFirstAboveSnowRasterLayerId(map: maplibregl.Map): string | undefined {
   return (
     OVERLAY_ORDER.map(overlayLayerId).find((id) => Boolean(map.getLayer(id))) ??
-    (map.getLayer(SNOW_POINT_HALO_LAYER_ID) ? SNOW_POINT_HALO_LAYER_ID : undefined) ??
     getFirstPointOverlayLayerId(map)
   );
 }
@@ -127,10 +123,8 @@ export function syncOverlayLayer(
     }
 
     if (!map.getLayer(layerId)) {
-      // Sørg for at utløpssoner ligger under bratthet, og at punktlag (Snøpunkt/Regobs/Vegvesen) alltid ligger øverst
-      const firstPointLayer =
-        (map.getLayer(SNOW_POINT_HALO_LAYER_ID) ? SNOW_POINT_HALO_LAYER_ID : undefined) ??
-        getFirstPointOverlayLayerId(map);
+      // Sørg for at utløpssoner ligger under bratthet, og at punktlag (Regobs/Vegvesen) alltid ligger øverst
+      const firstPointLayer = getFirstPointOverlayLayerId(map);
       const beforeId =
         id === "runout"
           ? map.getLayer(overlayLayerId("steepness"))

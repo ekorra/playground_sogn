@@ -13,7 +13,7 @@ function makeForecastFixture(options: {
   elevationSource: "provided" | "kartverket";
   label: string | null;
 }) {
-  // Utelater med vilje `days[]` for å verifisere bakoverkompatibilitet i WeatherDetailPanel.
+  // Utelater med vilje `days[]` for å verifisere bakoverkompatibilitet i PointWeather.
   return {
     location: {
       lat: options.lat,
@@ -336,11 +336,15 @@ test("lazy-loads spots comparison, handles partial spot error, selects ski spot,
   await spotRegion.getByRole("button", { name: /Hodlekve/ }).click();
   await hodlekveResponse;
 
-  const weatherPanel = page.getByRole("region", { name: "Værdetaljer" });
+  const pointCard = page.getByRole("region", { name: "Valgt punkt" });
+  const weatherPanel = pointCard.getByRole("region", { name: "Værdetaljer" });
+  await expect(pointCard).toBeVisible();
   await expect(weatherPanel).toBeVisible();
-  await expect(weatherPanel.getByRole("heading", { name: "Hodlekve" })).toBeVisible();
+  await expect(pointCard.getByRole("heading", { name: "Hodlekve" })).toBeVisible();
   await expect(weatherPanel.getByText("Varsel fra MET")).toBeVisible();
-  await expect(weatherPanel.getByText(/475 moh\./)).toBeVisible();
+  await expect(pointCard.getByText(/475 moh\./)).toBeVisible();
+  await expect(pointCard).toContainText("°Ø");
+  await expect(pointCard).not.toContainText("°E");
   await expect(weatherPanel.getByText("−4,2 °C")).toBeVisible();
   await expect(weatherPanel.getByText("5,1 m/s (kast 9,0) SV")).toBeVisible();
   await expect(weatherPanel.getByText("0,6 mm/t")).toBeVisible();
@@ -348,9 +352,9 @@ test("lazy-loads spots comparison, handles partial spot error, selects ski spot,
   await expect(weatherPanel.getByText("kast 7,5")).toHaveCount(0);
   await expect(weatherPanel.getByRole("link", { name: /Se detaljert varsel på Yr/ })).toBeVisible();
 
-  // Close weather panel
-  await weatherPanel.getByRole("button", { name: "Lukk værdetaljer" }).click();
-  await expect(weatherPanel).toBeHidden();
+  // Close point card
+  await pointCard.getByRole("button", { name: "Lukk valgt punkt" }).click();
+  await expect(pointCard).toBeHidden();
 
   // Free click on map canvas fetches point weather without explicit altitude (uses Kartverket)
   const freeClickResponse = page.waitForResponse(
@@ -358,10 +362,12 @@ test("lazy-loads spots comparison, handles partial spot error, selects ski spot,
   );
   await page.getByTestId("map-container").click({ position: { x: 640, y: 360 } });
   await freeClickResponse;
-  await expect(weatherPanel).toBeVisible();
-  await expect(weatherPanel.getByText(/842 moh\. \(Kartverket\)/)).toBeVisible();
-  await weatherPanel.getByRole("button", { name: "Lukk værdetaljer" }).click();
-  await expect(weatherPanel).toBeHidden();
+  await expect(pointCard).toBeVisible();
+  await expect(pointCard.getByText(/842 moh\./)).toBeVisible();
+  await expect(pointCard).not.toContainText("842 moh. (Kartverket)");
+  await expect(page.getByTestId("selected-weather-point")).toBeVisible();
+  await pointCard.getByRole("button", { name: "Lukk valgt punkt" }).click();
+  await expect(pointCard).toBeHidden();
 
   // Enable Frost stations layer -> fetches /api/stations, shows inline list, updates URL
   const stationsResponse = page.waitForResponse("**/api/stations");
@@ -381,36 +387,310 @@ test("lazy-loads spots comparison, handles partial spot error, selects ski spot,
   await expect(stationListButton).toContainText("−2,4 °C");
   await expect(stationListButton).toContainText("Snø: 85 cm");
 
-  // Click station from inline list to open measured details
+  // Click station from inline list to open measured details (StationDetail, not PointCard)
+  const stationDetail = page.getByRole("region", { name: "Værdetaljer" });
   await stationListButton.click();
-  await expect(weatherPanel).toBeVisible();
-  await expect(weatherPanel.getByRole("heading", { name: "SOGNDAL LUFTHAVN" })).toBeVisible();
-  await expect(weatherPanel.getByText(/Målt kl\. 12:00/)).toBeVisible();
-  await expect(weatherPanel.getByText("−2,4 °C")).toBeVisible();
-  await expect(weatherPanel.getByText("85 cm")).toBeVisible();
-  await expect(weatherPanel.getByText("0,3 mm")).toBeVisible();
+  await expect(stationDetail).toBeVisible();
+  await expect(pointCard).toBeHidden();
+  await expect(stationDetail.getByRole("heading", { name: "SOGNDAL LUFTHAVN" })).toBeVisible();
+  await expect(stationDetail.getByText(/Målt kl\. 12:00/)).toBeVisible();
+  await expect(stationDetail.getByText("−2,4 °C")).toBeVisible();
+  await expect(stationDetail.getByText("85 cm")).toBeVisible();
+  await expect(stationDetail.getByText("0,3 mm")).toBeVisible();
 
   // Close and verify map marker click still works
-  await weatherPanel.getByRole("button", { name: "Lukk værdetaljer" }).click();
+  await stationDetail.getByRole("button", { name: "Lukk værdetaljer" }).click();
   const stationMarker = page.getByTestId("station-marker-SN55820");
   await expect(stationMarker).toBeVisible();
   await stationMarker.click();
-  await expect(weatherPanel).toBeVisible();
+  await expect(stationDetail).toBeVisible();
 
-  // Click "Vis Yr-varsel her" to load forecast for station's position and elevation
+  // Click "Vis Yr-varsel her" to open unified PointCard for station's position and elevation
   const stationForecastResponse = page.waitForResponse(
     (res) => res.url().includes("/api/weather?") && res.url().includes("altitude=498"),
   );
-  await weatherPanel.getByRole("button", { name: "Vis Yr-varsel her" }).click();
+  await stationDetail.getByRole("button", { name: "Vis Yr-varsel her" }).click();
   await stationForecastResponse;
 
-  await expect(weatherPanel.getByText("Varsel fra MET")).toBeVisible();
-  await expect(weatherPanel.getByText(/498 moh\./)).toBeVisible();
-  await expect(weatherPanel.getByRole("link", { name: /Se detaljert varsel på Yr/ })).toBeVisible();
+  await expect(pointCard).toBeVisible();
+  await expect(pointCard.getByText("Varsel fra MET")).toBeVisible();
+  await expect(pointCard.getByText(/498 moh\./)).toBeVisible();
+  await expect(pointCard.getByRole("link", { name: /Se detaljert varsel på Yr/ })).toBeVisible();
 
   // Turn stations OFF -> URL clears layers=
   await stationsCheckbox.uncheck();
   await expect(page).not.toHaveURL(/layers=/);
+});
+
+test("opens unified PointCard identically with snow layer on and off, survives snow failure, and keeps marker visible", async ({
+  page,
+}) => {
+  const snowPointCalls: string[] = [];
+  let snowMode: "500" | "404" | "ok" = "500";
+  const tomorrow = (() => {
+    const [y, m, d] = TODAY_OSLO.split("-").map((part) => Number.parseInt(part, 10));
+    const next = new Date(Date.UTC(y, m - 1, d + 1));
+    return `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}-${String(
+      next.getUTCDate(),
+    ).padStart(2, "0")}`;
+  })();
+
+  await page.route("https://cache.kartverket.no/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("https://gis3.nve.no/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("**/api/tiles/senorge/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("**/api/tiles/nve-runout/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
+  );
+  await page.route("**/api/avalanche/forecast**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        regionId: 3029,
+        regionName: "Indre Sogn",
+        fetchedAt: "2026-12-25T10:00:00.000Z",
+        stale: false,
+        varsomUrl: "https://www.varsom.no/snoskred/varsling/varsel/Indre%20Sogn/",
+        attribution: "Varsler fra Snøskredvarslingen i Norge og www.varsom.no",
+        disclaimer:
+          "Alltid sjekk offisielt varsel på varsom.no og gjør egne vurderinger i fjellet.",
+        current: null,
+        days: [
+          {
+            regId: 2001,
+            regionId: 3029,
+            regionName: "Indre Sogn",
+            dangerLevel: 2,
+            dangerLevelName: "2 Moderat",
+            mainText: "Vedvarende svake lag i høyden.",
+            avalancheDanger: null,
+            emergencyWarning: null,
+            snowSurface: null,
+            currentWeakLayers: null,
+            latestAvalancheActivity: null,
+            latestObservations: null,
+            validFrom: `${TODAY_OSLO}T00:00:00`,
+            validTo: `${TODAY_OSLO}T23:59:59`,
+            publishTime: `${TODAY_OSLO}T06:00:00`,
+            nextWarningTime: `${tomorrow}T16:00:00`,
+            isTendency: false,
+            isExpired: false,
+            isNotAssessed: false,
+            problems: [
+              {
+                id: 1,
+                problemTypeId: 30,
+                problemTypeName: "Vedvarende svakt lag",
+                avalancheExtName: "Flakskred",
+                causeName: "Kantkorn",
+                probabilityName: null,
+                triggerSensitivityName: "Lett å løse ut",
+                destructiveSizeId: 3,
+                destructiveSizeName: "3 - Stort",
+                propagationName: "Noen bratte heng",
+                validExpositions: ["NV", "N", "NØ"],
+                exposedHeight: {
+                  fill: 1,
+                  height1M: 1100,
+                  height2M: null,
+                  label: "Over 1100 moh",
+                },
+                summaryText: null,
+                dangerLevel: 2,
+              },
+            ],
+            advices: [],
+            varsomUrl: "https://www.varsom.no/snoskred/varsling/varsel/Indre%20Sogn/",
+          },
+          {
+            regId: 2002,
+            regionId: 3029,
+            regionName: "Indre Sogn",
+            dangerLevel: 3,
+            dangerLevelName: "3 Betydelig",
+            mainText: "Tendens for i morgen.",
+            avalancheDanger: null,
+            emergencyWarning: null,
+            snowSurface: null,
+            currentWeakLayers: null,
+            latestAvalancheActivity: null,
+            latestObservations: null,
+            validFrom: `${tomorrow}T00:00:00`,
+            validTo: `${tomorrow}T23:59:59`,
+            publishTime: `${TODAY_OSLO}T06:00:00`,
+            nextWarningTime: null,
+            isTendency: true,
+            isExpired: false,
+            isNotAssessed: false,
+            problems: [],
+            advices: [],
+            varsomUrl: "https://www.varsom.no/snoskred/varsling/varsel/Indre%20Sogn/",
+          },
+        ],
+      }),
+    }),
+  );
+  await page.route("**/api/weather**", (route) => {
+    const reqUrl = new URL(route.request().url());
+    const lat = Number(reqUrl.searchParams.get("lat") ?? "61.285");
+    const lon = Number(reqUrl.searchParams.get("lon") ?? "6.993");
+    const payload = makeForecastFixture({
+      lat,
+      lon,
+      elevationM: 842,
+      elevationSource: "kartverket",
+      label: null,
+    });
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(payload),
+    });
+  });
+  await page.route("**/api/snow/point**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("lat") !== "61.29176") {
+      snowPointCalls.push(route.request().url());
+    }
+    if (snowMode === "500") {
+      return route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Server error" }),
+      });
+    }
+    if (snowMode === "404") {
+      return route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Ingen snødata" }),
+      });
+    }
+    const from = url.searchParams.get("from") ?? TODAY_OSLO;
+    const to = url.searchParams.get("to") ?? tomorrow;
+    const dates: string[] = [];
+    let cursor = from;
+    while (cursor <= to && dates.length < 40) {
+      dates.push(cursor);
+      const [y, m, d] = cursor.split("-").map((part) => Number.parseInt(part, 10));
+      const next = new Date(Date.UTC(y, m - 1, d + 1));
+      cursor = `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}-${String(
+        next.getUTCDate(),
+      ).padStart(2, "0")}`;
+    }
+    const reqLat = Number.parseFloat(url.searchParams.get("lat") ?? "61.28");
+    const reqLon = Number.parseFloat(url.searchParams.get("lon") ?? "7.05");
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        location: {
+          lat: reqLat,
+          lon: reqLon,
+          utm33X: 82000,
+          utm33Y: 6815000,
+          gridAltitudeM: 1200, // diff 358m > 150m -> skal vise modellhøyde-merknad
+        },
+        period: { from, to, days: dates.length },
+        summary: {
+          startSnowDepthCm: 60,
+          endSnowDepthCm: 80,
+          snowDepthChangeCm: 20,
+          totalFreshSnowCm: 15,
+          forecastFreshSnowCm: 10,
+          maxSnowDepthCm: 80,
+        },
+        daily: dates.map((date) => ({
+          date,
+          snowDepthCm: date === tomorrow ? 74 : 62,
+          freshSnowCm: date === tomorrow ? 12 : 4,
+          isForecast: date > TODAY_OSLO,
+        })),
+        fetchedAt: "2026-12-25T12:00:00.000Z",
+        stale: false,
+        attribution: "Snødata: © NVE / seNorge (NLOD)",
+      }),
+    });
+  });
+
+  // 1) Snow layer OFF + snow API 500 -> PointCard still renders weather + avalanche + retryable snow alert
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await page.getByTestId("map-container").click({ position: { x: 400, y: 260 } });
+
+  const pointCard = page.getByRole("region", { name: "Valgt punkt" });
+  await expect(pointCard).toBeVisible();
+  await expect(pointCard.getByRole("region", { name: "Værdetaljer" })).toContainText("−4,2 °C");
+  const avalancheSection = pointCard.getByRole("region", { name: "Skredvarsel for punktet" });
+  await expect(avalancheSection).toContainText(
+    "Skredproblemene i varselet er oppgitt for andre høyder. Skred kan likevel løsne ovenfor deg.",
+  );
+  const snowSection = pointCard.getByRole("region", { name: "Snødybde" });
+  await expect(snowSection.getByRole("alert")).toBeVisible();
+  await expect(snowSection.getByRole("button", { name: "Prøv igjen" })).toBeVisible();
+
+  // Safety guard: forbidden reassuring words never appear in PointCard
+  expect(await pointCard.innerText()).not.toMatch(/\b(trygt|lav risiko|greit)\b/i);
+
+  // Selected marker sits strictly above PointCard on 1280x720
+  const marker = page.getByTestId("selected-weather-point");
+  await expect(marker).toBeVisible();
+  const markerBox1280 = await marker.boundingBox();
+  const cardBox1280 = await pointCard.boundingBox();
+  expect(markerBox1280).not.toBeNull();
+  expect(cardBox1280).not.toBeNull();
+  expect(markerBox1280!.y + markerBox1280!.height).toBeLessThanOrEqual(cardBox1280!.y + 2);
+
+  // Escape closes PointCard on desktop
+  await page.keyboard.press("Escape");
+  await expect(pointCard).toBeHidden();
+
+  // 1b) 1440x900 click near bottom edge -> easeTo reveals marker above PointCard
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByTestId("map-container").click({ position: { x: 420, y: 740 } });
+  await expect(pointCard).toBeVisible();
+  await expect
+    .poll(async () => {
+      const m = await marker.boundingBox();
+      const c = await pointCard.boundingBox();
+      if (!m || !c) return false;
+      return m.y + m.height <= c.y + 2;
+    })
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(pointCard).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  // 2) Snow layer ON + 404 water -> same PointCard, verbatim water message without retry, weather intact
+  snowMode = "404";
+  await page.goto("/?tema=sno&layers=snow");
+  await page.getByTestId("map-container").click({ position: { x: 400, y: 260 } });
+  await expect(pointCard).toBeVisible();
+  await expect(pointCard.getByRole("region", { name: "Værdetaljer" })).toContainText("−4,2 °C");
+  await expect(snowSection).toContainText("Ingen snødata her. Prøv et punkt på land.");
+  await expect(snowSection.getByRole("button", { name: "Prøv igjen" })).toBeHidden();
+
+  // 3) Snow OK with >150m grid altitude diff + day switch inside fetched period makes zero extra snow call
+  snowMode = "ok";
+  snowPointCalls.length = 0;
+  await page.getByTestId("map-container").click({ position: { x: 450, y: 220 } });
+  await expect(snowSection).toContainText("62 cm");
+  await expect(snowSection).toContainText(
+    "Snømodellen regner for 1200 moh. i denne ruten (1 × 1 km).",
+  );
+  const callsAfterClick = snowPointCalls.length;
+  expect(callsAfterClick).toBe(1);
+
+  await page.getByTestId("day-strip").locator(`button[data-date="${tomorrow}"]`).click();
+  await expect(snowSection).toContainText("74 cm");
+  await expect(avalancheSection).toContainText("Tendens, uten detaljer om skredproblemer.");
+  expect(snowPointCalls.length).toBe(callsAfterClick);
 });
 
 test("shows discreet info notice when Frost API is unconfigured", async ({ page }) => {

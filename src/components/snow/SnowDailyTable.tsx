@@ -61,7 +61,7 @@ export interface SnowDailyTableProps {
 }
 
 /**
- * Sammenfoldbar dag-for-dag-tabell delt mellom `SnowTheme` og `SnowPointDetailPanel`.
+ * Sammenfoldbar dag-for-dag-tabell for `SnowTheme`.
  */
 export function SnowDailyTable({
   daily,

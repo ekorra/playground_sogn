@@ -1,6 +1,6 @@
 # Playground Sogn — Ski-app for Sogndal
 
-Kartbasert webapplikasjon for skikjøring i **Sogndal-området** med felles 10-dagers dagvelger (`?dag=YYYY-MM-DD`), 3D-terreng og PC-navigasjon, bratthetskart, utløpssoner for skred, snøkart fra NVE seNorge (snødybde, nysnø per døgn, avspilling og punkt-snødybde), værvarsel, live målestasjoner, webkameraer og Varsom/Regobs-integrasjon.
+Kartbasert webapplikasjon for skikjøring i **Sogndal-området** med felles 10-dagers dagvelger (`?dag=YYYY-MM-DD`), samlet punktkort (vær, snødybde og høydevurdert skredvarsel ved ett trykk i kartet), 3D-terreng og PC-navigasjon, bratthetskart, utløpssoner for skred, snøkart fra NVE seNorge (snødybde, nysnø per døgn, avspilling og punkt-snødybde), værvarsel, live målestasjoner, webkameraer og Varsom/Regobs-integrasjon.
 
 ## Teknologistack (gratis-først)
 - **Web & API:** Next.js (App Router, TypeScript) + Tailwind CSS

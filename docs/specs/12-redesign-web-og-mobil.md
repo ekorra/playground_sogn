@@ -243,7 +243,7 @@ Alle fire har samme rekkefølge: hovedsvar, detaljer, «Vis i kartet» (lagbryte
 5. **Tabell** dag for dag, sammenfoldet. Summer: endring i snødybde, samlet nysnø, største snødybde.
 6. seNorge er en **modell**. Bruk «beregnet», aldri «målt».
 
-Implementert i `task-023` med `src/lib/snow/snow-ui.ts`, `src/hooks/useSnowAutoEnable.ts`, `src/components/ui/SnowBars.tsx`, `src/components/snow/SnowDailyTable.tsx` og `src/components/themes/SnowTheme.tsx`. Standard periode er blandet `-9..+6` dager i `useSnowLayer`, med midnatt-rullering i `src/lib/snow/dates.ts`, og modusknappene beholdes under *Tilbakeblikk* frem til `task-028`. `SnowPointDetailPanel` gjenbruker `SnowBars`, `SnowDailyTable` og felles formatering frem til `task-029`. Dekket av `tests/unit/snow-ui.test.ts` og `e2e/tests/snow.spec.ts`.
+Implementert i `task-023` med `src/lib/snow/snow-ui.ts`, `src/hooks/useSnowAutoEnable.ts`, `src/components/ui/SnowBars.tsx`, `src/components/snow/SnowDailyTable.tsx` og `src/components/themes/SnowTheme.tsx`. Standard periode er blandet `-9..+6` dager i `useSnowLayer`, med midnatt-rullering i `src/lib/snow/dates.ts`, og i `task-028`/`task-029` er modusknappene flyttet til felles `DayStrip` og `SnowPointDetailPanel` erstattet av samlet `PointCard` (Spec 14). Dekket av `tests/unit/snow-ui.test.ts` og `e2e/tests/snow.spec.ts`.
 
 ### Vær (`task-024`)
 1. **Liste over de sju stedene**, sortert etter høyde, med vær, temperatur og vind. Valg flyr kartet dit og åpner detaljene.

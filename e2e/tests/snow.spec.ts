@@ -116,6 +116,9 @@ async function mockBaseRoutes(page: Page) {
   await page.route("**/api/avalanche/forecast**", (route) =>
     route.fulfill({ status: 502, contentType: "application/json", body: "{}" }),
   );
+  await page.route("**/api/weather**", (route) =>
+    route.fulfill({ status: 502, contentType: "application/json", body: "{}" }),
+  );
 }
 
 test("lazy loads snow calls, auto-enables on first UI visit, respects user toggle-off and tema=sno URL without snow", async ({
@@ -225,9 +228,9 @@ test("renders mixed -9..+6 snow depth, SnowBars keyboard nav without panning map
   expect(box).not.toBeNull();
   await page.mouse.click(box!.x + box!.width * 0.55, box!.y + box!.height * 0.45);
 
-  // Default mixed period: -9 days back through +6 days ahead
+  // Unified PointCard snow period: selectedDay-9 .. today+9 (covers DayStrip and default 10d with 1 call)
   const expectedFrom = addDaysIso(todayOslo, -9);
-  const expectedTo = addDaysIso(todayOslo, 6);
+  const expectedTo = addDaysIso(todayOslo, 9);
   await expect
     .poll(() =>
       clickedPointPeriods.some(
@@ -235,6 +238,7 @@ test("renders mixed -9..+6 snow depth, SnowBars keyboard nav without panning map
       ),
     )
     .toBe(true);
+  expect(clickedPointPeriods).toHaveLength(1);
 
   const snowTheme = page.getByTestId("snow-theme");
   await expect(snowTheme.getByTestId("snow-headline-depth")).toHaveText("88 cm");
@@ -306,13 +310,16 @@ test("handles 404 water state without retry and 502 retry recovery", async ({ pa
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
   await page.route("**/api/snow/point**", (route) => {
-    attempts += 1;
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("lat") !== "61.29176") {
+      attempts += 1;
+    }
     if (mode === "404") {
       return route.fulfill({
         status: 404,
         contentType: "application/json",
         body: JSON.stringify({
-          error: "Ingen snødata for dette punktet (vann eller utenfor NVE-rutenettet). Klikk på land.",
+          error: "Ingen snødata her. Prøv et punkt på land.",
         }),
       });
     }
@@ -323,7 +330,6 @@ test("handles 404 water state without retry and 502 retry recovery", async ({ pa
         body: JSON.stringify({ error: "Feil fra NVE" }),
       });
     }
-    const url = new URL(route.request().url());
     return route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -453,16 +459,39 @@ test("fits 390x844 mobile half-height sheet with 16px date inputs, >=44px target
   expect(canvasPoint.found, JSON.stringify(canvasPoint)).toBe(true);
   await page.mouse.click(canvasPoint.x, canvasPoint.y);
 
-  const pointPanel = page.getByRole("region", { name: "Snødybde for valgt punkt" });
+  const pointPanel = page.getByRole("region", { name: "Valgt punkt" });
   await expect(pointPanel).toBeVisible();
-  await expect(pointPanel.getByText("0,0 cm").first()).toBeVisible();
-  await expect(pointPanel.getByText("Ingen beregnet snø i valgt periode.")).toBeVisible();
-  await expect(pointPanel.getByTestId("snow-bar-missing-dot")).toHaveCount(0);
+  const snowSection = pointPanel.getByRole("region", { name: "Snødybde" });
+  const weatherSection = pointPanel.getByRole("region", { name: "Værdetaljer" });
+  const avalancheSection = pointPanel.getByRole("region", {
+    name: "Skredvarsel for punktet",
+  });
+  await expect(snowSection.getByText("0 cm").first()).toBeVisible();
+  await expect(snowSection.getByText("Ingen beregnet snø i valgt periode.")).toBeVisible();
+  await expect(snowSection.getByTestId("snow-bar-missing-dot")).toHaveCount(0);
 
-  // Verify headline depth + chart top sit comfortably inside half-height sheet without horizontal overflow
-  const barsBox = await pointPanel.getByTestId("snow-bars").boundingBox();
+  // Mobile order per Spec 14: Weather -> Avalanche -> Snow
+  const weatherBox = await weatherSection.boundingBox();
+  const avalancheBox = await avalancheSection.boundingBox();
+  const snowBox = await snowSection.boundingBox();
+  expect(weatherBox).not.toBeNull();
+  expect(avalancheBox).not.toBeNull();
+  expect(snowBox).not.toBeNull();
+  expect(weatherBox!.y).toBeLessThan(avalancheBox!.y);
+  expect(avalancheBox!.y).toBeLessThan(snowBox!.y);
+
+  // Selected marker remains visible above the half-height sheet on 390x844
+  const marker = page.getByTestId("selected-weather-point");
+  await expect(marker).toBeVisible();
+  const markerBox = await marker.boundingBox();
+  const sheetBox = await sheet.boundingBox();
+  expect(markerBox).not.toBeNull();
+  expect(sheetBox).not.toBeNull();
+  expect(markerBox!.y + markerBox!.height).toBeLessThanOrEqual(sheetBox!.y + 2);
+
+  // Verify headline depth + chart stay reachable without horizontal overflow
+  const barsBox = await snowSection.getByTestId("snow-bars").boundingBox();
   expect(barsBox).not.toBeNull();
-  expect(barsBox!.y).toBeLessThan(844 - 64);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
   ).toBe(false);

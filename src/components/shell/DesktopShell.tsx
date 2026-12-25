@@ -6,7 +6,7 @@ import { getThemeConfig, type MapThemeId } from "@/config/themes";
 import { ThemeNav } from "@/components/shell/ThemeNav";
 
 export interface DesktopShellProps {
-  /** Når `false` rendres kun kartcontainer + `legacyOverlays` uten å montere kartet på nytt. */
+  /** Når `false` rendres kun kartcontainer + `mobileOverlays` uten å montere kartet på nytt. */
   readonly isDesktop: boolean;
   readonly activeTheme: MapThemeId;
   readonly onSelectTheme: (theme: MapThemeId) => void;
@@ -17,7 +17,9 @@ export interface DesktopShellProps {
   readonly themePanels: Readonly<Record<MapThemeId, ReactNode>>;
   readonly mapControls?: ReactNode;
   readonly mapOverlays?: ReactNode;
-  readonly legacyOverlays?: ReactNode;
+  readonly mobileOverlays?: ReactNode;
+  readonly mainStyle?: React.CSSProperties;
+  readonly hideScaleControl?: boolean;
   readonly modalSlot?: ReactNode;
   /** Kartinstansen (`MapCanvas`) — beholdes i nøyaktig samme DOM-posisjon. */
   readonly children: ReactNode;
@@ -37,7 +39,9 @@ export function DesktopShell({
   themePanels,
   mapControls,
   mapOverlays,
-  legacyOverlays,
+  mobileOverlays,
+  mainStyle,
+  hideScaleControl = false,
   modalSlot,
   children,
 }: DesktopShellProps) {
@@ -49,7 +53,7 @@ export function DesktopShell({
       className={
         isDesktop
           ? "flex h-[100dvh] w-full overflow-hidden bg-ground text-ink"
-          : "relative h-[100dvh] w-full overflow-hidden bg-ground text-ink"
+          : "relative h-[100dvh] w-full overflow-hidden overscroll-none bg-ground text-ink"
       }
     >
       {isDesktop ? (
@@ -94,15 +98,17 @@ export function DesktopShell({
       ) : null}
 
       <main
+        style={isDesktop ? undefined : mainStyle}
+        data-hide-scale={!isDesktop && hideScaleControl ? "true" : undefined}
         className={
           isDesktop
             ? "relative h-full min-w-0 flex-1 overflow-hidden"
-            : "relative h-full w-full overflow-hidden"
+            : "relative h-full w-full overflow-hidden overscroll-none"
         }
       >
         {isDesktop ? mapControls : null}
         {children}
-        {isDesktop ? mapOverlays : legacyOverlays}
+        {isDesktop ? mapOverlays : mobileOverlays}
       </main>
 
       {modalSlot}

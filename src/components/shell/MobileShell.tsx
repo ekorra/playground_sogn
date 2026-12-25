@@ -1,0 +1,476 @@
+"use client";
+
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
+import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
+import { getThemeConfig, type MapThemeId } from "@/config/themes";
+import { MapDetailPanel } from "@/components/map/MapDetailPanel";
+import { MapLegend } from "@/components/map/MapLegend";
+import { BottomNav } from "@/components/shell/BottomNav";
+import { BottomSheet } from "@/components/shell/BottomSheet";
+import type { PanelGroups } from "@/components/shell/DesktopMapOverlays";
+import { MobileAuthDialog, MobileSourcesDialog } from "@/components/shell/MobileDialogs";
+import { MobileKartvalgPanel } from "@/components/shell/MobileKartvalgPanel";
+import { Icon } from "@/components/ui/Icon";
+import type { BuildInfo } from "@/hooks/useBuildInfo";
+import type { VisualViewportState } from "@/hooks/useVisualViewport";
+import { isFirebaseClientConfigured } from "@/lib/firebase/client";
+import { getIconButtonClassName, joinClasses } from "@/lib/ui/primitives";
+import {
+  BOTTOM_NAV_HEIGHT_PX,
+  LANDSCAPE_RAIL_WIDTH_PX,
+  LANDSCAPE_SHEET_WIDTH_PX,
+  type SheetHeights,
+  type SheetSnap,
+} from "@/lib/ui/sheet";
+import type { SnowLayerTheme } from "@/types/snow";
+
+export interface MobileShellProps {
+  readonly activeTheme: MapThemeId;
+  readonly onSelectTheme: (theme: MapThemeId) => void;
+  readonly snap: SheetSnap;
+  readonly onSnapChange: (snap: SheetSnap) => void;
+  readonly heights: SheetHeights;
+  readonly viewport: VisualViewportState;
+  readonly landscapeCollapsed: boolean;
+  readonly onToggleLandscapeCollapsed: () => void;
+  readonly authSlot?: ReactNode;
+  /** Fremtidig plass for søkefelt (`task-030`). */
+  readonly searchSlot?: ReactNode;
+  /** Fremtidig plass for dagstripe (`task-028`). */
+  readonly sheetHeaderExtra?: ReactNode;
+  readonly themePanels: Readonly<Record<MapThemeId, ReactNode>>;
+  readonly kartvalgOpen: boolean;
+  readonly onToggleKartvalg: () => void;
+  readonly onCloseKartvalg: () => void;
+  readonly basemap: BasemapId;
+  readonly onChangeBasemap: (basemap: BasemapId) => void;
+  readonly activeLayers: readonly OverlayLayerId[];
+  readonly snowEnabled: boolean;
+  readonly snowTheme: SnowLayerTheme;
+  readonly terrain3d: boolean;
+  readonly terrainControlsProps: PanelGroups["terrainControlsProps"];
+  readonly terrainPanelSlot?: ReactNode;
+  readonly onResetView: () => void;
+  readonly tileWarning: string | null;
+  readonly onDismissTileWarning: () => void;
+  readonly hasDetailSelection: boolean;
+  readonly detailPanelProps: PanelGroups["detailPanelProps"];
+  readonly showTerrainAttribution: boolean;
+  readonly buildInfo: BuildInfo | null;
+}
+
+/**
+ * Mobilskall for `< 1024 px` (Spec 12, `task-021`):
+ * kart fyller skjermen, fire temaer i bunnmeny (eller sidemeny på tvers),
+ * og innhold/Kartvalg/detaljer i et ark med tre høyder.
+ */
+export function MobileShell({
+  activeTheme,
+  onSelectTheme,
+  snap,
+  onSnapChange,
+  heights,
+  viewport,
+  landscapeCollapsed,
+  onToggleLandscapeCollapsed,
+  authSlot,
+  searchSlot,
+  sheetHeaderExtra,
+  themePanels,
+  kartvalgOpen,
+  onToggleKartvalg,
+  onCloseKartvalg,
+  basemap,
+  onChangeBasemap,
+  activeLayers,
+  snowEnabled,
+  snowTheme,
+  terrain3d,
+  terrainControlsProps,
+  terrainPanelSlot,
+  onResetView,
+  tileWarning,
+  onDismissTileWarning,
+  hasDetailSelection,
+  detailPanelProps,
+  showTerrainAttribution,
+  buildInfo,
+}: MobileShellProps) {
+  const showAuth = Boolean(authSlot) && isFirebaseClientConfigured();
+  const [authOpen, setAuthOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const authButtonRef = useRef<HTMLButtonElement | null>(null);
+  const lastSourcesTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const kartvalgButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  const { layoutMode, safeBottom, safeLeft, height: viewportHeight } = viewport;
+  const isLandscape = layoutMode === "landscape";
+  const isPhoneFull = layoutMode === "phone" && snap === "full";
+  const themeConfig = getThemeConfig(activeTheme);
+
+  const navHeight = BOTTOM_NAV_HEIGHT_PX + safeBottom;
+  const sheetBottomEdge = heights[snap] + navHeight;
+  const landscapeLeftEdge = landscapeCollapsed
+    ? LANDSCAPE_RAIL_WIDTH_PX + safeLeft
+    : Math.min(
+        viewport.width,
+        LANDSCAPE_RAIL_WIDTH_PX + safeLeft + LANDSCAPE_SHEET_WIDTH_PX,
+      );
+
+  // Escape lukker åpne mobile lag (Kilder -> Konto -> Kartvalg) før arket senkes.
+  useEffect(() => {
+    if (!sourcesOpen && !authOpen && !kartvalgOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const activeDialog = document.querySelector('[role="dialog"][aria-modal="true"]');
+      if (sourcesOpen) {
+        if (activeDialog && activeDialog.getAttribute("aria-label") !== "Kildekreditering") {
+          return;
+        }
+        event.preventDefault();
+        setSourcesOpen(false);
+        lastSourcesTriggerRef.current?.focus();
+        return;
+      }
+      if (authOpen) {
+        if (activeDialog && activeDialog.getAttribute("aria-label") !== "Innlogging") {
+          return;
+        }
+        event.preventDefault();
+        setAuthOpen(false);
+        authButtonRef.current?.focus();
+        return;
+      }
+      if (kartvalgOpen) {
+        if (activeDialog) return;
+        event.preventDefault();
+        onCloseKartvalg();
+        kartvalgButtonRef.current?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [sourcesOpen, authOpen, kartvalgOpen, onCloseKartvalg]);
+
+  const handleToggleTerrainClick = () => {
+    if (kartvalgOpen) {
+      onCloseKartvalg();
+    }
+    if (!terrain3d && snap === "full" && layoutMode === "phone") {
+      onSnapChange("low");
+    }
+    terrainControlsProps.onToggleTerrain3D();
+  };
+
+  const renderSourcesTrigger = (inline: boolean) => (
+    <button
+      type="button"
+      onClick={(event) => {
+        lastSourcesTriggerRef.current = event.currentTarget;
+        setSourcesOpen(true);
+      }}
+      aria-haspopup="dialog"
+      aria-expanded={sourcesOpen}
+      className={
+        inline
+          ? "ui-focus-ring inline-flex min-h-11 cursor-pointer items-center text-[13px] font-semibold text-ink underline decoration-outline underline-offset-2 hover:text-muted"
+          : "ui-focus-ring pointer-events-auto inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-button border border-line bg-surface/95 px-3 text-xs font-semibold text-ink shadow-map-control backdrop-blur-sm hover:bg-fill"
+      }
+    >
+      Kilder
+    </button>
+  );
+
+  const sheetAriaLabel = kartvalgOpen
+    ? "Kartvalg"
+    : hasDetailSelection
+      ? "Detaljer"
+      : themeConfig.heading;
+
+  const sheetTopContent = !kartvalgOpen && !hasDetailSelection ? sheetHeaderExtra : undefined;
+  const availableMapHeight = Math.max(160, viewportHeight - sheetBottomEdge - 96);
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden overscroll-none">
+      {/* Topplinje: tittel (eller fremtidig søk) + innlogging + tegnforklaring */}
+      {!isLandscape && !isPhoneFull ? (
+        <div className="pointer-events-none absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-30 flex flex-col gap-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="pointer-events-auto min-w-0 flex-1">
+              {searchSlot ?? (
+                <div className="inline-flex min-h-11 items-center rounded-button border border-line bg-surface/95 px-3 shadow-map-control backdrop-blur-sm">
+                  <h1 className="text-[15px] font-extrabold leading-tight tracking-tight text-ink">
+                    Playground Sogn
+                  </h1>
+                </div>
+              )}
+            </div>
+
+            {showAuth ? (
+              <button
+                ref={authButtonRef}
+                type="button"
+                aria-label="Logg inn"
+                aria-expanded={authOpen}
+                aria-controls="mobile-auth-popover"
+                onClick={() => setAuthOpen((prev) => !prev)}
+                className={getIconButtonClassName({
+                  size: 48,
+                  variant: "surface",
+                  pressed: authOpen,
+                })}
+              >
+                <Icon name="user" size={22} />
+              </button>
+            ) : null}
+          </div>
+
+          <div className="pointer-events-none flex max-h-[28dvh] flex-col items-start gap-2 overflow-y-auto">
+            <MapLegend
+              activeLayers={activeLayers}
+              snowEnabled={snowEnabled}
+              snowTheme={snowTheme}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {isLandscape ? (
+        <div
+          style={{ left: `${landscapeLeftEdge + 12}px` }}
+          className="pointer-events-none absolute right-[72px] top-3 z-20 flex flex-col items-start gap-2"
+        >
+          <div className="pointer-events-auto inline-flex min-h-11 items-center rounded-button border border-line bg-surface/95 px-3 shadow-map-control backdrop-blur-sm">
+            <h1 className="text-sm font-extrabold leading-tight tracking-tight text-ink">
+              Playground Sogn
+            </h1>
+          </div>
+          <div className="max-h-[45dvh] overflow-y-auto">
+            <MapLegend
+              activeLayers={activeLayers}
+              snowEnabled={snowEnabled}
+              snowTheme={snowTheme}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {isPhoneFull ? (
+        <h1 className="sr-only">Playground Sogn</h1>
+      ) : null}
+
+      {/* Flisfeil-varsel */}
+      {tileWarning && !isPhoneFull ? (
+        <div
+          role="status"
+          aria-live="polite"
+          style={isLandscape ? { left: `${landscapeLeftEdge + 12}px` } : undefined}
+          className={joinClasses(
+            "pointer-events-auto absolute z-30 flex items-center gap-2 rounded-control border border-outline bg-surface px-3 py-2 text-xs text-ink shadow-map-card",
+            isLandscape
+              ? "right-[72px] top-16"
+              : "inset-x-3 top-[calc(68px+env(safe-area-inset-top))]",
+          )}
+        >
+          <span className="min-w-0 flex-1">{tileWarning}</span>
+          <button
+            type="button"
+            onClick={onDismissTileWarning}
+            aria-label="Lukk advarsel"
+            className="ui-focus-ring inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border border-outline bg-fill px-2.5 text-xs font-semibold text-ink hover:bg-fill-strong"
+          >
+            Lukk
+          </button>
+        </div>
+      ) : null}
+
+      <MobileAuthDialog
+        open={showAuth && authOpen}
+        onClose={() => {
+          setAuthOpen(false);
+          authButtonRef.current?.focus();
+        }}
+        authSlot={authSlot}
+      />
+
+      {/* Kartknapper (skjules når arket er i hel høyde på telefon) */}
+      {!isPhoneFull ? (
+        <div
+          style={
+            isLandscape
+              ? undefined
+              : { bottom: `${sheetBottomEdge + 12}px` }
+          }
+          className={joinClasses(
+            "pointer-events-none absolute right-3 z-20 flex flex-col items-end gap-2 transition-[bottom] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            isLandscape ? "top-3" : "",
+          )}
+        >
+          {isLandscape && showAuth ? (
+            <button
+              ref={authButtonRef}
+              type="button"
+              aria-label="Logg inn"
+              aria-expanded={authOpen}
+              aria-controls="mobile-auth-popover"
+              onClick={() => setAuthOpen((prev) => !prev)}
+              className={joinClasses(
+                getIconButtonClassName({
+                  size: 48,
+                  variant: "surface",
+                  pressed: authOpen,
+                }),
+                "pointer-events-auto",
+              )}
+            >
+              <Icon name="user" size={22} />
+            </button>
+          ) : null}
+
+          <button
+            ref={kartvalgButtonRef}
+            type="button"
+            aria-label="Kartvalg"
+            aria-expanded={kartvalgOpen}
+            aria-controls="mobile-kartvalg-panel"
+            onClick={onToggleKartvalg}
+            className={joinClasses(
+              getIconButtonClassName({
+                size: 48,
+                variant: "surface",
+                pressed: kartvalgOpen,
+              }),
+              "pointer-events-auto",
+            )}
+          >
+            <Icon name="layers" size={22} />
+          </button>
+
+          <div className="pointer-events-auto relative">
+            <button
+              type="button"
+              data-testid="terrain-3d-toggle"
+              aria-pressed={terrain3d}
+              aria-label={terrain3d ? "Bytt til 2D-kart" : "Aktiver 3D-terreng"}
+              onClick={handleToggleTerrainClick}
+              className={joinClasses(
+                getIconButtonClassName({
+                  size: 48,
+                  variant: "surface",
+                  pressed: terrain3d,
+                }),
+                "text-sm font-extrabold tracking-tight",
+              )}
+            >
+              3D
+            </button>
+
+            {terrain3d && !kartvalgOpen && terrainPanelSlot ? (
+              <div
+                style={{
+                  maxHeight: `${isLandscape ? Math.max(180, viewportHeight - 104) : availableMapHeight}px`,
+                }}
+                className={joinClasses(
+                  "absolute right-[60px] z-30 overflow-y-auto",
+                  isLandscape ? "top-0" : "bottom-0",
+                )}
+              >
+                {terrainPanelSlot}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Kilder-knapp over arket (skjult kun i hel høyde på telefon, der den ligger i arket) */}
+      {!isPhoneFull ? (
+        <div
+          style={
+            isLandscape
+              ? undefined
+              : { bottom: `${sheetBottomEdge + 36}px` }
+          }
+          className={joinClasses(
+            "pointer-events-none absolute z-20 transition-[bottom] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            isLandscape ? "bottom-3 right-3" : "left-3",
+          )}
+        >
+          {renderSourcesTrigger(false)}
+        </div>
+      ) : null}
+
+      {/* Ark (lav / halv / hel på mobil/nettbrett, sidepanel på tvers) */}
+      <BottomSheet
+        snap={snap}
+        onSnapChange={onSnapChange}
+        heights={heights}
+        layoutMode={layoutMode}
+        landscapeCollapsed={landscapeCollapsed}
+        onToggleLandscapeCollapsed={onToggleLandscapeCollapsed}
+        ariaLabel={sheetAriaLabel}
+        escapeDisabled={sourcesOpen || authOpen || kartvalgOpen}
+        sheetTopContent={sheetTopContent}
+      >
+        {kartvalgOpen ? (
+          <MobileKartvalgPanel
+            basemap={basemap}
+            onChangeBasemap={onChangeBasemap}
+            hillshadeEnabled={terrainControlsProps.hillshadeEnabled}
+            onToggleHillshade={terrainControlsProps.onToggleHillshade}
+            onResetView={onResetView}
+            onClose={() => {
+              onCloseKartvalg();
+              kartvalgButtonRef.current?.focus();
+            }}
+            sourcesTrigger={renderSourcesTrigger(true)}
+            buildInfo={buildInfo}
+          />
+        ) : hasDetailSelection ? (
+          <div className="pb-4">
+            <MapDetailPanel positioning="embedded" {...detailPanelProps} />
+            <div className="mt-3 flex items-center justify-between border-t border-line pt-2">
+              {renderSourcesTrigger(true)}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4 pb-4">
+            <h2 className="text-[20px] font-extrabold leading-tight text-ink">
+              {themeConfig.heading}
+            </h2>
+
+            {themePanels[activeTheme]}
+
+            {activeTheme !== "avalanche" ? (
+              <p className="border-t border-line pt-3 text-[13px] leading-snug text-muted">
+                {AVALANCHE_DISCLAIMER}
+              </p>
+            ) : null}
+
+            <div className="flex items-center justify-between border-t border-line pt-2">
+              {renderSourcesTrigger(true)}
+            </div>
+          </div>
+        )}
+      </BottomSheet>
+
+      <MobileSourcesDialog
+        open={sourcesOpen}
+        onClose={() => {
+          setSourcesOpen(false);
+          lastSourcesTriggerRef.current?.focus();
+        }}
+        showTerrainAttribution={showTerrainAttribution}
+      />
+
+      {/* Bunnmeny / sidemeny */}
+      <BottomNav
+        activeTheme={activeTheme}
+        onSelectTheme={onSelectTheme}
+        variant={isLandscape ? "rail" : "bottom"}
+      />
+    </div>
+  );
+}

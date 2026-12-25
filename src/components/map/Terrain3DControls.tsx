@@ -67,7 +67,7 @@ export function Terrain3DControls({
 }: Terrain3DControlsProps) {
   const roundedPitch = Math.round(pitch);
   const cardWidthClass = embedded
-    ? "w-[min(18rem,calc(100vw-460px-5.5rem))]"
+    ? "w-[min(18rem,calc(100vw-5.5rem))] lg:w-[min(18rem,calc(100vw-460px-5.5rem))]"
     : "w-[min(18rem,calc(100vw-4.5rem))]";
 
   if (!terrain3d) {

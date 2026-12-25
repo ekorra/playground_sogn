@@ -145,9 +145,9 @@ test("desktop shell switches themes via replaceState, preserves layers and map m
     expect(overflow, `horizontal overflow at ${size.width}x${size.height}`).toBe(false);
   }
 
-  // Resize below 1024px (legacy layout) and back without remounting MapLibre canvas
+  // Resize below 1024px (mobile/tablet shell) and back without remounting MapLibre canvas
   await page.setViewportSize({ width: 800, height: 800 });
-  await expect(page.getByRole("button", { name: "Kartlag" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Kartvalg" })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.getByRole("navigation", { name: "Temaer" })).toBeVisible();
   await expect(canvasLocator).toHaveAttribute("data-mount-sentinel", "initial-mount");

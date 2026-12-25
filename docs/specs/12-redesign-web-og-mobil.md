@@ -220,6 +220,8 @@ Valget gjøres med en `useMediaQuery`-hook basert på `useSyncExternalStore`, me
 - Skjemafelt har minst 16 px skrift, ellers zoomer iOS Safari inn ved fokus.
 - Ingen funksjon kan være avhengig av hover, høyreklikk eller tastatur.
 
+Implementert i `task-021` med `src/lib/ui/sheet.ts`, `src/hooks/useVisualViewport.ts`, `src/hooks/useMobileShellState.ts` og `src/components/shell/{MobileShell,MobileDialogs,MobileKartvalgPanel,BottomSheet,BottomNav}.tsx`. «Kilder» vises både over arket og nederst i arket slik at kreditering (`Kartkilder`) alltid kan nås i hel høyde. `LegacyMapOverlays.tsx` er fjernet.
+
 ---
 
 ## Temaene

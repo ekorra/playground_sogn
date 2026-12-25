@@ -1,0 +1,101 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
+import type { BasemapId } from "@/config/map-layers";
+import { BasemapSection } from "@/components/map/LayerControlsSections";
+import { Icon } from "@/components/ui/Icon";
+import { LayerSwitch } from "@/components/ui/LayerSwitch";
+import type { BuildInfo } from "@/hooks/useBuildInfo";
+
+interface MobileKartvalgPanelProps {
+  readonly basemap: BasemapId;
+  readonly onChangeBasemap: (basemap: BasemapId) => void;
+  readonly hillshadeEnabled: boolean;
+  readonly onToggleHillshade: () => void;
+  readonly onResetView: () => void;
+  readonly onClose: () => void;
+  readonly sourcesTrigger: ReactNode;
+  readonly buildInfo: BuildInfo | null;
+}
+
+/**
+ * Mobil Kartvalg-visning inne i bunnarket (Spec 12, `mobil-kartvalg.jpg`).
+ */
+export function MobileKartvalgPanel({
+  basemap,
+  onChangeBasemap,
+  hillshadeEnabled,
+  onToggleHillshade,
+  onResetView,
+  onClose,
+  sourcesTrigger,
+  buildInfo,
+}: MobileKartvalgPanelProps) {
+  return (
+    <section
+      id="mobile-kartvalg-panel"
+      role="region"
+      aria-label="Kartlag og bakgrunnskart"
+      className="space-y-4 pb-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[22px] font-extrabold leading-tight text-ink">
+          Kartvalg
+        </h2>
+        <button
+          type="button"
+          aria-label="Lukk kartvalg"
+          onClick={onClose}
+          className="ui-focus-ring inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-button bg-fill text-ink hover:bg-fill-strong"
+        >
+          <Icon name="close" size={20} />
+        </button>
+      </div>
+
+      <BasemapSection basemap={basemap} onChangeBasemap={onChangeBasemap} />
+
+      <div className="border-t border-line pt-3">
+        <LayerSwitch
+          id="mobile-kartvalg-hillshade"
+          checked={hillshadeEnabled}
+          onChange={() => onToggleHillshade()}
+          label="Terrengskygge"
+          accessibleName="Terrengskygge (relieff)"
+          description="Relieff for rygger og renner"
+        />
+      </div>
+
+      <div className="border-t border-line pt-3">
+        <button
+          type="button"
+          onClick={onResetView}
+          className="ui-focus-ring inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-button border border-outline bg-fill px-3 text-sm font-semibold text-ink transition-colors hover:bg-fill-strong"
+        >
+          Tilbake til Sogndal
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-muted">
+        {sourcesTrigger}
+        {buildInfo ? (
+          <span
+            data-testid="app-version"
+            title={[
+              `v${buildInfo.version}`,
+              buildInfo.commitSha ? `commit ${buildInfo.commitSha}` : null,
+              buildInfo.revision ? `rev ${buildInfo.revision}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          >
+            v{buildInfo.version}
+            {buildInfo.shortSha ? ` · ${buildInfo.shortSha}` : ""}
+          </span>
+        ) : null}
+      </div>
+
+      <p className="text-[13px] leading-snug text-muted">{AVALANCHE_DISCLAIMER}</p>
+    </section>
+  );
+}

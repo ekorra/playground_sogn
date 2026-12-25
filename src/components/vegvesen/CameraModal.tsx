@@ -128,7 +128,7 @@ export function CameraModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/60 p-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-50 flex items-stretch justify-center bg-surface lg:items-center lg:bg-ink/60 lg:p-6 lg:backdrop-blur-sm"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -139,9 +139,9 @@ export function CameraModal({
         role="dialog"
         aria-modal="true"
         aria-label={isLocal ? "Lokalt webkamera" : "Vegkamera"}
-        className="max-h-[90dvh] w-[min(42rem,100%)] overflow-y-auto rounded-card border border-line bg-surface text-ink shadow-map-card"
+        className="flex h-[100dvh] w-full flex-col overflow-y-auto bg-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-ink lg:h-auto lg:max-h-[90dvh] lg:w-[min(42rem,100%)] lg:rounded-card lg:border lg:border-line lg:py-0 lg:shadow-map-card"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line bg-surface px-4 py-3.5 sm:px-5">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-ink">{cam.name}</h2>
@@ -172,7 +172,7 @@ export function CameraModal({
             type="button"
             onClick={onClose}
             aria-label="Lukk kamera"
-            className="ui-focus-ring min-h-9 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
+            className="ui-focus-ring inline-flex min-h-12 min-w-12 shrink-0 cursor-pointer items-center justify-center rounded-button border border-outline bg-fill px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9 lg:min-w-0 lg:px-3 lg:py-1.5 lg:text-xs"
           >
             Lukk
           </button>
@@ -202,7 +202,7 @@ export function CameraModal({
                       onSelectCamera(sibling);
                     }}
                     className={joinClasses(
-                      "ui-focus-ring min-h-9 cursor-pointer rounded-button border px-3 py-1 text-xs font-semibold transition-colors",
+                      "ui-focus-ring min-h-11 cursor-pointer rounded-button border px-3 py-1 text-xs font-semibold transition-colors lg:min-h-9",
                       selected
                         ? "border-ink bg-ink text-surface"
                         : "border-line bg-fill text-ink hover:bg-fill-strong",
@@ -330,12 +330,12 @@ export function CameraModal({
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <a
                 href={cam.pageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ui-focus-ring inline-flex min-h-9 items-center rounded-button border border-outline bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
+                className="ui-focus-ring inline-flex min-h-11 items-center rounded-button border border-outline bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9"
               >
                 {isLocal ? "Åpne hos kilde ↗" : "Vegvesen trafikk ↗"}
               </a>
@@ -343,7 +343,7 @@ export function CameraModal({
                 type="button"
                 onClick={handleManualRefresh}
                 disabled={refreshing}
-                className="ui-focus-ring min-h-9 cursor-pointer rounded-button bg-ink px-3 py-1.5 text-xs font-semibold text-surface transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="ui-focus-ring min-h-11 cursor-pointer rounded-button bg-ink px-3 py-1.5 text-xs font-semibold text-surface transition-opacity hover:opacity-90 disabled:opacity-60 lg:min-h-9"
               >
                 {refreshing ? "Oppdaterer…" : "Oppdater bilde"}
               </button>

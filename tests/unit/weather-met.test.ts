@@ -463,34 +463,29 @@ describe("MET weather client", () => {
   });
 
   it("starts days with today in Europe/Oslo across midnight including on cache HIT", async () => {
+    const startMs = Date.parse("2026-12-24T22:00:00Z"); // 2026-12-24 23:00 CET
+    // 1 steg 24. des (23:00) + 14 steg 25. des (00:00–13:00, >= 12t dekning)
     const payload = {
       type: "Feature",
       geometry: { type: "Point", coordinates: [6.993, 61.285, 475] },
       properties: {
         meta: { updated_at: "2026-12-24T22:00:00Z" },
-        timeseries: [
-          {
-            time: "2026-12-24T22:00:00Z", // 2026-12-24 23:00 CET
-            data: {
-              instant: { details: { air_temperature: -3.0, wind_speed: 3.0, wind_from_direction: 180 } },
-              next_1_hours: { summary: { symbol_code: "cloudy" }, details: { precipitation_amount: 0.4 } },
+        timeseries: Array.from({ length: 15 }, (_, index) => ({
+          time: new Date(startMs + index * 3_600_000).toISOString(),
+          data: {
+            instant: {
+              details: {
+                air_temperature: -3.0 - index * 0.1,
+                wind_speed: 3.0,
+                wind_from_direction: 180,
+              },
+            },
+            next_1_hours: {
+              summary: { symbol_code: index === 0 ? "cloudy" : "snow" },
+              details: { precipitation_amount: 0.5 },
             },
           },
-          {
-            time: "2026-12-24T23:00:00Z", // 2026-12-25 00:00 CET
-            data: {
-              instant: { details: { air_temperature: -3.5, wind_speed: 3.2, wind_from_direction: 190 } },
-              next_1_hours: { summary: { symbol_code: "snow" }, details: { precipitation_amount: 0.6 } },
-            },
-          },
-          {
-            time: "2026-12-25T00:00:00Z", // 2026-12-25 01:00 CET
-            data: {
-              instant: { details: { air_temperature: -4.0, wind_speed: 3.5, wind_from_direction: 200 } },
-              next_1_hours: { summary: { symbol_code: "snow" }, details: { precipitation_amount: 0.5 } },
-            },
-          },
-        ],
+        })),
       },
     };
 

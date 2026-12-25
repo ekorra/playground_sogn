@@ -14,7 +14,7 @@ Prosjektet bruker tre testlag for å sikre kvalitet i hele kjeden fra ren logikk
 ## 2. Integrasjonstester (`tests/integration/`)
 - **Verktøy:** Vitest (med mockede HTTP-kall / fixtures)
 - **Hva som testes:**
-  - Next.js API-ruter (`/api/health`, `/api/weather`, `/api/stations`, `/api/avalanche`, `/api/cameras`, `/api/tiles/senorge/...`, `/api/snow/point`, osv.)
+  - Next.js API-ruter (`/api/health`, `/api/weather`, `/api/stations`, `/api/avalanche/*`, `/api/vegvesen/*`, `/api/cameras/local`, `/api/tiles/senorge/...`, `/api/snow/point`, osv.)
   - Riktig HTTP-statuskode, JSON-kontrakt, `Cache-Control`-headere og feilhåndtering når eksterne API-er er nede eller svarer tregt
   - Ingen eksterne nettverkskall i CI (alle eksterne API-er mockes deterministisk)
 - **Kjøring:** `npm run test:integration`

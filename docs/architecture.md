@@ -53,10 +53,10 @@ playground_sogn/
 ├── src/
 │   ├── app/                  # Next.js App Router (sider og API-ruter)
 │   │   └── api/              # Server-side proxy/caching mot eksterne API-er og auth
-│   ├── components/           # UI- og kartkomponenter (MapLibre, paneler, AuthStatus)
-│   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er)
+│   ├── components/           # UI-, skall- og kartkomponenter (shell/DesktopShell, ThemeNav, MapControls; MapLibre, paneler, AuthStatus)
+│   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er, temaer)
 │   ├── db/                   # Drizzle ORM skjema, klient og migreringskjører
-│   ├── hooks/                # Kart- og datahooks (useMapSelection, useMapViewState, usePointForecast, useSnowLayer, useRegobs, useCameras, useRoadWeather, useStations, useTerrain3D, useTodayOslo, useBuildInfo)
+│   ├── hooks/                # Kart-, skall- og datahooks (useMediaQuery, useMapSelection, useMapViewState, usePointForecast, useSnowLayer, useRegobs, useCameras, useRoadWeather, useStations, useTerrain3D, useTodayOslo, useBuildInfo)
 │   ├── lib/                  # Felles hjelpere (cache, auth/JWT, kartlagrekkefølge, orbit-drag, URL-tilstand, fetch med retry)
 │   └── types/                # Delte TypeScript-typer/kontrakter (inkl. felles MapSelection)
 ├── drizzle/                  # Versjonerte SQL-migreringer (PostGIS + tabeller)

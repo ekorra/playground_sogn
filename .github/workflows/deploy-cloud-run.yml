@@ -64,4 +64,5 @@ jobs:
           source: .
           env_vars: |
             FROST_CLIENT_ID=${{ secrets.FROST_CLIENT_ID }}
+            APP_COMMIT_SHA=${{ github.event.workflow_run.head_sha || github.sha }}
           flags: "--allow-unauthenticated --min-instances=0 --max-instances=2 --memory=512Mi"

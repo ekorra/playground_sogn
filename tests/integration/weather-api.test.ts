@@ -88,14 +88,24 @@ describe("GET /api/weather", () => {
     expect(body.location.elevationSource).toBe("kartverket");
     expect(body.location.label).toBe("Hodlekve");
     expect(body.current.temperatureC).toBe(-5.4);
+    expect(body.current.windGustMs).toBe(8.2);
     expect(body.hourly).toHaveLength(2);
+    expect(body.hourly[0].windGustMs).toBe(8.2);
+    expect(body.hourly[1].windGustMs).toBeNull();
     expect(body.stale).toBe(false);
+
+    const metCallUrl = String(fetchSpy.mock.calls[1]?.[0]);
+    expect(metCallUrl).toContain("api.met.no/weatherapi/locationforecast/2.0/complete");
+    expect(metCallUrl).not.toContain("/compact");
 
     const second = await GET(
       new Request("http://localhost:3000/api/weather?lat=61.2852&lon=6.9931&label=Hodlekve"),
     );
     expect(second.status).toBe(200);
     expect(second.headers.get("X-Cache")).toBe("HIT");
+    const secondBody = await second.json();
+    expect(secondBody.current.windGustMs).toBe(8.2);
+    expect(secondBody.hourly[1].windGustMs).toBeNull();
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 

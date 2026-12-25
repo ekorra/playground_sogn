@@ -1,0 +1,50 @@
+{
+  "_comment": "Docs-modeled fixture based on Kartverket Stedsnavn API v1 (api.kartverket.no/stedsnavn/v1/navn, OAS 3.0 v1.1 / brukarrettleiing-stadnamn-api). NOT live-captured: direct access to api.kartverket.no timed out waiting for permission in this remote VM (2026-12-25).",
+  "metadata": {
+    "utkoordsys": 4258,
+    "side": 1,
+    "sokeStreng": "skjerdingane*",
+    "totaltAntallTreff": 3,
+    "treffPerSide": 100,
+    "viserFra": 1,
+    "viserTil": 3
+  },
+  "navn": [
+    {
+      "skrivemåte": "Skjerdingane",
+      "skrivemåtestatus": "godkjent og prioritert",
+      "navnestatus": "hovednavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Fjell",
+      "stedsnummer": 320001,
+      "stedstatus": "aktiv",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Luster", "kommunenummer": "4644" }],
+      "representasjonspunkt": { "øst": 7.215, "nord": 61.425, "koordsys": 4258 }
+    },
+    {
+      "skrivemåte": "Skjerdingane",
+      "skrivemåtestatus": "godkjent og prioritert",
+      "navnestatus": "hovednavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Topp",
+      "stedsnummer": 320002,
+      "stedstatus": "aktiv",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Luster", "kommunenummer": "4644" }],
+      "representasjonspunkt": { "øst": 7.216, "nord": 61.4255, "koordsys": 4258 }
+    },
+    {
+      "skrivemåte": "Skjerdingsgata",
+      "skrivemåtestatus": "godkjent",
+      "navnestatus": "hovednavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Adresse",
+      "stedsnummer": 320003,
+      "stedstatus": "aktiv",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Luster", "kommunenummer": "4644" }],
+      "representasjonspunkt": { "øst": 7.22, "nord": 61.41, "koordsys": 4258 }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "_comment": "Docs-modeled fixture based on Kartverket Stedsnavn API v1 (api.kartverket.no/stedsnavn/v1/navn, OAS 3.0 v1.1 / brukarrettleiing-stadnamn-api). NOT live-captured: direct access to api.kartverket.no timed out waiting for permission in this remote VM (2026-12-25). Coordinates for Togga match src/config/ski-spots.ts (Kartverket-verified 2026-12-25).",
+  "metadata": {
+    "utkoordsys": 4258,
+    "side": 1,
+    "sokeStreng": "togga*",
+    "totaltAntallTreff": 4,
+    "treffPerSide": 100,
+    "viserFra": 1,
+    "viserTil": 4
+  },
+  "navn": [
+    {
+      "skrivemåte": "Togga",
+      "skrivemåtestatus": "godkjent og prioritert",
+      "navnestatus": "hovednavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Fjell",
+      "stedsnummer": 310001,
+      "stedstatus": "aktiv",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Sogndal", "kommunenummer": "4640" }],
+      "representasjonspunkt": { "øst": 6.89296, "nord": 61.33508, "koordsys": 4258 }
+    },
+    {
+      "skrivemåte": "Togga",
+      "skrivemåtestatus": "godkjent",
+      "navnestatus": "sidenavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Topp",
+      "stedsnummer": 310002,
+      "stedstatus": "aktiv",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Sogndal", "kommunenummer": "4640" }],
+      "representasjonspunkt": { "øst": 6.8935, "nord": 61.3356, "koordsys": 4258 }
+    },
+    {
+      "skrivemåte": "Toggagard",
+      "skrivemåtestatus": "godkjent og prioritert",
+      "navnestatus": "hovednavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Bruk",
+      "stedsnummer": 310003,
+      "stedstatus": "aktiv",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Sogndal", "kommunenummer": "4640" }],
+      "representasjonspunkt": { "øst": 6.91, "nord": 61.32, "koordsys": 4258 }
+    },
+    {
+      "skrivemåte": "Toggafjellet",
+      "skrivemåtestatus": "godkjent og prioritert",
+      "navnestatus": "hovednavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Fjell",
+      "stedsnummer": 310004,
+      "stedstatus": "aktiv",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Bergen", "kommunenummer": "4601" }],
+      "representasjonspunkt": { "øst": 5.32, "nord": 60.39, "koordsys": 4258 }
+    }
+  ]
+}

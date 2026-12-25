@@ -196,7 +196,8 @@ test("mobile shell at 390x844 supports bottom nav, keyboard snap states, Kartval
   const sourcesDialog = page.getByRole("dialog", { name: "Kildekreditering" });
   await expect(sourcesDialog).toBeVisible();
   await expect(sourcesDialog.getByLabel("Kartkilder")).toBeVisible();
-  await expect(sourcesDialog.getByText("Kartverket")).toBeVisible();
+  await expect(sourcesDialog.getByText("Kartverket", { exact: true })).toBeVisible();
+  await expect(sourcesDialog.getByText("Stedsnavn: © Kartverket")).toBeVisible();
   await expect(sourcesDialog.getByText("NVE / Varsom")).toBeVisible();
 
   // First Escape closes Kilder without collapsing the sheet

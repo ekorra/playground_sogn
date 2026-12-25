@@ -29,6 +29,7 @@ import { useSnowLayer } from "@/hooks/useSnowLayer";
 import { useStations } from "@/hooks/useStations";
 import { useTerrain3D } from "@/hooks/useTerrain3D";
 import { buildDayStrip } from "@/lib/day-strip";
+import { getPlaceSpotId, type PlaceResult } from "@/lib/places/search";
 import {
   clampPitch,
   isTerrainExaggerated,
@@ -38,6 +39,7 @@ import type { MapViewState } from "@/lib/map-url";
 import { BOTTOM_NAV_HEIGHT_PX } from "@/lib/ui/sheet";
 import { MapCanvas } from "@/components/map/MapCanvas";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
+import { PlaceSearch } from "@/components/search/PlaceSearch";
 import { DayStrip, HistoricDayBanner } from "@/components/shell/DayStrip";
 import {
   DesktopMapControlsSlot,
@@ -356,6 +358,19 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       pointDetails.selectPoint({ lat, lon: lng, flyTo: false }),
     [pointDetails],
   );
+  const handleSelectPlace = useCallback(
+    (place: PlaceResult) =>
+      pointDetails.selectPoint({
+        lat: place.lat,
+        lon: place.lon,
+        altitude: place.elevationM ?? null,
+        label: place.name,
+        spotId: getPlaceSpotId(place),
+        flyTo: true,
+        minZoom: 12,
+      }),
+    [pointDetails],
+  );
   const handleOpenAvalancheTheme = useCallback(
     () => handleSetTheme("avalanche"),
     [handleSetTheme],
@@ -500,7 +515,14 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       activeTheme={activeTheme}
       onSelectTheme={handleSetTheme}
       authSlot={topLeftExtra}
-      panelHeaderExtra={<DayStrip {...dayStripProps} variant="desktop" />}
+      panelHeaderExtra={
+        <>
+          <div className="mt-3">
+            <PlaceSearch variant="desktop" onSelectPlace={handleSelectPlace} />
+          </div>
+          <DayStrip {...dayStripProps} variant="desktop" />
+        </>
+      }
       historicBannerSlot={historicBanner}
       themePanels={themePanels}
       mainStyle={mobile.mobileMainStyle}
@@ -550,6 +572,12 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           landscapeCollapsed={mobile.landscapeCollapsed}
           onToggleLandscapeCollapsed={mobile.handleToggleLandscapeCollapsed}
           authSlot={topLeftExtra}
+          searchSlot={
+            <>
+              <h1 className="sr-only">Playground Sogn</h1>
+              <PlaceSearch variant="mobile" onSelectPlace={handleSelectPlace} />
+            </>
+          }
           sheetHeaderExtra={<DayStrip {...dayStripProps} variant="mobile" />}
           historicBannerSlot={historicBanner}
           themePanels={themePanels}

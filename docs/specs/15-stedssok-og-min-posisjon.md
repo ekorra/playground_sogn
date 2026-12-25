@@ -14,14 +14,17 @@ La brukeren finne et hvilket som helst fjell i området, og se hvor de selv er. 
 
 ### Datakilde
 Kartverkets stedsnavn-API, åpent og uten nøkkel:
-`GET https://ws.geonorge.no/stedsnavn/v1/navn?sok=<tekst>*&fuzzy=false&utkoordsys=4258&treffPerSide=<n>&kommunenummer=<nr>`
+`GET https://api.kartverket.no/stedsnavn/v1/navn?sok=<tekst>*&fuzzy=false&utkoordsys=4258&treffPerSide=<n>&side=1&kommunenummer=<nr>`
+
+*(Flyttet fra `ws.geonorge.no/stedsnavn/v1` til `api.kartverket.no/stedsnavn/v1` medio desember 2023 ifølge Kartverkets Swagger-dokumentasjon; det gamle endepunktet videresender som proxy.)*
 
 Kontrollert 2026-12-25:
 - `sok=Rindabotn*&fuzzy=false&kommunenummer=4640` gir ett treff, «Rindabotnen», type `Botn`. Jokertegn på slutten virker.
 - **`fuzzy=true` skal ikke brukes sammen med kommunefilter.** `sok=tog*&fuzzy=true&kommunenummer=4640` ga over 12 000 treff, også utenfor kommunen.
-- Kommune 4640 er Sogndal. `SOGNDAL_BBOX` dekker også deler av nabokommuner (blant annet Luster), så ett kommunenummer er ikke nok.
+- `SOGNDAL_BBOX` (`6.45–7.85°Ø`, `61.05–61.55°N`) dekker deler av åtte Vestland-kommuner: `4640` Sogndal (inkl. tidl. Leikanger/Balestrand), `4644` Luster, `4639` Vik, `4642` Lærdal, `4643` Årdal, `4641` Aurland, `4647` Sunnfjord (Kjøsnesfjorden / østre Jølster) og `4638` Høyanger. Proxyen spør kommunene i parallell (`Promise.allSettled`) og filtrerer strengt på `SOGNDAL_BBOX`.
+- **Implementasjonsmerknad (`task-030`, 2026-12-25):** Direkte oppslag mot `api.kartverket.no` fikk tillatelsestimeout i remote VM under implementeringen. Test-fixtures (`tests/fixtures/kartverket-stedsnavn-*.json`) er derfor dokumentasjonsbaserte ut fra OpenAPI v1 / `brukarrettleiing-stadnamn-api` og verifiserte koordinater fra `src/config/ski-spots.ts` (merket i `_comment`). Verifiser `navneobjekttype`-listen mot live `GET /stedsnavn/v1/navneobjekttyper` etter deploy.
 
-Les API-dokumentasjonen på <https://ws.geonorge.no/stedsnavn/v1/> for gjeldende felt før implementering. Lisens og kreditering: *Stedsnavn: © Kartverket*.
+Les API-dokumentasjonen på <https://ws.geonorge.no/stedsnavn/v1/> / <https://www.kartverket.no/api-og-data/stedsnavndata/brukarrettleiing-stadnamn-api> for gjeldende felt. Lisens og kreditering: *Stedsnavn: © Kartverket*.
 
 ### `GET /api/places?q=<tekst>`
 ```ts
@@ -38,32 +41,35 @@ export interface PlaceSearchResponse {
   readonly query: string;
   readonly results: readonly PlaceResult[]; // maks 8
   readonly stale: boolean;
+  readonly degraded?: boolean;    // satt når Kartverket feiler delvis eller helt
   readonly attribution: string;
 }
 ```
-- `q`: 2–60 tegn etter trimming. Tegnene `*`, `?` og `&` fjernes. Ellers `400` med `no-store`.
+- `q`: 2–60 tegn etter trimming. Tegnene `*`, `?` og `&` fjernes, og rene spesialtegn uten bokstaver/tall avvises med `400` (`no-store`).
 - Behold bare treff innenfor `SOGNDAL_BBOX`.
-- Tillatte typer ligger i `src/config/places.ts`: fjell, topper, egger, rygger, botner, daler, skar, breer, vann, støler, hytter, skisteder og tettsteder. Hent de nøyaktige typenavnene fra API-et, ikke gjett. Eiendom, gårdsnavn og adresser utelates.
+- Tillatte typer ligger i `src/config/places.ts`: fjell, topper, egger, rygger, botner, daler, skar, breer, vann, støler, hytter, skisteder og tettsteder. Eiendom, gårdsnavn og adresser utelates (kun hviteliste).
 - Rangering: egne skisteder, så navn som starter med søket, så fjell og topper foran andre typer, så alfabetisk på norsk (`localeCompare(…, "nb")`).
 - Fjern doble treff med samme navn innenfor 300 m.
-- Cache 24 timer per normalisert søk, maks 500 nøkler. `MemoryCache` har ingen øvre grense i dag, så den må utvides med `maxEntries` eller pakkes inn, ellers kan frie søk fylle minnet på Cloud Run.
-- Tidsavbrudd 4 s, `stale: true` ved feil når cache finnes, ellers `502`. Egne skisteder skal kunne søkes selv om Kartverket er nede.
+- Cache 24 timer per normalisert søk, maks 500 nøkler (`MemoryCache(500)` med LRU-utkastelse i `src/lib/cache.ts`). Delvise oppstrømsfeil lagres ikke i 24 t-cache.
+- Tidsavbrudd 4 s. Ved full oppstrømsfeil: `stale: true` når cache finnes, `200` med `stale: true, degraded: true` og lokale skisteder når et lokalt sted matcher, ellers `502` (`no-store`). Egne skisteder er dermed alltid søkbare.
 
-### UI
-- `role="combobox"` med tilhørende `listbox`, etter mønsteret i WAI-ARIA APG. Pil opp/ned, Enter, Escape. `aria-activedescendant` for aktivt treff.
+### UI (`src/components/search/PlaceSearch.tsx`)
+- `role="combobox"` med tilhørende `listbox`, etter mønsteret i WAI-ARIA APG. Pil opp/ned, Enter, Escape. `aria-activedescendant` for aktivt treff og `aria-live="polite"` kunngjøring.
 - 250 ms forsinkelse, `AbortController` ved ny inntasting, ingen kall under to tegn.
 - Tomt felt med fokus viser de sju skistedene.
-- Hvert treff viser navn, type og kommune. Marker treffteksten med vekt, ikke farge.
-- Valg flyr kartet (`zoom` minst 12) og åpner punktkort. Hvis `task-029` ikke er ferdig, brukes dagens værpanel.
+- Hvert treff viser navn, type og kommune (og høyde for lokale skisteder). Treffteksten markeres med skriftvekt (`<strong>`), ikke farge.
+- Valg flyr kartet (`zoom` minst 12) og åpner `PointCard` via `pointDetails.selectPoint`.
 - Ingen treff: «Fant ingen steder i Sogndal-området.»
-- **Web:** felt i panelhodet, liste under feltet over innholdet.
-- **Mobil:** felt øverst på kartet. Ved fokus fyller søket hele skjermen med tilbakeknapp, slik at tastaturet ikke skjuler treffene. Felt med 16 px skrift, `inputmode="search"` og `enterkeyhint="search"`.
-- Tastesnarveiene i `keyboard-3d.ts` ignorerer allerede skjemafelt. Legg til test for søkefeltet.
+- **Web:** felt i `DesktopShell.panelHeaderExtra` rett over `DayStrip`, liste under feltet over innholdet.
+- **Mobil:** knapp i `MobileShell.searchSlot` (sammen med `sr-only` `<h1>Playground Sogn</h1>`) som åpner fullskjerms søkevisning (`role="dialog" aria-modal="true"`) med tilbakeknapp og `visualViewport`-høyde slik at tastaturet ikke skjuler treffene. Felt med 16 px skrift, `inputMode="search"` og `enterKeyHint="search"`.
+- Tastesnarveiene i `keyboard-3d.ts` ignorerer søkefeltet (testet i `tests/unit/keyboard-3d.test.ts`).
+- Kreditering «Stedsnavn: © Kartverket» vises i `MapAttribution.tsx` og nederst i søkelisten.
 - Søk lagres og logges ikke.
 
-### Tester
-- Enhet: normalisering av søk, bbox-filter, rangering, fjerning av dubletter, æ/ø/å.
-- Integrasjon: `400`, treff, tomt svar, oppstrømsfeil med og uten cache, øvre grense for cache.
+### Tester (Del A — implementert i `task-030`)
+- Enhet: `tests/unit/cache.test.ts`, `tests/unit/places-search.test.ts`, `tests/unit/keyboard-3d.test.ts`.
+- Integrasjon: `tests/integration/places-api.test.ts`.
+- E2E: `e2e/tests/place-search.spec.ts` (samt oppdatert `Kartverket`-locator i `e2e/tests/mobile-shell.spec.ts`).
 
 ---
 

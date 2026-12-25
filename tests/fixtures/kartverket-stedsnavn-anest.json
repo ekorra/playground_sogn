@@ -1,0 +1,74 @@
+{
+  "_comment": "Docs-modeled fixture based on Kartverket Stedsnavn API v1 (api.kartverket.no/stedsnavn/v1/navn, OAS 3.0 v1.1 / brukarrettleiing-stadnamn-api). NOT live-captured: direct access to api.kartverket.no timed out waiting for permission in this remote VM (2026-12-25). Coordinates for Anestølen match src/config/ski-spots.ts (Kartverket-verified 2026-12-25).",
+  "metadata": {
+    "utkoordsys": 4258,
+    "side": 1,
+    "sokeStreng": "anest*",
+    "totaltAntallTreff": 5,
+    "treffPerSide": 100,
+    "viserFra": 1,
+    "viserTil": 5
+  },
+  "navn": [
+    {
+      "skrivemåte": "Anestølen",
+      "skrivemåtestatus": "godkjent og prioritert",
+      "navnestatus": "hovednavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Seter",
+      "stedsnummer": 330001,
+      "stedstatus": "aktiv",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Sogndal", "kommunenummer": "4640" }],
+      "representasjonspunkt": { "øst": 6.90802, "nord": 61.36539, "koordsys": 4258 }
+    },
+    {
+      "skrivemåte": "Anestølsvatnet",
+      "skrivemåtestatus": "godkjent og prioritert",
+      "navnestatus": "hovednavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Innsjø",
+      "stedsnummer": 330002,
+      "stedstatus": "aktiv",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Sogndal", "kommunenummer": "4640" }],
+      "representasjonspunkt": { "øst": 6.912, "nord": 61.351, "koordsys": 4258 }
+    },
+    {
+      "skrivemåte": "Anestølsvegen",
+      "skrivemåtestatus": "godkjent",
+      "navnestatus": "hovednavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Veg",
+      "stedsnummer": 330003,
+      "stedstatus": "aktiv",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Sogndal", "kommunenummer": "4640" }],
+      "representasjonspunkt": { "øst": 6.915, "nord": 61.34, "koordsys": 4258 }
+    },
+    {
+      "skrivemåte": "Anestøl gård",
+      "skrivemåtestatus": "godkjent",
+      "navnestatus": "hovednavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Gård",
+      "stedsnummer": 330004,
+      "stedstatus": "aktiv",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Sogndal", "kommunenummer": "4640" }],
+      "representasjonspunkt": { "øst": 6.91, "nord": 61.36, "koordsys": 4258 }
+    },
+    {
+      "skrivemåte": "Anestølen",
+      "skrivemåtestatus": "avslått",
+      "navnestatus": "sidenavn",
+      "språk": "Norsk",
+      "navneobjekttype": "Seter",
+      "stedsnummer": 330005,
+      "stedstatus": "historisk",
+      "fylker": [{ "fylkesnavn": "Vestland", "fylkesnummer": "46" }],
+      "kommuner": [{ "kommunenavn": "Sogndal", "kommunenummer": "4640" }],
+      "representasjonspunkt": { "øst": 6.9081, "nord": 61.3654, "koordsys": 4258 }
+    }
+  ]
+}

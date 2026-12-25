@@ -24,7 +24,7 @@ flowchart LR
   Next -->|"Proxy + Cache"| MET["MET Norway (Yr) + Frost API"]
   Next -->|"Proxy + Cache"| Varsom["Varsom / Regobs API"]
   Next -->|"Proxy + Cache"| Vegvesen["Statens vegvesen API"]
-  Next -->|"Proxy + Cache"| Cams["Sogndal Skisenter / lokale kamera"]
+  Next -->|"Katalog + Cache"| Cams["Lokale kameraer (bilder direkte i nettleser i v1)"]
 
   Next -.->|"Fase 2"| Auth["Firebase Auth"]
   Next -.->|"Fase 2"| DB["Neon Postgres + PostGIS"]

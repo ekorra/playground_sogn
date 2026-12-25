@@ -1,6 +1,6 @@
 # Spec 03: Skredvarsel (Varsom) og observasjoner (Regobs)
 
-**Status:** Implemented  
+**Status:** Done (PR #6 merget til main)  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-004`
 
@@ -41,7 +41,7 @@ Vise oppdatert **skredvarsel fra Varsom** for Sogndal / **Indre Sogn (`RegionId 
 - **Direkte integrert i `SogndalMap`** etter at `task-002` (PR #4) ble merget til `main`:
   - **Øvre venstre stabel:** Kompakt tittel (`<h1>Playground Sogn</h1>` + koordinater), kompakt `<AvalancheForecastCard compact />`, og `<AuthStatus />` via `topLeftExtra`-slot.
   - **Øvre høyre stabel:** `<LayerControlPanel />` (uendret), `<RegobsLayerControls />` (starter avslått for lazy loading) og kollapserbar observasjonsliste når Regobs er aktivert.
-  - **Lagrekkefølge (z-order):** Bakgrunnskart → Utløpssoner (KAST) → Bratthetskart → Regobs GeoJSON-punkter/clustere (`getFirstRegobsLayerId`).
+  - **Lagrekkefølge (z-order):** Bakgrunnskart → Utløpssoner (KAST) → Bratthetskart → Regobs GeoJSON-punkter/clustere (`getFirstRegobsLayerId`, som inngår i felles `getFirstPointOverlayLayerId` i `SogndalMap` sammen med senere punktlag).
   - **Nedre midt:** `<RegobsDetailPanel />` når en observasjon velges i kartet eller fra listen (kolliderer ikke med `MapLegend` nede til venstre eller navigasjonskontroller nede til høyre).
   - **Nedre høyre:** Kildekreditering for Kartverket, NVE / Varsom og Regobs.
 - **Skredvarsel-kort (`AvalancheForecastCard`):**
@@ -62,3 +62,4 @@ Vise oppdatert **skredvarsel fra Varsom** for Sogndal / **Indre Sogn (`RegionId 
 - [x] Ansvarsfraskrivelse synlig for brukeren.
 - [x] Enhetstester for mapping av faregrad, eksposisjon, høydebånd, utløpte varsler, Regobs-kategorier, koordinatvalidering og GeoJSON-konvertering.
 - [x] Integrasjonstester for API-ruter med mockede Varsom/Regobs-svar (validering, caching, stale-fallback, feilhåndtering).
+- [x] Godkjent Playwright E2E-test (`e2e/tests/avalanche.spec.ts`) med deterministisk mocking av Varsom, Regobs og API-validering.

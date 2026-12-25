@@ -63,7 +63,6 @@ export function useRegobs({
   const [regobsData, setRegobsData] = useState<RegobsObservationsResponse | null>(null);
   const [regobsLoading, setRegobsLoading] = useState(false);
   const [regobsError, setRegobsError] = useState<string | null>(null);
-  const [obsListOpen, setObsListOpen] = useState(false);
   const [lastSelected, setLastSelected] = useState<RegobsObservationFeature | null>(null);
 
   const selectedRegId = selection.kind === "observation" ? selection.regId : null;
@@ -182,7 +181,6 @@ export function useRegobs({
   const handleToggleRegobs = useCallback(() => {
     if (enabled) {
       onClearObservationSelection();
-      setObsListOpen(false);
     }
     onToggleEnabled();
   }, [enabled, onClearObservationSelection, onToggleEnabled]);
@@ -213,8 +211,6 @@ export function useRegobs({
     filteredRegobsData,
     regobsLoading,
     regobsError,
-    obsListOpen,
-    setObsListOpen,
     selectedObservation,
     totalRegobsCount: regobsData?.meta.totalCount ?? 0,
     filteredRegobsCount: filteredRegobsData?.features.length ?? 0,

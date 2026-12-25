@@ -1,11 +1,11 @@
 # Playground Sogn — Ski-app for Sogndal
 
-Kartbasert webapplikasjon for skikjøring i **Sogndal-området** med stedssøk (Kartverket Stedsnavn + lokale skisteder), felles 10-dagers dagvelger (`?dag=YYYY-MM-DD`), samlet punktkort (vær, snødybde og høydevurdert skredvarsel ved ett trykk i kartet), live «Min posisjon» i nettleser (kun etter trykk, uten lagring eller URL-sporing), 3D-terreng og PC-navigasjon, bratthetskart, utløpssoner for skred, snøkart fra NVE seNorge (snødybde, nysnø per døgn, avspilling og punkt-snødybde), værvarsel, live målestasjoner, webkameraer og Varsom/Regobs-integrasjon.
+Kartbasert webapplikasjon (web og mobil med fire temaer: **Skred**, **Snø**, **Vær** og **Kamera**) for skikjøring i **Sogndal-området** med stedssøk (Kartverket Stedsnavn + lokale skisteder), felles 10-dagers dagvelger (`?dag=YYYY-MM-DD`), samlet punktkort (vær, snødybde og høydevurdert skredvarsel ved ett trykk i kartet), live «Min posisjon» i nettleser (kun etter trykk, uten lagring eller URL-sporing), 3D-terreng og PC-/berøringsnavigasjon, bratthetskart, utløpssoner for skred, snøkart fra NVE seNorge (snødybde, nysnø per døgn, avspilling og punkt-snødybde), værvarsel, live målestasjoner, webkameraer og Varsom/Regobs-integrasjon.
 
 ## Teknologistack (gratis-først)
-- **Web & API:** Next.js (App Router, TypeScript) + Tailwind CSS
+- **Web & API:** Next.js (App Router, TypeScript) + Tailwind CSS v4 (`Schibsted Grotesk`, egne `@theme`-tokens)
 - **Kart:** MapLibre GL JS (Kartverket topokart + AWS/Mapzen Terrarium 3D-terreng + NVE bratthet, utløpssoner & seNorge snøkart)
-- **Testing:** Vitest (unit + integration) og Playwright (`e2e/` – beskyttet mappe)
+- **Testing:** Vitest (unit + integration) og Playwright (`e2e/` – desktop `chromium`, mobil `Pixel 7` og WCAG 2.2 AA `@axe-core/playwright`)
 - **Hosting & CI/CD:** Google Cloud Run (Docker) + GitHub Actions
 - **Fase 2 (grunnmur):** Firebase Authentication (Google Sign-In + Auth Emulator) + Neon PostgreSQL/PostGIS med Drizzle ORM
 - **Planlagt fase 3:** Cloudflare R2 + Cloud Scheduler (timelapse & snapshots)

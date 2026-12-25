@@ -229,7 +229,6 @@ export function WeatherTheme({
                   type="button"
                   onClick={() => onSelectSpot(spot)}
                   aria-pressed={isSelected}
-                  aria-label={ariaLabel}
                   title={
                     isSpotError && spotWeather?.error
                       ? `${spot.name}: ${spotWeather.error}`
@@ -277,6 +276,7 @@ export function WeatherTheme({
                   ) : (
                     <>
                       <span
+                        aria-hidden="true"
                         className={joinClasses(
                           "flex w-6 shrink-0 items-center justify-center",
                           isSelected ? "text-surface" : "text-ink",
@@ -300,11 +300,14 @@ export function WeatherTheme({
                         )}
                       </span>
 
-                      <span className="w-10 shrink-0 text-right text-base font-extrabold leading-none">
+                      <span
+                        aria-hidden="true"
+                        className="w-10 shrink-0 text-right text-base font-extrabold leading-none"
+                      >
                         {summary ? formatShortTemperature(tempValue) : EMPTY_VALUE}
                       </span>
 
-                      <span className="w-[4.75rem] shrink-0 text-right">
+                      <span aria-hidden="true" className="w-[4.75rem] shrink-0 text-right">
                         <span
                           className={joinClasses(
                             "block text-[13px] font-semibold leading-tight",
@@ -325,6 +328,9 @@ export function WeatherTheme({
                             kast {formatNumber(summary.gustMaxMs, 0)}
                           </span>
                         ) : null}
+                      </span>
+                      <span className="sr-only">
+                        , {ariaLabel.replace(`${spot.name}, ${spot.elevationM} moh., `, "")}
                       </span>
                     </>
                   )}

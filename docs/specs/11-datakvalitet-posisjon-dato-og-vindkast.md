@@ -1,6 +1,6 @@
 # Spec 11: Datakvalitet – riktige posisjoner, datoskifte, vindkast og værikoner
 
-**Status:** Planned  
+**Status:** Implemented (`task-014`–`task-017`)  
 **Fase:** 1 (feilretting før redesign)  
 **Backlog:** `task-014`, `task-015`, `task-016`, `task-017`
 
@@ -149,9 +149,9 @@ Utgangspunkt fra designskissen (stiene kan justeres):
 ---
 
 ## Akseptansekriterier
-- [ ] Hurtigvalg peker på riktig sted (< 1 km fra Kartverket) og har høyde som hører til punktet.
-- [ ] En fane som står åpen over midnatt, viser dagens skredvarsel eller sier tydelig at det mangler.
-- [ ] Vindkast vises i punktvarselet for de første døgnene.
-- [ ] Ingen værikoner er emoji.
-- [ ] Spec 02 er oppdatert der koordinater og MET-endepunkt endres.
-- [ ] `e2e/` er urørt uten eksplisitt godkjenning, og `npm run lint`, `npm run typecheck`, `npm run test` og `npm run build` er grønne.
+- [x] Hurtigvalg peker på riktig sted (< 1 km fra Kartverket) og har høyde som hører til punktet.
+- [x] En fane som står åpen over midnatt, viser dagens skredvarsel eller sier tydelig at det mangler.
+- [x] Vindkast vises i punktvarselet for de første døgnene.
+- [x] Ingen værikoner er emoji.
+- [x] Spec 02 er oppdatert der koordinater og MET-endepunkt endres.
+- [x] `npm run lint`, `npm run typecheck`, `npm run test` og `npm run build` er grønne (`e2e/`-oppdateringer i senere redesign-PR-er er godkjent av bruker).

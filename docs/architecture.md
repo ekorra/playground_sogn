@@ -81,3 +81,10 @@ Ingen hemmeligheter skal committes til Git eller lagres som plain GitHub Actions
 - `APP_COMMIT_SHA` – settes automatisk i `.github/workflows/deploy-cloud-run.yml` (`env_vars`) og eksponeres sammen med Cloud Run sin `K_REVISION` i `GET /api/health` og header-badge (`src/lib/version.ts`)
 - *(Fase 2)* `FIREBASE_*` og `DATABASE_URL` (Neon)
 - *(Fase 3)* `R2_*` (Cloudflare R2)
+
+## 6. Skall, temaer, ytelse og tilgjengelighet (Spec 11–15)
+- **Én MapLibre-instans:** `SogndalMap` monterer `MapCanvas` én gang i samme DOM-posisjon på tvers av bruddpunkt (`1024 px`) og temabytter (`ResizeObserver` → `map.resize()`). Kun ett skall (`DesktopShell` eller `MobileShell` med `BottomSheet` og `BottomNav`) er synlig om gangen.
+- **Fire temaer:** `Skred` (`AvalancheTheme`), `Snø` (`SnowTheme`), `Vær` (`WeatherTheme`) og `Kamera` (`CameraTheme`) deler felles 10-dagers `DayStrip` (`?dag=YYYY-MM-DD`) og samlet `PointCard` (`usePointDetails`).
+- **Ytelsesvurdering (`next/dynamic`):** `MapCanvas` (LCP-flate) og `AvalancheTheme` (standardtema) holdes som statiske importer for å unngå ekstra nettverkshopp ved oppstart. `SnowTheme`, `WeatherTheme` og `CameraTheme` gjenbruker interne UI-primitiver uten tunge eksterne biblioteker, så statiske importer gir null chunk-ventetid og null CLS ved temabytte. All datakilde- og kartlaghenting er fortsatt strengt lazy.
+- **Designsystem & internt utstillingsvindu:** Farger, radius og skygge er definert via `@theme` i `src/app/globals.css` (`Schibsted Grotesk` via `next/font/google`, `tabular-nums`, ingen `slate-*`/`sky-*`/`text-[9..11px]`). `/dev/ui` (`src/app/dev/ui/page.tsx`) kjører med `dynamic = "force-dynamic"` og returnerer `notFound()` når `APP_ENV === "production"`.
+- **Tilgjengelighet og mobil E2E:** `@axe-core/playwright` (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`) kjører i CI både på desktop `1440 × 900` (`e2e/tests/a11y.spec.ts`) og i Playwright-prosjektet `mobile` (`devices["Pixel 7"]`, `e2e/tests/mobile-redesign.spec.ts`). Originaldesignskisser ligger uendret i `docs/specs/assets/redesign/`.

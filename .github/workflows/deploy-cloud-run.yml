@@ -55,6 +55,7 @@ jobs:
           service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
 
       - name: Deploy to Cloud Run from source
+        id: deploy
         if: steps.filter.outputs.deploy == 'true'
         uses: google-github-actions/deploy-cloudrun@v2
         with:
@@ -67,3 +68,48 @@ jobs:
             FROST_CLIENT_ID=${{ secrets.FROST_CLIENT_ID }}
             APP_COMMIT_SHA=${{ github.event.workflow_run.head_sha || github.sha }}
           flags: "--allow-unauthenticated --min-instances=0 --max-instances=2 --memory=512Mi"
+
+      - name: Verify live production endpoints
+        if: steps.filter.outputs.deploy == 'true'
+        env:
+          SERVICE_URL: ${{ steps.deploy.outputs.url }}
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$SERVICE_URL" ]; then
+            echo "::error::Cloud Run URL output was empty"
+            exit 1
+          fi
+          HEALTH_FILE="${RUNNER_TEMP}/health.json"
+          HEALTH_CODE=""
+          for attempt in 1 2 3 4 5; do
+            HEALTH_CODE=$(curl -sS -o "$HEALTH_FILE" -w "%{http_code}" --max-time 20 "${SERVICE_URL}/api/health" || echo "000")
+            if [ "$HEALTH_CODE" = "200" ]; then
+              break
+            fi
+            sleep 5
+          done
+          if [ "$HEALTH_CODE" != "200" ]; then
+            echo "::error::GET /api/health returned HTTP ${HEALTH_CODE}"
+            exit 1
+          fi
+          ACTUAL_SHA=$(node -e 'const fs = require("node:fs"); const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(d.commitSha ?? "");' "$HEALTH_FILE")
+          SUMMARY=$(node -e 'const fs = require("node:fs"); const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(`url=${process.argv[2]} status=${d.status} version=${d.version} commitSha=${d.commitSha} shortSha=${d.shortSha} revision=${d.revision}`);' "$HEALTH_FILE" "$SERVICE_URL")
+          echo "::notice title=Prod /api/health::${SUMMARY}"
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "::error::commitSha mismatch: expected ${EXPECTED_SHA}, got ${ACTUAL_SHA}"
+            exit 1
+          fi
+          DEV_UI_CODE=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 20 "${SERVICE_URL}/dev/ui" || echo "000")
+          echo "::notice title=Prod /dev/ui::HTTP ${DEV_UI_CODE}"
+          if [ "$DEV_UI_CODE" != "404" ]; then
+            echo "::error::Expected /dev/ui to return 404 in production, got HTTP ${DEV_UI_CODE}"
+            exit 1
+          fi
+          for q in togga skjerdingane anest; do
+            PLACES_FILE="${RUNNER_TEMP}/places-${q}.json"
+            CODE=$(curl -sS -o "$PLACES_FILE" -w "%{http_code}" --max-time 20 "${SERVICE_URL}/api/places?q=${q}" || echo "000")
+            INFO=$(node -e 'const fs = require("node:fs"); try { const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); const items = (d.results || []).slice(0, 6).map(r => `${r.name}[${r.type}/${r.municipality ?? "?"}]`).join(", "); console.log(`http=${process.argv[2]} count=${(d.results || []).length} stale=${Boolean(d.stale)} degraded=${Boolean(d.degraded)} hits=${items}`); } catch (e) { console.log(`http=${process.argv[2]} parse_error=${e.message}`); }' "$PLACES_FILE" "$CODE")
+            echo "::notice title=Prod /api/places (${q})::${INFO}"
+          done

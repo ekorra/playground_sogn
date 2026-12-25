@@ -316,7 +316,7 @@ test("switching day syncs avalanche, snow tile URL date, weather spots, camera b
   // Switch to day +2 (tendency, danger 3, 22 cm fresh snow)
   const day2Btn = strip.locator(`button[data-date="${day2}"]`);
   await expect(day2Btn).toContainText("22 cm");
-  await expect(day2Btn).toHaveAttribute("aria-label", /tendens/);
+  await expect(day2Btn).toHaveAccessibleName(/tendens/);
   await day2Btn.click();
 
   await expect(day2Btn).toHaveAttribute("aria-pressed", "true");

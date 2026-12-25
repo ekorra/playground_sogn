@@ -168,13 +168,13 @@ export function useStations({
       const isSelected = selectedStation?.id === station.id;
 
       button.className = [
-        "block cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold shadow-lg transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300",
+        "ui-focus-ring block cursor-pointer rounded-full border px-2 py-0.5 text-xs font-semibold leading-tight shadow-map-control transition-colors motion-reduce:transition-none",
         isCold
-          ? "border-sky-300 bg-sky-600/95 text-white"
+          ? "border-surface bg-ink text-surface"
           : station.temperatureC !== null
-            ? "border-amber-400/90 bg-slate-900/95 text-amber-200"
-            : "border-slate-500 bg-slate-800/95 text-slate-200",
-        isSelected ? "ring-2 ring-white" : "",
+            ? "border-ink bg-surface text-ink"
+            : "border-outline bg-fill-strong text-ink",
+        isSelected ? "ring-2 ring-ink ring-offset-1 ring-offset-surface" : "",
       ]
         .filter(Boolean)
         .join(" ");

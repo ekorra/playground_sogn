@@ -13,7 +13,13 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: /mobile-redesign\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "mobile",
+      testMatch: /mobile-redesign\.spec\.ts/,
+      use: { ...devices["Pixel 7"] },
     },
   ],
   webServer: process.env.E2E_BASE_URL

@@ -351,6 +351,13 @@ export function WeatherDetailPanel({
                               : "–"}
                             {compass ? ` ${compass}` : ""}
                           </span>
+                          {hour.windGustMs !== null &&
+                            hour.windSpeedMs !== null &&
+                            hour.windGustMs - hour.windSpeedMs >= 3 && (
+                              <span className="text-[10px] leading-tight text-slate-400">
+                                (kast {hour.windGustMs.toFixed(1)})
+                              </span>
+                            )}
                           <span className="text-[10px] text-sky-400">
                             {hour.precipitation1hMm !== null && hour.precipitation1hMm > 0
                               ? `${hour.precipitation1hMm.toFixed(1)} mm`

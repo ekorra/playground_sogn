@@ -7,7 +7,7 @@ import type {
 } from "@/types/weather";
 
 export const MET_LOCATIONFORECAST_URL =
-  "https://api.met.no/weatherapi/locationforecast/2.0/compact";
+  "https://api.met.no/weatherapi/locationforecast/2.0/complete";
 export const DEFAULT_MET_USER_AGENT =
   "playground-sogn/0.1 (https://github.com/ekorra/playground_sogn)";
 export const MET_MIN_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutter (MET-vilkår)
@@ -31,7 +31,7 @@ export interface WeatherFetchResult {
   readonly cacheStatus: "HIT" | "MISS" | "STALE";
 }
 
-interface MetCompactPayload {
+interface MetForecastPayload {
   geometry?: {
     coordinates?: number[];
   };
@@ -160,7 +160,7 @@ export function parseWeatherQueryParams(
 }
 
 function parseTimeseriesEntry(
-  raw: NonNullable<NonNullable<MetCompactPayload["properties"]>["timeseries"]>[number],
+  raw: NonNullable<NonNullable<MetForecastPayload["properties"]>["timeseries"]>[number],
 ): WeatherHourlyEntry | null {
   if (!raw.time) return null;
   const instant = raw.data?.instant?.details;
@@ -276,7 +276,7 @@ export async function fetchPointWeatherForecast(
       throw new Error(`MET API svarte med HTTP ${response.status}`);
     }
 
-    const payload = (await response.json()) as MetCompactPayload;
+    const payload = (await response.json()) as MetForecastPayload;
     const rawSeries = payload.properties?.timeseries ?? [];
     const hourly = rawSeries
       .slice(0, MAX_HOURLY_ENTRIES)

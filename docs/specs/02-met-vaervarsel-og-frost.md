@@ -26,14 +26,14 @@ Gi skikjørere i Sogndal høydekorrigert **timesvarsel fra MET Norway / Yr** —
    - Lisens / kreditering: CC BY 4.0 — *Måledata fra MET Norway Frost API*.
 
 ## Kuraterte skisteder / topper (`src/config/ski-spots.ts`)
-Hurtigvalg innenfor `SOGNDAL_BBOX` med forhåndskjent høyde (`elevationM`), slik at hurtigvalg sender `altitude` direkte uten ekstra oppslag:
+Hurtigvalg innenfor `SOGNDAL_BBOX` med forhåndskjent høyde (`elevationM`), slik at hurtigvalg sender `altitude` direkte uten ekstra oppslag (kontrollert mot Kartverket 2026-12-25, se Spec 11; Hodlekve beholdt på skisenteret):
 - **Hodlekve** (Sogndal Skisenter — `61.2850°N, 6.9930°E`, `475 moh.`)
-- **Rindabotn** (Sogndalsdalen — `61.3045°N, 6.9685°E`, `1020 moh.`)
-- **Togga** (Sogndal — `61.2533°N, 7.0181°E`, `1189 moh.`)
-- **Storehaugfjellet** (Kaupanger / Sogndal — `61.2981°N, 7.2119°E`, `1169 moh.`)
-- **Anestølen** (Sogndalsdalen — `61.3414°N, 7.0436°E`, `450 moh.`)
-- **Gunvordalsbreen** (Sogndalsdalen / Jostedalsbreen — `61.3430°N, 6.9240°E`, `1460 moh.`)
-- **Frudalshesten** (Fjærland / Sogndal — `61.1836°N, 6.7917°E`, `1527 moh.`)
+- **Rindabotn** (Sogndalsdalen — `61.2918°N, 6.9646°E`, `644 moh.`, Kartverket «Rindabotnen»)
+- **Togga** (Anestølsvatnet / Sogndalsdalen — `61.3351°N, 6.8930°E`, `1203 moh.`)
+- **Storehaugfjellet** (Kaupanger / Sogndal — `61.1728°N, 7.1207°E`, `1146 moh.`)
+- **Anestølen** (Anestølsvatnet / Sogndalsdalen — `61.3654°N, 6.9080°E`, `444 moh.`)
+- **Gunvordalsbreen** (Sogndalsdalen / Jostedalsbreen — `61.3110°N, 6.8010°E`, `1548 moh.`)
+- **Frudalshesten** (Frudalen / Anestølsvatnet — `61.3582°N, 6.8230°E`, `1550 moh.`)
 
 ## API-endepunkter (server-side proxy)
 - `GET /api/weather?lat=<lat>&lon=<lon>[&altitude=<0..3000>][&label=<navn>]`

@@ -294,8 +294,8 @@ test("desktop place search supports default ski spots, debounce, keyboard APG na
   await expect(pointCard).toBeVisible();
   await expect(pointCard.locator("header h2")).toHaveText("Togga");
   await expect(pointCard.locator("header")).toContainText("1203 moh.");
-  await expect(pointCard.locator("header")).toContainText("61.335°N");
-  await expect(pointCard.locator("header")).toContainText("6.893°Ø");
+  await expect(pointCard.locator("header")).toContainText("61,335°N");
+  await expect(pointCard.locator("header")).toContainText("6,893°Ø");
   await expect
     .poll(() => weatherCalls.at(-1)?.searchParams.get("altitude"))
     .toBe("1203");
@@ -404,6 +404,6 @@ test("mobile place search opens fullscreen overlay with >=16px input font, selec
   const pointCard = page.getByTestId("point-card");
   await expect(pointCard).toBeVisible();
   await expect(pointCard.locator("header h2")).toHaveText("Skjerdingane");
-  await expect(pointCard.locator("header")).toContainText("61.425°N");
-  await expect(pointCard.locator("header")).toContainText("7.215°Ø");
+  await expect(pointCard.locator("header")).toContainText("61,425°N");
+  await expect(pointCard.locator("header")).toContainText("7,215°Ø");
 });

@@ -18,5 +18,5 @@ Se spesifikasjon: `docs/specs/08-mobil-og-pixel-watch-fase4.md`.
 
 ## Acceptance Criteria
 - [ ] OpenAPI-kontrakt for `POST /api/tracks` og `GET /api/tracks`
-- [ ] PWA-manifest og live geolokasjon i nettleser
+- [ ] PWA-manifest *(delleveranse: live geolokasjon i nettleser er levert av `task-031`)*
 - [ ] Plan for Wear OS offline-kø og GPX-eksport

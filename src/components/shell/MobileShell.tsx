@@ -12,6 +12,11 @@ import { BottomSheet } from "@/components/shell/BottomSheet";
 import type { PanelGroups } from "@/components/shell/DesktopMapOverlays";
 import { MobileAuthDialog, MobileSourcesDialog } from "@/components/shell/MobileDialogs";
 import { MobileKartvalgPanel } from "@/components/shell/MobileKartvalgPanel";
+import {
+  MyLocationButton,
+  MyLocationStatusBanner,
+  type MyLocationControlProps,
+} from "@/components/shell/MapControls";
 import { Icon } from "@/components/ui/Icon";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
 import type { VisualViewportState } from "@/hooks/useVisualViewport";
@@ -56,6 +61,7 @@ export interface MobileShellProps {
   readonly terrain3d: boolean;
   readonly terrainControlsProps: PanelGroups["terrainControlsProps"];
   readonly terrainPanelSlot?: ReactNode;
+  readonly myLocation?: MyLocationControlProps | null;
   readonly onResetView: () => void;
   readonly tileWarning: string | null;
   readonly onDismissTileWarning: () => void;
@@ -96,6 +102,7 @@ export function MobileShell({
   terrain3d,
   terrainControlsProps,
   terrainPanelSlot,
+  myLocation = null,
   onResetView,
   tileWarning,
   onDismissTileWarning,
@@ -254,6 +261,13 @@ export function MobileShell({
                 <span>Høydene er forsterket</span>
               </div>
             ) : null}
+            {myLocation?.statusNotice ? (
+              <MyLocationStatusBanner
+                status={myLocation.status}
+                statusNotice={myLocation.statusNotice}
+                onDismissNotice={myLocation.onDismissNotice}
+              />
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -286,6 +300,13 @@ export function MobileShell({
                 <Icon name="alert" size={14} />
                 <span>Høydene er forsterket</span>
               </div>
+            ) : null}
+            {myLocation?.statusNotice ? (
+              <MyLocationStatusBanner
+                status={myLocation.status}
+                statusNotice={myLocation.statusNotice}
+                onDismissNotice={myLocation.onDismissNotice}
+              />
             ) : null}
           </div>
         </div>
@@ -415,6 +436,15 @@ export function MobileShell({
               </div>
             ) : null}
           </div>
+
+          {myLocation?.supported ? (
+            <MyLocationButton
+              status={myLocation.status}
+              followIntent={myLocation.followIntent}
+              buttonMeta={myLocation.buttonMeta}
+              onToggle={myLocation.onToggle}
+            />
+          ) : null}
         </div>
       ) : null}
 

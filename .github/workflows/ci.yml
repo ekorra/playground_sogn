@@ -277,10 +277,25 @@ jobs:
             return { name, size: stat.size };
           }
 
+          import zlib from "node:zlib";
           const warnings = [];
+          const notices = [];
+          function emitNotice(title, msg) {
+            const clean = String(msg).replace(/[\r\n]+/g, " | ").slice(0, 900);
+            console.log(`::notice title=${title}::${clean}`);
+            notices.push(`- **${title}**: ${clean}`);
+          }
           function attachDiagnostics(page, label) {
             page.on("pageerror", (err) => {
               warnings.push(`[${label}] pageerror: ${err.message}`);
+            });
+            page.on("console", (msg) => {
+              if (msg.type() === "error" || msg.type() === "warning") {
+                const text = msg.text();
+                if (/webgl|gpu|context|maplibre|shader|tile/i.test(text)) {
+                  warnings.push(`[${label}] console.${msg.type()}: ${text.slice(0, 200)}`);
+                }
+              }
             });
             page.on("requestfailed", (req) => {
               const url = req.url();
@@ -290,90 +305,156 @@ jobs:
             });
           }
 
-          const browser = await chromium.launch({ headless: true });
+          function readPngPixel(filePath, tx, ty) {
+            const buf = fs.readFileSync(filePath);
+            let pos = 8, w = 0, h = 0, bpp = 4;
+            const idats = [];
+            while (pos < buf.length) {
+              const len = buf.readUInt32BE(pos);
+              const type = buf.toString("ascii", pos + 4, pos + 8);
+              const data = buf.subarray(pos + 8, pos + 8 + len);
+              if (type === "IHDR") { w = data.readUInt32BE(0); h = data.readUInt32BE(4); bpp = data[9] === 6 ? 4 : 3; }
+              else if (type === "IDAT") idats.push(data);
+              else if (type === "IEND") break;
+              pos += 12 + len;
+            }
+            const raw = zlib.inflateSync(Buffer.concat(idats));
+            const stride = w * bpp;
+            const rows = [];
+            let p = 0;
+            for (let y = 0; y < h; y++) {
+              const f = raw[p++];
+              const row = Buffer.from(raw.subarray(p, p + stride));
+              p += stride;
+              if (f === 1) for (let i = bpp; i < stride; i++) row[i] = (row[i] + row[i - bpp]) & 255;
+              else if (f === 2) for (let i = 0; i < stride; i++) row[i] = (row[i] + (y > 0 ? rows[y - 1][i] : 0)) & 255;
+              else if (f === 3) for (let i = 0; i < stride; i++) row[i] = (row[i] + (((i >= bpp ? row[i - bpp] : 0) + (y > 0 ? rows[y - 1][i] : 0)) >> 1)) & 255;
+              else if (f === 4) for (let i = 0; i < stride; i++) {
+                const a = i >= bpp ? row[i - bpp] : 0;
+                const b = y > 0 ? rows[y - 1][i] : 0;
+                const c = (y > 0 && i >= bpp) ? rows[y - 1][i - bpp] : 0;
+                const pr = a + b - c;
+                const pa = Math.abs(pr - a), pb = Math.abs(pr - b), pc = Math.abs(pr - c);
+                row[i] = (row[i] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+              }
+              rows.push(row);
+            }
+            return [rows[ty][tx * bpp], rows[ty][tx * bpp + 1], rows[ty][tx * bpp + 2]];
+          }
+
+          async function captureDesktopPair(launchOpts, tag) {
+            const browser = await chromium.launch({ headless: true, ...launchOpts });
+            try {
+              const desktopCtx = await browser.newContext({
+                viewport: { width: 1440, height: 900 },
+                deviceScaleFactor: 1,
+                locale: "nb-NO",
+                timezoneId: "Europe/Oslo",
+              });
+              const page = await desktopCtx.newPage();
+              attachDiagnostics(page, `desktop-${tag}`);
+              await page.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
+              await waitForSelectorSafe(page.getByRole("heading", { name: "Playground Sogn" }), 25000);
+              await waitForSelectorSafe(page.locator('[aria-label^="Faregrad "]').first(), 25000);
+              await waitForSelectorSafe(page.locator('[data-testid="map-container"] canvas'), 20000);
+              await waitNetworkQuiet(page, 15000);
+              await page.waitForTimeout(2500);
+
+              // Search & select Togga -> PointCard
+              const combobox = page.getByRole("combobox", { name: "Søk etter topp eller sted" });
+              await combobox.click();
+              await combobox.fill("Togga");
+              const toggaOption = page
+                .getByRole("listbox", { name: "Søketreff" })
+                .getByRole("option", { name: /Togga/ })
+                .first();
+              await toggaOption.waitFor({ state: "visible", timeout: 15000 });
+              await toggaOption.click();
+
+              const pointCard = page.getByTestId("point-card");
+              await pointCard.waitFor({ state: "visible", timeout: 15000 });
+              await waitForSelectorSafe(pointCard.getByRole("region", { name: "Værdetaljer" }), 20000);
+              await waitNetworkQuiet(page, 15000);
+              await page.waitForTimeout(4500);
+              await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+
+              const diag = await page.evaluate(() => {
+                const els = document.elementsFromPoint(700, 200).slice(0, 6).map((el) => {
+                  const s = getComputedStyle(el);
+                  const r = el.getBoundingClientRect();
+                  return `${el.tagName}.${(el.className?.toString?.() ?? "").slice(0, 40)}[bg=${s.backgroundColor},op=${s.opacity},z=${s.zIndex},rect=${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}]`;
+                });
+                const card = document.querySelector('[data-testid="point-card"]')?.getBoundingClientRect();
+                const marker = document.querySelector('[data-testid="selected-weather-point"]')?.getBoundingClientRect();
+                return { els, card: card ? { x: Math.round(card.x), y: Math.round(card.y), w: Math.round(card.width), h: Math.round(card.height) } : null, marker: marker ? { x: Math.round(marker.x), y: Math.round(marker.y) } : null };
+              });
+              const punktkortShot = await saveShot(page, "desktop-punktkort.png");
+              const px1 = readPngPixel(path.join(OUT_DIR, "desktop-punktkort.png"), 700, 200);
+              const px2 = readPngPixel(path.join(OUT_DIR, "desktop-punktkort.png"), 700, 350);
+              emitNotice(`desktop-${tag}-diag`, `px(700,200)=${px1} px(700,350)=${px2} card=${JSON.stringify(diag.card)} marker=${JSON.stringify(diag.marker)} els=${diag.els.join(" > ")}`);
+
+              // Switch to Snø theme while Togga stays selected
+              const desktopNav = page.getByRole("navigation", { name: "Temaer" });
+              await desktopNav.getByRole("button", { name: "Snø", exact: true }).click();
+              await waitForSelectorSafe(page.getByTestId("snow-theme"), 15000);
+              await waitForSelectorSafe(page.getByTestId("snow-bars"), 20000);
+              await waitNetworkQuiet(page, 15000);
+              await page.waitForTimeout(4500);
+              await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+              const snoShot = await saveShot(page, "desktop-sno.png");
+              const spx = readPngPixel(path.join(OUT_DIR, "desktop-sno.png"), 700, 250);
+              emitNotice(`desktop-${tag}-sno`, `px(700,250)=${spx}`);
+
+              await desktopCtx.close();
+              const isCutout = (px1[0] === 243 && px1[1] === 246 && px1[2] === 247 && px2[0] === 243 && px2[1] === 246 && px2[2] === 247) || (spx[0] === 243 && spx[1] === 246 && spx[2] === 247);
+              return { isCutout, shots: [punktkortShot, snoShot] };
+            } finally {
+              await browser.close();
+            }
+          }
+
           const captured = [];
+          const attempt1 = await captureDesktopPair({
+            args: [
+              "--disable-gpu-compositing",
+              "--use-gl=angle",
+              "--use-angle=swiftshader",
+              "--enable-unsafe-swiftshader",
+              "--ignore-gpu-blocklist",
+            ],
+          }, "sw-nogpucomp");
+          if (attempt1.isCutout) {
+            emitNotice("retry-desktop", "Cutout still present with --disable-gpu-compositing; retrying with --disable-accelerated-2d-canvas + --disable-gpu");
+            const attempt2 = await captureDesktopPair({
+              args: [
+                "--disable-gpu",
+                "--disable-gpu-compositing",
+                "--disable-accelerated-2d-canvas",
+                "--use-gl=angle",
+                "--use-angle=swiftshader",
+                "--enable-unsafe-swiftshader",
+                "--disable-gpu-sandbox",
+              ],
+            }, "sw-nogpu");
+            captured.push(...attempt2.shots);
+          } else {
+            captured.push(...attempt1.shots);
+          }
 
+          // --- MOBILE 390x844 (Pixel 7 profile) ---
+          const mBrowser = await chromium.launch({
+            headless: true,
+            args: [
+              "--disable-gpu-compositing",
+              "--use-gl=angle",
+              "--use-angle=swiftshader",
+              "--enable-unsafe-swiftshader",
+              "--ignore-gpu-blocklist",
+            ],
+          });
           try {
-            // --- DESKTOP 1440x900 ---
-            const desktopCtx = await browser.newContext({
-              viewport: { width: 1440, height: 900 },
-              deviceScaleFactor: 1,
-              locale: "nb-NO",
-              timezoneId: "Europe/Oslo",
-            });
-            const page = await desktopCtx.newPage();
-            attachDiagnostics(page, "desktop");
-
-            await page.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
-            await waitForSelectorSafe(page.getByRole("heading", { name: "Playground Sogn" }), 25000);
-            await waitForSelectorSafe(page.getByRole("group", { name: "Velg dag" }), 20000);
-            await waitForSelectorSafe(page.locator('[aria-label^="Faregrad "]').first(), 25000);
-            await waitForSelectorSafe(page.locator('[data-testid="map-container"] canvas'), 20000);
-            await waitNetworkQuiet(page, 15000);
-            await page.waitForTimeout(3500);
-            captured.push(await saveShot(page, "desktop-skred.png"));
-
-            // Vær theme
-            const desktopNav = page.getByRole("navigation", { name: "Temaer" });
-            await desktopNav.getByRole("button", { name: "Vær", exact: true }).click();
-            await waitForSelectorSafe(
-              page.getByRole("region", { name: "Hurtigvalg for skisteder og topper" }),
-              15000,
-            );
-            await waitNetworkQuiet(page, 15000);
-            await page.waitForTimeout(2500);
-            captured.push(await saveShot(page, "desktop-vaer.png"));
-
-            // Kamera theme
-            await desktopNav.getByRole("button", { name: "Kamera", exact: true }).click();
-            await waitForSelectorSafe(
-              page.getByRole("region", { name: "Kameraer og vegvær" }),
-              15000,
-            );
-            await waitForSelectorSafe(
-              page.getByRole("list", { name: "Liste over kameraer" }),
-              20000,
-            );
-            await waitImagesSettled(page, 12000);
-            await page.waitForTimeout(2000);
-            captured.push(await saveShot(page, "desktop-kamera.png"));
-
-            // Punktkort via PlaceSearch ("Togga") on Skred theme
-            await desktopNav.getByRole("button", { name: "Skred", exact: true }).click();
-            await waitForSelectorSafe(page.locator('[aria-label^="Faregrad "]').first(), 15000);
-            const combobox = page.getByRole("combobox", { name: "Søk etter topp eller sted" });
-            await combobox.click();
-            await combobox.fill("Togga");
-            const toggaOption = page
-              .getByRole("listbox", { name: "Søketreff" })
-              .getByRole("option", { name: /Togga/ })
-              .first();
-            await toggaOption.waitFor({ state: "visible", timeout: 15000 });
-            await toggaOption.click();
-
-            const pointCard = page.getByTestId("point-card");
-            await pointCard.waitFor({ state: "visible", timeout: 15000 });
-            await waitForSelectorSafe(
-              pointCard.getByRole("region", { name: "Værdetaljer" }),
-              20000,
-            );
-            await waitNetworkQuiet(page, 15000);
-            await page.waitForTimeout(3500);
-            captured.push(await saveShot(page, "desktop-punktkort.png"));
-
-            // Snø theme (with Togga selected so SnowBars & headline depth + seNorge snow layer render)
-            await desktopNav.getByRole("button", { name: "Snø", exact: true }).click();
-            await waitForSelectorSafe(page.getByTestId("snow-theme"), 15000);
-            await waitForSelectorSafe(page.getByTestId("snow-bars"), 20000);
-            await waitNetworkQuiet(page, 15000);
-            await page.waitForTimeout(4000);
-            captured.push(await saveShot(page, "desktop-sno.png"));
-
-            await desktopCtx.close();
-
-            // --- MOBILE 390x844 (Pixel 7 profile) ---
             const pixel7 = devices["Pixel 7"];
-            const mobileCtx = await browser.newContext({
+            const mobileCtx = await mBrowser.newContext({
               ...pixel7,
               viewport: { width: 390, height: 844 },
               deviceScaleFactor: 2,
@@ -391,8 +472,7 @@ jobs:
             await waitForSelectorSafe(mPage.locator('[aria-label^="Faregrad "]').first(), 25000);
             await waitForSelectorSafe(mPage.locator('[data-testid="map-container"] canvas'), 20000);
             await waitNetworkQuiet(mPage, 15000);
-            await mPage.waitForTimeout(3500);
-            captured.push(await saveShot(mPage, "mobile-skred.png"));
+            await mPage.waitForTimeout(2500);
 
             // Mobile PointCard via searching Togga
             await mPage.getByRole("button", { name: "Søk etter topp eller sted" }).click();
@@ -410,10 +490,16 @@ jobs:
               20000,
             );
             await waitNetworkQuiet(mPage, 15000);
-            await mPage.waitForTimeout(3500);
+            await mPage.waitForTimeout(4500);
+            const mMarker = await mPage.evaluate(() => {
+              const m = document.querySelector('[data-testid="selected-weather-point"]')?.getBoundingClientRect();
+              const s = document.querySelector('[data-testid="mobile-sheet"]')?.getBoundingClientRect();
+              return { marker: m ? { x: Math.round(m.x), y: Math.round(m.y) } : null, sheetTop: s ? Math.round(s.y) : null };
+            });
+            emitNotice("mobile-punktkort-diag", JSON.stringify(mMarker));
             captured.push(await saveShot(mPage, "mobile-punktkort.png"));
 
-            // Close PointCard and switch to Kamera theme
+            // Close PointCard, switch to Kamera theme, and expand sheet to full so live webcam cards are fully shown
             await mPointCard.getByRole("button", { name: "Lukk valgt punkt" }).click();
             await mPointCard.waitFor({ state: "hidden", timeout: 10000 });
             const mobileNav = mPage.getByRole("navigation", { name: "Temaer" });
@@ -422,11 +508,12 @@ jobs:
               mPage.getByRole("region", { name: "Kameraer og vegvær" }),
               15000,
             );
-            // Ensure BottomSheet is at least half height so camera cards are visible
-            const sheetSnap = await mPage.getByTestId("mobile-sheet").getAttribute("data-sheet-snap");
-            if (sheetSnap === "low") {
-              await mPage.getByTestId("sheet-handle").click();
-              await mPage.waitForTimeout(400);
+            for (let i = 0; i < 2; i++) {
+              const snap = await mPage.getByTestId("mobile-sheet").getAttribute("data-sheet-snap");
+              if (snap !== "full") {
+                await mPage.getByTestId("sheet-handle").click();
+                await mPage.waitForTimeout(500);
+              }
             }
             await waitForSelectorSafe(
               mPage.getByRole("list", { name: "Liste over kameraer" }),
@@ -438,17 +525,23 @@ jobs:
 
             await mobileCtx.close();
           } finally {
-            await browser.close();
+            await mBrowser.close();
           }
 
+          if (warnings.length > 0) {
+            emitNotice("capture-warnings", warnings.slice(0, 8).join(" || "));
+          }
           const summaryLines = [
-            "### Captured live screenshots",
+            "### Captured live screenshots (retry)",
             `- Live URL: ${BASE_URL}`,
             `- Live commitSha: \`${health.commitSha}\` (revision \`${health.revision}\`)`,
             "",
             "| File | Size (bytes) |",
             "| :--- | ---: |",
             ...captured.map((c) => `| \`${c.name}\` | ${c.size} |`),
+            "",
+            "### Diagnostics",
+            ...notices,
           ];
           if (warnings.length > 0) {
             summaryLines.push("", "### Non-fatal warnings", ...warnings.slice(0, 25).map((w) => `- ${w}`));

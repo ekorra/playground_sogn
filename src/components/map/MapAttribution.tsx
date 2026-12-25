@@ -7,7 +7,7 @@ import { joinClasses } from "@/lib/ui/primitives";
 
 interface MapAttributionProps {
   readonly showTerrainAttribution: boolean;
-  readonly positioning?: "fixed" | "absolute";
+  readonly positioning?: "fixed" | "absolute" | "inline";
 }
 
 export function MapAttribution({
@@ -18,8 +18,12 @@ export function MapAttribution({
     <div
       aria-label="Kartkilder"
       className={joinClasses(
-        "pointer-events-auto z-10 rounded-control-sm border border-line bg-surface/90 px-2.5 py-1 text-xs text-muted backdrop-blur-sm",
-        positioning === "absolute" ? "absolute bottom-2 right-4" : "fixed bottom-1 right-3",
+        "pointer-events-auto z-10 text-xs leading-relaxed text-muted",
+        positioning === "inline"
+          ? "w-full rounded-control border border-line bg-fill p-3"
+          : "rounded-control-sm border border-line bg-surface/90 px-2.5 py-1 backdrop-blur-sm",
+        positioning === "absolute" ? "absolute bottom-2 right-4" : null,
+        positioning === "fixed" ? "fixed bottom-1 right-3" : null,
       )}
     >
       Kart: ©{" "}

@@ -162,7 +162,7 @@ export function BasemapSection({ basemap, onChangeBasemap }: BasemapSectionProps
             <label
               key={id}
               className={joinClasses(
-                "flex min-h-9 cursor-pointer items-center justify-center rounded-control-sm px-2 py-1.5 text-center text-[13px] font-semibold transition-colors motion-reduce:transition-none has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink",
+                "flex min-h-11 cursor-pointer items-center justify-center rounded-control-sm px-2 py-1.5 text-center text-[13px] font-semibold transition-colors motion-reduce:transition-none has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink lg:min-h-9",
                 selected
                   ? "bg-ink text-surface"
                   : "bg-transparent text-ink hover:bg-fill-strong",

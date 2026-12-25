@@ -20,6 +20,7 @@ interface WeatherDetailPanelProps {
   readonly station: WeatherStationObservation | null;
   readonly onRequestStationForecast: (station: WeatherStationObservation) => void;
   readonly onClose: () => void;
+  readonly embedded?: boolean;
 }
 
 function formatHour(iso: string): string {
@@ -92,6 +93,7 @@ export function WeatherDetailPanel({
   station,
   onRequestStationForecast,
   onClose,
+  embedded = false,
 }: WeatherDetailPanelProps) {
   const isVisible = Boolean(station || forecast || forecastLoading || forecastError);
   if (!isVisible) {
@@ -102,7 +104,11 @@ export function WeatherDetailPanel({
     <aside
       role="region"
       aria-label="Værdetaljer"
-      className="pointer-events-auto max-h-[55dvh] [@media(max-height:799px)]:max-h-[45dvh] w-[min(27rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-line bg-surface p-4 text-ink shadow-map-card"
+      className={
+        embedded
+          ? "w-full min-w-0 text-ink"
+          : "pointer-events-auto max-h-[55dvh] [@media(max-height:799px)]:max-h-[45dvh] w-[min(27rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-line bg-surface p-4 text-ink shadow-map-card"
+      }
     >
       {station ? (
         <div className="space-y-3">
@@ -128,7 +134,7 @@ export function WeatherDetailPanel({
               type="button"
               onClick={onClose}
               aria-label="Lukk værdetaljer"
-              className="ui-focus-ring min-h-9 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
+              className="ui-focus-ring min-h-11 min-w-11 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9 lg:min-w-0 lg:px-2.5 lg:py-1"
             >
               Lukk
             </button>
@@ -197,7 +203,7 @@ export function WeatherDetailPanel({
             type="button"
             onClick={onClose}
             aria-label="Lukk værdetaljer"
-            className="ui-focus-ring min-h-9 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
+            className="ui-focus-ring min-h-11 min-w-11 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9 lg:min-w-0 lg:px-2.5 lg:py-1"
           >
             Lukk
           </button>
@@ -211,7 +217,7 @@ export function WeatherDetailPanel({
             type="button"
             onClick={onClose}
             aria-label="Lukk værdetaljer"
-            className="ui-focus-ring min-h-9 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
+            className="ui-focus-ring min-h-11 min-w-11 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9 lg:min-w-0 lg:px-2.5 lg:py-1"
           >
             Lukk
           </button>
@@ -259,7 +265,7 @@ export function WeatherDetailPanel({
                     type="button"
                     onClick={onClose}
                     aria-label="Lukk værdetaljer"
-                    className="ui-focus-ring min-h-9 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong"
+                    className="ui-focus-ring min-h-11 min-w-11 shrink-0 cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-fill-strong lg:min-h-9 lg:min-w-0 lg:px-2.5 lg:py-1"
                   >
                     Lukk
                   </button>

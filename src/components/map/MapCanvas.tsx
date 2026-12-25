@@ -27,9 +27,12 @@ import {
   syncVegvesenCamerasLayer,
   syncVegvesenWeatherLayer,
 } from "@/lib/vegvesen/vegvesen-map-layer";
+import { clampMapPadding, areMapPaddingsEqual, type MapPadding } from "@/lib/ui/sheet";
 import type { RegobsObservationFeature } from "@/types/avalanche";
 import type { CameraFeature } from "@/types/cameras";
 import type { VegvesenWeatherFeature } from "@/types/vegvesen";
+
+const ZERO_MAP_PADDING: MapPadding = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export interface MapCanvasProps {
   readonly containerRef: RefObject<HTMLDivElement | null>;
@@ -41,6 +44,7 @@ export interface MapCanvasProps {
   readonly steepnessOpacity: number;
   readonly runoutOpacity: number;
   readonly cursorClassName: string;
+  readonly mapPadding?: MapPadding;
   readonly terrainRefs: TerrainMapRefs;
   readonly snowRefs: SnowMapRefs;
   readonly regobsRefs: RegobsMapRefs;
@@ -72,7 +76,11 @@ export function MapCanvas(props: MapCanvasProps) {
     steepnessOpacity,
     runoutOpacity,
     cursorClassName,
+    mapPadding = ZERO_MAP_PADDING,
   } = props;
+
+  const lastAppliedPaddingRef = useRef<MapPadding>(ZERO_MAP_PADDING);
+  const suppressPaddingMoveEndRef = useRef(false);
 
   const latestRef = useRef(props);
   useEffect(() => {
@@ -108,6 +116,23 @@ export function MapCanvas(props: MapCanvasProps) {
       new maplibregl.ScaleControl({ maxWidth: 100, unit: "metric" }),
       "bottom-left",
     );
+
+    const initialPadding = clampMapPadding(
+      latestRef.current.mapPadding ?? ZERO_MAP_PADDING,
+      container.clientWidth,
+      container.clientHeight,
+    );
+    if (!areMapPaddingsEqual(initialPadding, ZERO_MAP_PADDING)) {
+      lastAppliedPaddingRef.current = initialPadding;
+      suppressPaddingMoveEndRef.current = true;
+      try {
+        map.setPadding(initialPadding);
+      } finally {
+        suppressPaddingMoveEndRef.current = false;
+      }
+    } else {
+      lastAppliedPaddingRef.current = ZERO_MAP_PADDING;
+    }
 
     let unbindRegobs: (() => void) | null = null;
     let unbindVegvesenCameras: (() => void) | null = null;
@@ -169,7 +194,10 @@ export function MapCanvas(props: MapCanvasProps) {
 
     const handleMoveEnd = () => {
       const current = latestRef.current;
-      if (current.terrainRefs.isContinuousCameraMotionRef.current) {
+      if (
+        suppressPaddingMoveEndRef.current ||
+        current.terrainRefs.isContinuousCameraMotionRef.current
+      ) {
         return;
       }
       current.onCommitCamera(map);
@@ -298,6 +326,30 @@ export function MapCanvas(props: MapCanvasProps) {
       mapRef.current = null;
     };
   }, [containerRef, mapRef, styleLoadedRef, stateRef]);
+
+  const { top: padTop, right: padRight, bottom: padBottom, left: padLeft } = mapPadding;
+  useEffect(() => {
+    const map = mapRef.current;
+    const container = containerRef.current;
+    if (!map || !container) return;
+
+    const nextPadding = clampMapPadding(
+      { top: padTop, right: padRight, bottom: padBottom, left: padLeft },
+      container.clientWidth,
+      container.clientHeight,
+    );
+    if (areMapPaddingsEqual(lastAppliedPaddingRef.current, nextPadding)) {
+      return;
+    }
+
+    lastAppliedPaddingRef.current = nextPadding;
+    suppressPaddingMoveEndRef.current = true;
+    try {
+      map.setPadding(nextPadding);
+    } finally {
+      suppressPaddingMoveEndRef.current = false;
+    }
+  }, [mapRef, containerRef, padTop, padRight, padBottom, padLeft]);
 
   useEffect(() => {
     const map = mapRef.current;

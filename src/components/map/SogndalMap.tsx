@@ -10,6 +10,7 @@ import { useCameras } from "@/hooks/useCameras";
 import { useMapSelection } from "@/hooks/useMapSelection";
 import { useMapViewState } from "@/hooks/useMapViewState";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { useMobileShellState } from "@/hooks/useMobileShellState";
 import { usePointForecast } from "@/hooks/usePointForecast";
 import { useRegobs } from "@/hooks/useRegobs";
 import { useRoadWeather } from "@/hooks/useRoadWeather";
@@ -19,6 +20,7 @@ import { useTerrain3D } from "@/hooks/useTerrain3D";
 import { clampPitch, normalizeBearing } from "@/lib/map/terrain-3d";
 import type { MapViewState } from "@/lib/map-url";
 import { MapCanvas } from "@/components/map/MapCanvas";
+import { Terrain3DControls } from "@/components/map/Terrain3DControls";
 import {
   DesktopMapControlsSlot,
   DesktopMapOverlays,
@@ -26,7 +28,7 @@ import {
   buildPanelGroups,
 } from "@/components/shell/DesktopMapOverlays";
 import { DesktopShell } from "@/components/shell/DesktopShell";
-import { LegacyMapOverlays } from "@/components/shell/LegacyMapOverlays";
+import { MobileShell } from "@/components/shell/MobileShell";
 import { CameraModal } from "@/components/vegvesen/CameraModal";
 
 interface SogndalMapProps {
@@ -35,7 +37,7 @@ interface SogndalMapProps {
 
 /**
  * Sammensetning av én fast MapLibre-instans, tema-/datahooks, webskall (>= 1024 px)
- * og midlertidig eldre oppsett (< 1024 px frem til `task-021`).
+ * og mobilskall (< 1024 px) med bunnark i tre høyder.
  */
 export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -44,8 +46,6 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const commitCameraRef = useRef<(map: maplibregl.Map) => void>(() => {});
 
   const isDesktop = useIsDesktop();
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [kartvalgOpen, setKartvalgOpen] = useState(false);
   const [tileWarning, setTileWarning] = useState<string | null>(null);
   const buildInfo = useBuildInfo();
 
@@ -218,16 +218,35 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     onClearStationSelection,
   });
 
+  const detailSelectionKey = regobs.selectedObservation
+    ? `obs:${regobs.selectedObservation.properties.regId}`
+    : stations.selectedStation
+      ? `station:${stations.selectedStation.id}`
+      : roadWeather.selectedWeatherStation
+        ? `road:${roadWeather.selectedWeatherStation.id}`
+        : snowEnabled && snow.selectedSnowCoords
+          ? `snow:${snow.selectedSnowCoords.lat.toFixed(5)},${snow.selectedSnowCoords.lng.toFixed(5)}`
+          : pointForecast.weatherForecast ||
+              pointForecast.forecastLoading ||
+              pointForecast.forecastError
+            ? selection.kind === "point"
+              ? `point:${selection.lat.toFixed(5)},${selection.lng.toFixed(5)}`
+              : "point:pending"
+            : null;
+
+  const mobile = useMobileShellState({
+    isDesktop,
+    activeTheme,
+    setTheme,
+    selection,
+    clearSelection: clear,
+    detailSelectionKey,
+  });
+
   const handleInitialState = useCallback(
     (initial: MapViewState) => {
       applyInitialState(initial);
       updateLiveAngles(initial.pitch, initial.bearing);
-      if (
-        window.matchMedia("(min-width: 768px)").matches &&
-        window.matchMedia("(max-width: 1023px)").matches
-      ) {
-        setPanelOpen(true);
-      }
     },
     [applyInitialState, updateLiveAngles],
   );
@@ -275,8 +294,6 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     stopOrbitSweep(false);
     mapRef.current?.zoomOut({ duration: 200 });
   }, [stopOrbitSweep]);
-  const handleToggleKartvalg = useCallback(() => setKartvalgOpen((prev) => !prev), []);
-  const handleCloseKartvalg = useCallback(() => setKartvalgOpen(false), []);
   const handleDismissTileWarning = useCallback(() => setTileWarning(null), []);
 
   const cursorClassName = `h-full w-full ${
@@ -298,10 +315,26 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     terrain,
     pointForecast,
     snowEnabled,
-    onClearObservationSelection,
-    onClearWeather: clear,
-    onClearRoadStationSelection,
+    onClearObservationSelection: () => {
+      onClearObservationSelection();
+      mobile.collapseSheetOnMobile();
+    },
+    onClearWeather: () => {
+      clear();
+      mobile.collapseSheetOnMobile();
+    },
+    onClearRoadStationSelection: () => {
+      onClearRoadStationSelection();
+      mobile.collapseSheetOnMobile();
+    },
   });
+  const detailPanelProps = {
+    ...groups.detailPanelProps,
+    onCloseSnowPoint: () => {
+      snow.handleCloseSnowPanel();
+      mobile.collapseSheetOnMobile();
+    },
+  };
 
   const themePanels = buildDesktopThemePanels({
     viewState,
@@ -326,11 +359,13 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       onSelectTheme={setTheme}
       authSlot={topLeftExtra}
       themePanels={themePanels}
+      mainStyle={mobile.mobileMainStyle}
+      hideScaleControl={mobile.hideScaleControl}
       mapControls={
         <DesktopMapControlsSlot
-          kartvalgOpen={kartvalgOpen}
-          onToggleKartvalg={handleToggleKartvalg}
-          onCloseKartvalg={handleCloseKartvalg}
+          kartvalgOpen={mobile.kartvalgOpen}
+          onToggleKartvalg={mobile.handleToggleKartvalg}
+          onCloseKartvalg={mobile.handleCloseKartvalg}
           basemap={viewState.basemap}
           onChangeBasemap={handleChangeBasemap}
           terrain3d={viewState.terrain3d}
@@ -348,38 +383,47 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           snowTheme={snow.snowTheme}
           tileWarning={tileWarning}
           onDismissTileWarning={handleDismissTileWarning}
-          detailPanelProps={groups.detailPanelProps}
+          detailPanelProps={detailPanelProps}
           showTerrainAttribution={showTerrainAttribution}
         />
       }
-      legacyOverlays={
-        <LegacyMapOverlays
-          buildInfo={buildInfo}
-          viewState={viewState}
-          topLeftExtra={topLeftExtra}
-          panelOpen={panelOpen}
-          onTogglePanelOpen={() => setPanelOpen((prev) => !prev)}
+      mobileOverlays={
+        <MobileShell
+          activeTheme={activeTheme}
+          onSelectTheme={mobile.handleSelectMobileTheme}
+          snap={mobile.sheetSnap}
+          onSnapChange={mobile.setSheetSnap}
+          heights={mobile.sheetHeights}
+          viewport={mobile.mobileViewport}
+          landscapeCollapsed={mobile.landscapeCollapsed}
+          onToggleLandscapeCollapsed={mobile.handleToggleLandscapeCollapsed}
+          authSlot={topLeftExtra}
+          themePanels={themePanels}
+          kartvalgOpen={mobile.kartvalgOpen}
+          onToggleKartvalg={mobile.handleToggleKartvalg}
+          onCloseKartvalg={mobile.handleCloseKartvalg}
+          basemap={viewState.basemap}
           onChangeBasemap={handleChangeBasemap}
-          onToggleLayer={handleToggleLayer}
-          onChangeOpacity={changeOverlayOpacity}
+          activeLayers={viewState.layers}
+          snowEnabled={snowEnabled}
+          snowTheme={snow.snowTheme}
+          terrain3d={viewState.terrain3d}
+          terrainControlsProps={groups.terrainControlsProps}
+          terrainPanelSlot={
+            <Terrain3DControls
+              terrain3d={viewState.terrain3d}
+              hideToggle
+              embedded
+              {...groups.terrainControlsProps}
+            />
+          }
           onResetView={handleResetView}
           tileWarning={tileWarning}
           onDismissTileWarning={handleDismissTileWarning}
-          stationsEnabled={stationsEnabled}
-          snowEnabled={snowEnabled}
-          regobsEnabled={regobsEnabled}
-          camerasEnabled={camerasEnabled}
-          weatherEnabled={weatherEnabled}
-          selectedSpotId={pointForecast.selectedSpotId}
-          onSelectSkiSpot={pointForecast.handleSelectSkiSpot}
-          stationsProps={groups.stationsProps}
-          snowControlsProps={groups.snowControlsProps}
-          regobsControlsProps={groups.regobsControlsProps}
-          regobsListProps={groups.regobsListProps}
-          vegvesenControlsProps={groups.vegvesenControlsProps}
-          terrainControlsProps={groups.terrainControlsProps}
-          detailPanelProps={groups.detailPanelProps}
+          hasDetailSelection={detailSelectionKey !== null}
+          detailPanelProps={detailPanelProps}
           showTerrainAttribution={showTerrainAttribution}
+          buildInfo={buildInfo}
         />
       }
       modalSlot={
@@ -404,6 +448,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         steepnessOpacity={viewState.steepnessOpacity}
         runoutOpacity={viewState.runoutOpacity}
         cursorClassName={cursorClassName}
+        mapPadding={mobile.mapPadding}
         terrainRefs={terrain.terrainMapRefs}
         snowRefs={snow.snowMapRefs}
         regobsRefs={regobs.regobsMapRefs}

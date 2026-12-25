@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 
@@ -8,6 +8,13 @@ const schibstedGrotesk = Schibsted_Grotesk({
   display: "swap",
   variable: "--font-schibsted-grotesk",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#12242B",
+};
 
 export const metadata: Metadata = {
   title: "Playground Sogn — Ski & Skred i Sogndal",

@@ -14,7 +14,7 @@ import type {
 } from "@/types/weather";
 
 interface MapDetailPanelProps {
-  readonly positioning?: "fixed" | "absolute";
+  readonly positioning?: "fixed" | "absolute" | "embedded";
   readonly selectedObservation: RegobsObservationFeature | null;
   readonly onCloseObservation: () => void;
   readonly selectedStation: WeatherStationObservation | null;
@@ -41,8 +41,8 @@ interface MapDetailPanelProps {
 }
 
 /**
- * Nedre midt i kartflaten: viser kun ett detaljpanel om gangen (Regobs, MET/Frost,
- * vegværstasjon eller snøpunkt).
+ * Nedre midt i kartflaten (eller inni bunnark på mobil): viser kun ett
+ * detaljpanel om gangen (Regobs, MET/Frost, vegværstasjon eller snøpunkt).
  */
 export function MapDetailPanel({
   positioning = "fixed",
@@ -73,15 +73,22 @@ export function MapDetailPanel({
   const hasWeatherPanel = Boolean(
     selectedStation || weatherForecast || forecastLoading || forecastError,
   );
-  const wrapperClass = joinClasses(
-    "pointer-events-none left-1/2 z-20 max-w-[calc(100%-2rem)] -translate-x-1/2",
-    positioning === "absolute" ? "absolute bottom-10" : "fixed bottom-8 sm:bottom-10",
-  );
+  const embedded = positioning === "embedded";
+  const wrapperClass = embedded
+    ? "w-full min-w-0"
+    : joinClasses(
+        "pointer-events-none left-1/2 z-20 max-w-[calc(100%-2rem)] -translate-x-1/2",
+        positioning === "absolute" ? "absolute bottom-10" : "fixed bottom-8 sm:bottom-10",
+      );
 
   if (selectedObservation) {
     return (
       <div className={wrapperClass}>
-        <RegobsDetailPanel feature={selectedObservation} onClose={onCloseObservation} />
+        <RegobsDetailPanel
+          feature={selectedObservation}
+          onClose={onCloseObservation}
+          embedded={embedded}
+        />
       </div>
     );
   }
@@ -95,6 +102,7 @@ export function MapDetailPanel({
           station={selectedStation}
           onRequestStationForecast={onRequestStationForecast}
           onClose={onCloseWeather}
+          embedded={embedded}
         />
       </div>
     );
@@ -107,6 +115,7 @@ export function MapDetailPanel({
           refreshing={roadWeatherLoading}
           onRefresh={onRefreshRoadWeather}
           onClose={onCloseRoadWeather}
+          embedded={embedded}
         />
       </div>
     );
@@ -125,6 +134,7 @@ export function MapDetailPanel({
           onSelectDate={onSelectSnowDate}
           onRetry={onRetrySnowPoint}
           onClose={onCloseSnowPoint}
+          embedded={embedded}
         />
       </div>
     );

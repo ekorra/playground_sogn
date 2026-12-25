@@ -166,14 +166,14 @@ export function AuthStatus() {
             aria-label="Testbruker e-post"
             value={testEmail}
             onChange={(e) => setTestEmail(e.target.value)}
-            className="ui-focus-ring min-h-9 min-w-0 flex-1 rounded-control-sm border border-outline bg-surface px-2.5 py-1 text-xs text-ink"
+            className="ui-focus-ring min-h-11 min-w-0 flex-1 rounded-control-sm border border-outline bg-surface px-2.5 py-1 text-base text-ink lg:min-h-9 lg:text-xs"
           />
           <input
             type="password"
             aria-label="Testbruker passord"
             value={testPassword}
             onChange={(e) => setTestPassword(e.target.value)}
-            className="ui-focus-ring min-h-9 min-w-0 flex-1 rounded-control-sm border border-outline bg-surface px-2.5 py-1 text-xs text-ink"
+            className="ui-focus-ring min-h-11 min-w-0 flex-1 rounded-control-sm border border-outline bg-surface px-2.5 py-1 text-base text-ink lg:min-h-9 lg:text-xs"
           />
           <button
             type="submit"

@@ -314,7 +314,7 @@ export function SnowLayerControls({
                   max={maxForecastDate}
                   aria-label="Fra dato"
                   onChange={(e) => onChangePeriodFrom(e.target.value)}
-                  className="ui-focus-ring min-h-9 w-full rounded-control-sm border border-outline bg-surface px-2 py-1 text-xs text-ink"
+                  className="ui-focus-ring min-h-11 w-full rounded-control-sm border border-outline bg-surface px-2 py-1 text-base text-ink lg:min-h-9 lg:text-xs"
                 />
               </label>
               <label className="space-y-1 text-xs font-medium text-muted">
@@ -326,7 +326,7 @@ export function SnowLayerControls({
                   max={maxForecastDate}
                   aria-label="Til dato"
                   onChange={(e) => onChangePeriodTo(e.target.value)}
-                  className="ui-focus-ring min-h-9 w-full rounded-control-sm border border-outline bg-surface px-2 py-1 text-xs text-ink"
+                  className="ui-focus-ring min-h-11 w-full rounded-control-sm border border-outline bg-surface px-2 py-1 text-base text-ink lg:min-h-9 lg:text-xs"
                 />
               </label>
             </div>

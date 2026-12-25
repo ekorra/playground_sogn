@@ -3,14 +3,17 @@
 import type { ReactNode } from "react";
 import type { RegobsLayerControls } from "@/components/avalanche/RegobsLayerControls";
 import type { RegobsObservationList } from "@/components/avalanche/RegobsObservationList";
+import type { KartvalgLayersProps } from "@/components/map/LayerControlsSections";
 import { MapAttribution } from "@/components/map/MapAttribution";
 import { MapDetailPanel } from "@/components/map/MapDetailPanel";
 import { MapLegend } from "@/components/map/MapLegend";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
 import { MapControls } from "@/components/shell/MapControls";
+import { Icon } from "@/components/ui/Icon";
 import { SnowLayerControls } from "@/components/snow/SnowLayerControls";
 import { AvalancheTheme } from "@/components/themes/AvalancheTheme";
 import { CameraTheme } from "@/components/themes/CameraTheme";
+import { SnowTheme } from "@/components/themes/SnowTheme";
 import { WeatherTheme } from "@/components/themes/WeatherTheme";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
 import type { SkiSpot } from "@/config/ski-spots";
@@ -270,7 +273,16 @@ export function buildDesktopThemePanels(params: {
       />
     ),
     snow: (
-      <SnowLayerControls enabled={snowEnabled} embedded {...groups.snowControlsProps} />
+      <SnowTheme
+        enabled={snowEnabled}
+        {...groups.snowControlsProps}
+        selectedCoords={groups.detailPanelProps.selectedSnowCoords}
+        pointData={groups.detailPanelProps.snowPointData}
+        pointLoading={groups.detailPanelProps.snowPointLoading}
+        pointError={groups.detailPanelProps.snowPointError}
+        pointRetryable={groups.detailPanelProps.snowPointRetryable}
+        onRetryPoint={groups.detailPanelProps.onRetrySnowPoint}
+      />
     ),
     weather: (
       <WeatherTheme
@@ -300,6 +312,9 @@ export function DesktopMapOverlays({
   activeLayers,
   snowEnabled,
   snowTheme,
+  onToggleOverlayLayer,
+  onToggleSnow,
+  terrainExaggerated = false,
   tileWarning,
   onDismissTileWarning,
   detailPanelProps,
@@ -308,6 +323,9 @@ export function DesktopMapOverlays({
   readonly activeLayers: readonly OverlayLayerId[];
   readonly snowEnabled: boolean;
   readonly snowTheme: SnowLayerTheme;
+  readonly onToggleOverlayLayer?: (layerId: OverlayLayerId) => void;
+  readonly onToggleSnow?: () => void;
+  readonly terrainExaggerated?: boolean;
   readonly tileWarning: string | null;
   readonly onDismissTileWarning: () => void;
   readonly detailPanelProps: PanelGroups["detailPanelProps"];
@@ -315,12 +333,25 @@ export function DesktopMapOverlays({
 }) {
   return (
     <>
-      <div className="pointer-events-none absolute left-4 top-4 z-10 flex flex-col items-start gap-2">
+      <div className="pointer-events-none absolute left-4 top-4 z-10 flex max-w-[calc(100%-5.5rem)] flex-col items-start gap-2">
         <MapLegend
           activeLayers={activeLayers}
           snowEnabled={snowEnabled}
           snowTheme={snowTheme}
+          onToggleOverlayLayer={onToggleOverlayLayer}
+          onToggleSnow={onToggleSnow}
         />
+
+        {terrainExaggerated ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-control border border-outline bg-surface/95 px-3 py-1.5 text-xs font-semibold text-ink shadow-map-control backdrop-blur-sm"
+          >
+            <Icon name="alert" size={14} />
+            <span>Høydene er forsterket</span>
+          </div>
+        ) : null}
       </div>
 
       {tileWarning ? (
@@ -356,6 +387,7 @@ export function DesktopMapControlsSlot({
   onCloseKartvalg,
   basemap,
   onChangeBasemap,
+  layersProps,
   terrain3d,
   terrainControlsProps,
   onResetView,
@@ -368,6 +400,7 @@ export function DesktopMapControlsSlot({
   readonly onCloseKartvalg: () => void;
   readonly basemap: BasemapId;
   readonly onChangeBasemap: (basemap: BasemapId) => void;
+  readonly layersProps: KartvalgLayersProps;
   readonly terrain3d: boolean;
   readonly terrainControlsProps: PanelGroups["terrainControlsProps"];
   readonly onResetView: () => void;
@@ -382,6 +415,7 @@ export function DesktopMapControlsSlot({
       onCloseKartvalg={onCloseKartvalg}
       basemap={basemap}
       onChangeBasemap={onChangeBasemap}
+      layersProps={layersProps}
       hillshadeEnabled={terrainControlsProps.hillshadeEnabled}
       onToggleHillshade={terrainControlsProps.onToggleHillshade}
       onResetView={onResetView}

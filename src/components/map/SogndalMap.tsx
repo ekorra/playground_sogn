@@ -14,10 +14,15 @@ import { useMobileShellState } from "@/hooks/useMobileShellState";
 import { usePointForecast } from "@/hooks/usePointForecast";
 import { useRegobs } from "@/hooks/useRegobs";
 import { useRoadWeather } from "@/hooks/useRoadWeather";
+import { useSnowAutoEnable } from "@/hooks/useSnowAutoEnable";
 import { useSnowLayer } from "@/hooks/useSnowLayer";
 import { useStations } from "@/hooks/useStations";
 import { useTerrain3D } from "@/hooks/useTerrain3D";
-import { clampPitch, normalizeBearing } from "@/lib/map/terrain-3d";
+import {
+  clampPitch,
+  isTerrainExaggerated,
+  normalizeBearing,
+} from "@/lib/map/terrain-3d";
 import type { MapViewState } from "@/lib/map-url";
 import { MapCanvas } from "@/components/map/MapCanvas";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
@@ -60,6 +65,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     setTheme,
     toggleOverlayLayer,
     changeOverlayOpacity,
+    toggleHillshade,
     resetCameraToSogndal,
   } = useMapViewState();
 
@@ -77,6 +83,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     styleLoadedRef,
     stateRef,
     terrain3d: viewState.terrain3d,
+    hillshadeEnabled: Boolean(viewState.hillshade),
+    onToggleHillshade: toggleHillshade,
     basemap: viewState.basemap,
     updateState,
     commitCameraRef,
@@ -112,6 +120,12 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   });
   const { fetchWeatherForPoint } = pointForecast;
 
+  const {
+    recordInitialUrl,
+    handleSetTheme,
+    markSnowToggledOff,
+  } = useSnowAutoEnable({ snowEnabled, stateRef, updateState, setTheme });
+
   const onSelectSnowPoint = useCallback(
     (lat: number, lng: number) =>
       select(
@@ -121,10 +135,12 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     [select],
   );
   const onClearSnowSelection = useCallback(() => clearKind("point", "snow"), [clearKind]);
-  const onToggleSnowLayer = useCallback(
-    () => toggleFeatureLayer("snow"),
-    [toggleFeatureLayer],
-  );
+  const onToggleSnowLayer = useCallback(() => {
+    if (stateRef.current.featureLayers.includes("snow")) {
+      markSnowToggledOff();
+    }
+    toggleFeatureLayer("snow");
+  }, [stateRef, markSnowToggledOff, toggleFeatureLayer]);
   const snow = useSnowLayer({
     mapRef,
     styleLoadedRef,
@@ -238,7 +254,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const mobile = useMobileShellState({
     isDesktop,
     activeTheme,
-    setTheme,
+    setTheme: handleSetTheme,
     selection,
     clearSelection: clear,
     detailSelectionKey,
@@ -246,10 +262,11 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
   const handleInitialState = useCallback(
     (initial: MapViewState) => {
+      recordInitialUrl(initial);
       applyInitialState(initial);
       updateLiveAngles(initial.pitch, initial.bearing);
     },
-    [applyInitialState, updateLiveAngles],
+    [recordInitialUrl, applyInitialState, updateLiveAngles],
   );
 
   const handleSelectWeatherPointFromMap = useCallback(
@@ -351,13 +368,35 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     groups,
   });
 
+  const kartvalgLayers = {
+    activeLayers: viewState.layers,
+    onToggleOverlayLayer: handleToggleLayer,
+    steepnessOpacity: viewState.steepnessOpacity,
+    runoutOpacity: viewState.runoutOpacity,
+    onChangeOverlayOpacity: changeOverlayOpacity,
+    snowEnabled,
+    onToggleSnow: snow.handleToggleSnow,
+    snowTheme: snow.snowTheme,
+    snowOpacity: snow.snowOpacity,
+    onChangeSnowOpacity: snow.setSnowOpacity,
+    regobsEnabled,
+    onToggleRegobs: regobs.handleToggleRegobs,
+    stationsEnabled,
+    onToggleStations: stations.handleToggleStations,
+    camerasEnabled,
+    onToggleCameras: cameras.handleToggleCameras,
+    roadWeatherEnabled: weatherEnabled,
+    onToggleRoadWeather: roadWeather.handleToggleWeather,
+  };
   const showTerrainAttribution = viewState.terrain3d || terrain.hillshadeEnabled;
+  const terrainExaggerated =
+    viewState.terrain3d && isTerrainExaggerated(terrain.terrainExaggeration);
 
   return (
     <DesktopShell
       isDesktop={isDesktop}
       activeTheme={activeTheme}
-      onSelectTheme={setTheme}
+      onSelectTheme={handleSetTheme}
       authSlot={topLeftExtra}
       themePanels={themePanels}
       mainStyle={mobile.mobileMainStyle}
@@ -369,6 +408,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           onCloseKartvalg={mobile.handleCloseKartvalg}
           basemap={viewState.basemap}
           onChangeBasemap={handleChangeBasemap}
+          layersProps={kartvalgLayers}
           terrain3d={viewState.terrain3d}
           terrainControlsProps={groups.terrainControlsProps}
           onResetView={handleResetView}
@@ -382,6 +422,9 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           activeLayers={viewState.layers}
           snowEnabled={snowEnabled}
           snowTheme={snow.snowTheme}
+          onToggleOverlayLayer={handleToggleLayer}
+          onToggleSnow={snow.handleToggleSnow}
+          terrainExaggerated={terrainExaggerated}
           tileWarning={tileWarning}
           onDismissTileWarning={handleDismissTileWarning}
           detailPanelProps={
@@ -409,6 +452,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           onCloseKartvalg={mobile.handleCloseKartvalg}
           basemap={viewState.basemap}
           onChangeBasemap={handleChangeBasemap}
+          layersProps={kartvalgLayers}
           activeLayers={viewState.layers}
           snowEnabled={snowEnabled}
           snowTheme={snow.snowTheme}

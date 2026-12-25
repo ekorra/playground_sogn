@@ -122,6 +122,13 @@ export function useMapViewState() {
     [updateState],
   );
 
+  const toggleHillshade = useCallback(() => {
+    updateState((prev) => ({
+      ...prev,
+      hillshade: prev.hillshade ? undefined : true,
+    }));
+  }, [updateState]);
+
   const resetCameraToSogndal = useCallback(() => {
     updateState((prev) => ({
       ...prev,
@@ -144,6 +151,7 @@ export function useMapViewState() {
     setTheme,
     toggleOverlayLayer,
     changeOverlayOpacity,
+    toggleHillshade,
     resetCameraToSogndal,
   };
 }

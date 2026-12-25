@@ -97,3 +97,5 @@ Gi brukeren interaktive snøkartlag rett i `SogndalMap` (uten eksterne lenker el
 - [x] Ingen eksterne Windy-lenker eller betalte API-nøkler.
 - [x] Enhets- og integrasjonstester i `tests/unit/` og `tests/integration/` (UTM33-projeksjon, dato-/periodevalidering, GTS-parsing og summering av `sdfsw`/`NoDataValue`, flisproxy-cache og stale-fallback).
 - [x] `e2e/` holdes urørt uten eksplisitt godkjenning, og `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og `npm run test:e2e` passerer grønt.
+
+*Oppdatert i `task-023` (Spec 12):* UI-et bruker `src/components/themes/SnowTheme.tsx`, `src/components/ui/SnowBars.tsx` og `src/components/snow/SnowDailyTable.tsx` med standard blandet periode `-9..+6` dager og «beregnet» ordbruk; `SnowPointDetailPanel` gjenbruker de samme graf-/tabellkomponentene frem til `task-029`, og `e2e/tests/snow.spec.ts` dekker flyten (godkjent av bruker).

@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { SENORGE_PORTAL_URL, SNOW_ATTRIBUTION } from "@/config/snow-layers";
+import { SnowDailyTable } from "@/components/snow/SnowDailyTable";
+import { SnowBars } from "@/components/ui/SnowBars";
 import { StatusNote } from "@/components/ui/StatusNote";
 import { formatNorwegianDateFull, formatNorwegianDateShort } from "@/lib/snow/dates";
-import { COLOR_TOKENS } from "@/lib/ui/tokens";
-import { joinClasses } from "@/lib/ui/primitives";
-import type { SnowDailyPoint, SnowMapMode, SnowPointResponse } from "@/types/snow";
+import {
+  formatSnowCm,
+  formatSnowCoord,
+  formatSnowDeltaCm,
+} from "@/lib/snow/snow-ui";
+import type { SnowMapMode, SnowPointResponse } from "@/types/snow";
 
 interface SnowPointDetailPanelProps {
   readonly coords: { readonly lat: number; readonly lng: number };
@@ -23,159 +27,11 @@ interface SnowPointDetailPanelProps {
 }
 
 function formatCm(value: number | null): string {
-  if (value === null) return "—";
-  return `${value.toFixed(1).replace(".", ",")} cm`;
+  return formatSnowCm(value, { decimals: 1 });
 }
 
 function formatDeltaCm(value: number | null): string {
-  if (value === null) return "—";
-  const prefix = value > 0 ? "+" : "";
-  return `${prefix}${value.toFixed(1).replace(".", ",")} cm`;
-}
-
-function formatCoord(value: number, pos: string, neg: string): string {
-  const dir = value >= 0 ? pos : neg;
-  return `${Math.abs(value).toFixed(3).replace(".", ",")}°${dir}`;
-}
-
-interface DailyBarChartProps {
-  readonly daily: readonly SnowDailyPoint[];
-  readonly selectedDate: string;
-  readonly onSelectDate: (date: string) => void;
-}
-
-function DailyBarChart({ daily, selectedDate, onSelectDate }: DailyBarChartProps) {
-  if (daily.length === 0) return null;
-
-  const maxDepth = daily.reduce(
-    (max, item) =>
-      item.snowDepthCm !== null && item.snowDepthCm > max ? item.snowDepthCm : max,
-    0,
-  );
-  const maxFresh = daily.reduce(
-    (max, item) =>
-      item.freshSnowCm !== null && item.freshSnowCm > max ? item.freshSnowCm : max,
-    0,
-  );
-  const scaleMax = Math.max(maxDepth, maxFresh, 1);
-
-  const width = 360;
-  const height = 84;
-  const padTop = 6;
-  const padBottom = 8;
-  const plotHeight = height - padTop - padBottom;
-  const slotWidth = width / daily.length;
-  const barWidth = Math.max(1.5, Math.min(20, slotWidth * 0.72));
-
-  return (
-    <div className="space-y-1.5 rounded-control border border-line bg-fill p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-        <span>Utvikling ({daily.length} dager)</span>
-        <span className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1">
-            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-snow-past" />
-            Beregnet
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span
-              aria-hidden="true"
-              className="h-2.5 w-2.5 rounded-sm border border-snow-past bg-snow-forecast"
-            />
-            Prognose
-          </span>
-        </span>
-      </div>
-
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="h-[5.25rem] w-full overflow-visible"
-        role="img"
-        aria-label="Dag-for-dag diagram for snødybde og nysnø"
-      >
-        <line
-          x1={0}
-          y1={height - padBottom}
-          x2={width}
-          y2={height - padBottom}
-          stroke={COLOR_TOKENS.outline}
-          strokeWidth={1}
-        />
-
-        {daily.map((day, idx) => {
-          const centerX = idx * slotWidth + slotWidth / 2;
-          const barX = centerX - barWidth / 2;
-          const depthVal = day.snowDepthCm ?? 0;
-          const depthH =
-            day.snowDepthCm !== null ? Math.max(1, (depthVal / scaleMax) * plotHeight) : 0;
-          const freshVal = day.freshSnowCm ?? 0;
-          const freshH =
-            day.freshSnowCm !== null && freshVal > 0
-              ? Math.max(2, (freshVal / scaleMax) * plotHeight)
-              : 0;
-          const isSelected = day.date === selectedDate;
-          const tooltip = `${formatNorwegianDateFull(day.date)}: snødybde ${formatCm(day.snowDepthCm)}, nysnø ${formatCm(day.freshSnowCm)}`;
-
-          return (
-            <g
-              key={day.date}
-              className="cursor-pointer"
-              onClick={() => onSelectDate(day.date)}
-            >
-              <title>{tooltip}</title>
-              <rect
-                x={idx * slotWidth}
-                y={0}
-                width={slotWidth}
-                height={height}
-                fill={isSelected ? "rgba(18, 36, 43, 0.08)" : "transparent"}
-              />
-              {depthH > 0 ? (
-                <rect
-                  x={barX}
-                  y={height - padBottom - depthH}
-                  width={barWidth}
-                  height={depthH}
-                  rx={Math.min(2, barWidth / 3)}
-                  fill={
-                    isSelected
-                      ? COLOR_TOKENS.ink
-                      : day.isForecast
-                        ? COLOR_TOKENS.snowForecast
-                        : COLOR_TOKENS.snowPast
-                  }
-                  stroke={
-                    isSelected
-                      ? COLOR_TOKENS.ink
-                      : day.isForecast
-                        ? COLOR_TOKENS.snowPast
-                        : "none"
-                  }
-                  strokeWidth={day.isForecast || isSelected ? 1.2 : 0}
-                />
-              ) : null}
-              {freshH > 0 ? (
-                <rect
-                  x={barX + barWidth * 0.25}
-                  y={height - padBottom - freshH}
-                  width={Math.max(1, barWidth * 0.5)}
-                  height={freshH}
-                  rx={1}
-                  fill={isSelected ? COLOR_TOKENS.surface : COLOR_TOKENS.ink}
-                  fillOpacity={isSelected ? 0.55 : 0.25}
-                />
-              ) : null}
-            </g>
-          );
-        })}
-      </svg>
-
-      <div className="flex items-center justify-between text-xs text-muted">
-        <span>{formatNorwegianDateShort(daily[0].date)}</span>
-        <span>Maks {formatCm(maxDepth > 0 ? maxDepth : null)}</span>
-        <span>{formatNorwegianDateShort(daily[daily.length - 1].date)}</span>
-      </div>
-    </div>
-  );
+  return formatSnowDeltaCm(value, { decimals: 1 });
 }
 
 export function SnowPointDetailPanel({
@@ -191,14 +47,10 @@ export function SnowPointDetailPanel({
   onClose,
   embedded = false,
 }: SnowPointDetailPanelProps) {
-  const [tableExpanded, setTableExpanded] = useState(false);
-
   const selectedDay = data?.daily.find((day) => day.date === selectedDate) ?? null;
   const fallbackDay =
     data && data.daily.length > 0 ? data.daily[data.daily.length - 1] : null;
   const activeDay = selectedDay ?? fallbackDay;
-  const showTableInline = Boolean(data && data.daily.length <= 14);
-  const showTable = Boolean(data && (showTableInline || tableExpanded));
 
   return (
     <aside
@@ -225,7 +77,8 @@ export function SnowPointDetailPanel({
             </div>
             <h2 className="text-base font-bold text-ink">Snødybde i punkt</h2>
             <p className="text-[13px] text-muted">
-              {formatCoord(coords.lat, "N", "S")}, {formatCoord(coords.lng, "Ø", "V")}
+              {formatSnowCoord(coords.lat, "N", "S")},{" "}
+              {formatSnowCoord(coords.lng, "Ø", "V")}
               {data?.location.gridAltitudeM !== null &&
               data?.location.gridAltitudeM !== undefined ? (
                 <span> · {data.location.gridAltitudeM} moh. (1×1 km)</span>
@@ -338,68 +191,18 @@ export function SnowPointDetailPanel({
               )}
             </dl>
 
-            <DailyBarChart
+            <SnowBars
               daily={data.daily}
               selectedDate={selectedDate}
               onSelectDate={onSelectDate}
             />
 
-            {!showTableInline ? (
-              <button
-                type="button"
-                aria-expanded={tableExpanded}
-                onClick={() => setTableExpanded((prev) => !prev)}
-                className="ui-focus-ring min-h-9 w-full cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-fill-strong"
-              >
-                {tableExpanded
-                  ? "Skjul dag-for-dag tabell"
-                  : `Vis dag-for-dag tabell (${data.daily.length} dager)`}
-              </button>
-            ) : null}
-
-            {showTable ? (
-              <div className="max-h-40 overflow-y-auto rounded-control border border-line bg-surface">
-                <table className="w-full text-left text-xs">
-                  <thead className="sticky top-0 bg-fill text-xs uppercase tracking-wider text-muted">
-                    <tr>
-                      <th className="px-2.5 py-1.5 font-bold">Dato</th>
-                      <th className="px-2.5 py-1.5 text-right font-bold">Snødybde</th>
-                      <th className="px-2.5 py-1.5 text-right font-bold">Nysnø</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {data.daily.map((day) => {
-                      const isSelected = day.date === selectedDate;
-                      return (
-                        <tr
-                          key={day.date}
-                          onClick={() => onSelectDate(day.date)}
-                          className={joinClasses(
-                            "cursor-pointer transition-colors hover:bg-fill",
-                            isSelected ? "bg-fill-strong font-bold text-ink" : "text-ink",
-                          )}
-                        >
-                          <td className="px-2.5 py-1.5">
-                            {formatNorwegianDateShort(day.date)}{" "}
-                            {day.isForecast ? (
-                              <span className="text-xs font-semibold text-muted">
-                                prog.
-                              </span>
-                            ) : null}
-                          </td>
-                          <td className="px-2.5 py-1.5 text-right">
-                            {formatCm(day.snowDepthCm)}
-                          </td>
-                          <td className="px-2.5 py-1.5 text-right">
-                            {formatCm(day.freshSnowCm)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
+            <SnowDailyTable
+              daily={data.daily}
+              selectedDate={selectedDate}
+              onSelectDate={onSelectDate}
+              defaultExpanded={data.daily.length <= 14}
+            />
           </>
         ) : null}
 

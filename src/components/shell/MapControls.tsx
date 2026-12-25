@@ -2,10 +2,14 @@
 
 import { type ReactNode, useEffect, useRef } from "react";
 import type { BasemapId } from "@/config/map-layers";
-import { BasemapSection } from "@/components/map/LayerControlsSections";
+import {
+  AllLayersSection,
+  BasemapSection,
+  type KartvalgLayersProps,
+} from "@/components/map/LayerControlsSections";
+import { MapAttributionLinks } from "@/components/map/MapAttribution";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
-import { LayerSwitch } from "@/components/ui/LayerSwitch";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
 import { getIconButtonClassName, joinClasses } from "@/lib/ui/primitives";
 
@@ -15,6 +19,7 @@ interface MapControlsProps {
   readonly onCloseKartvalg: () => void;
   readonly basemap: BasemapId;
   readonly onChangeBasemap: (basemap: BasemapId) => void;
+  readonly layersProps: KartvalgLayersProps;
   readonly hillshadeEnabled: boolean;
   readonly onToggleHillshade: () => void;
   readonly onResetView: () => void;
@@ -38,6 +43,7 @@ export function MapControls({
   onCloseKartvalg,
   basemap,
   onChangeBasemap,
+  layersProps,
   hillshadeEnabled,
   onToggleHillshade,
   onResetView,
@@ -117,7 +123,11 @@ export function MapControls({
             aria-label="Kartlag og bakgrunnskart"
             className="absolute right-[60px] top-0 z-30 w-[min(18.5rem,calc(100vw-460px-5.5rem))]"
           >
-            <Card variant="floating" padding="md" className="space-y-4 border border-line">
+            <Card
+              variant="floating"
+              padding="md"
+              className="max-h-[calc(100dvh-2rem)] space-y-3 overflow-y-auto border border-line"
+            >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-base font-bold text-ink">Kartvalg</h2>
                 <button
@@ -135,16 +145,12 @@ export function MapControls({
 
               <BasemapSection basemap={basemap} onChangeBasemap={onChangeBasemap} />
 
-              <div className="border-t border-line pt-3">
-                <LayerSwitch
-                  id="kartvalg-hillshade"
-                  checked={hillshadeEnabled}
-                  onChange={() => onToggleHillshade()}
-                  label="Terrengskygge"
-                  accessibleName="Terrengskygge (relieff)"
-                  description="Relieff for rygger og renner"
-                />
-              </div>
+              <AllLayersSection
+                idPrefix="kartvalg"
+                {...layersProps}
+                hillshadeEnabled={hillshadeEnabled}
+                onToggleHillshade={onToggleHillshade}
+              />
 
               <div className="border-t border-line pt-3">
                 <button
@@ -156,23 +162,36 @@ export function MapControls({
                 </button>
               </div>
 
-              {buildInfo ? (
-                <div className="border-t border-line pt-2.5 text-xs text-muted">
-                  <span
-                    data-testid="app-version"
-                    title={[
-                      `v${buildInfo.version}`,
-                      buildInfo.commitSha ? `commit ${buildInfo.commitSha}` : null,
-                      buildInfo.revision ? `rev ${buildInfo.revision}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  >
-                    v{buildInfo.version}
-                    {buildInfo.shortSha ? ` · ${buildInfo.shortSha}` : ""}
-                  </span>
-                </div>
-              ) : null}
+              <div className="space-y-2 border-t border-line pt-2.5 text-xs text-muted">
+                <details className="group">
+                  <summary className="ui-focus-ring cursor-pointer rounded-control-sm font-semibold text-ink hover:text-muted">
+                    Kilder
+                  </summary>
+                  <p className="mt-1.5 leading-relaxed">
+                    <MapAttributionLinks
+                      showTerrainAttribution={terrain3d || hillshadeEnabled}
+                    />
+                  </p>
+                </details>
+
+                {buildInfo ? (
+                  <div>
+                    <span
+                      data-testid="app-version"
+                      title={[
+                        `v${buildInfo.version}`,
+                        buildInfo.commitSha ? `commit ${buildInfo.commitSha}` : null,
+                        buildInfo.revision ? `rev ${buildInfo.revision}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    >
+                      v{buildInfo.version}
+                      {buildInfo.shortSha ? ` · ${buildInfo.shortSha}` : ""}
+                    </span>
+                  </div>
+                ) : null}
+              </div>
             </Card>
           </section>
         ) : null}

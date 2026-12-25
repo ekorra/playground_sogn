@@ -141,6 +141,25 @@ describe("snow date helpers", () => {
       tileDate: "2026-12-24",
     });
 
+    // Default mixed window (-9..+6) rolls forward across midnight
+    expect(
+      rolloverSnowDates(
+        {
+          periodFrom: "2026-12-14",
+          periodTo: "2026-12-29",
+          selectedDate: "2026-12-23",
+          tileDate: "2026-12-23",
+        },
+        "2026-12-23",
+        "2026-12-24",
+      ),
+    ).toEqual({
+      periodFrom: "2026-12-15",
+      periodTo: "2026-12-30",
+      selectedDate: "2026-12-24",
+      tileDate: "2026-12-24",
+    });
+
     // Multi-day jump (e.g. sleeping laptop) shifts 30d window cleanly
     expect(
       rolloverSnowDates(

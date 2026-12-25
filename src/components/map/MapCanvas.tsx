@@ -105,12 +105,8 @@ export function MapCanvas(props: MapCanvasProps) {
     });
 
     map.addControl(
-      new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }),
-      "bottom-right",
-    );
-    map.addControl(
       new maplibregl.ScaleControl({ maxWidth: 100, unit: "metric" }),
-      "bottom-right",
+      "bottom-left",
     );
 
     let unbindRegobs: (() => void) | null = null;
@@ -260,7 +256,18 @@ export function MapCanvas(props: MapCanvasProps) {
 
     mapRef.current = map;
 
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => {
+        if (container.clientWidth > 0 && container.clientHeight > 0) {
+          map.resize();
+        }
+      });
+      resizeObserver.observe(container);
+    }
+
     return () => {
+      resizeObserver?.disconnect();
       const { terrainRefs } = latestRef.current;
       terrainRefs.stopOrbitSweepRef.current(false);
       if (terrainRefs.orbitSuppressTimerRef.current !== null) {

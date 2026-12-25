@@ -1,24 +1,33 @@
 "use client";
 
 import { SOGNDAL_SKI_SPOTS, type SkiSpot } from "@/config/ski-spots";
+import { joinClasses } from "@/lib/ui/primitives";
 
 interface SkiSpotBarProps {
   readonly selectedSpotId: string | null;
   readonly onSelectSpot: (spot: SkiSpot) => void;
+  readonly embedded?: boolean;
 }
 
-export function SkiSpotBar({ selectedSpotId, onSelectSpot }: SkiSpotBarProps) {
+export function SkiSpotBar({
+  selectedSpotId,
+  onSelectSpot,
+  embedded = false,
+}: SkiSpotBarProps) {
   return (
     <section
       role="region"
       aria-label="Hurtigvalg for skisteder og topper"
-      className="rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 shadow-lg backdrop-blur"
+      className={joinClasses(
+        "rounded-card border border-line bg-surface p-3.5 text-ink",
+        embedded ? "w-full" : "shadow-map-control",
+      )}
     >
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Værvarsel · Topper & skisteder
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <span className="text-xs font-bold uppercase tracking-wider text-muted">
+          Topper & skisteder
         </span>
-        <span className="text-[10px] text-slate-500">eller klikk i kartet</span>
+        <span className="text-xs text-muted">eller klikk i kartet</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {SOGNDAL_SKI_SPOTS.map((spot) => {
@@ -30,14 +39,20 @@ export function SkiSpotBar({ selectedSpotId, onSelectSpot }: SkiSpotBarProps) {
               onClick={() => onSelectSpot(spot)}
               aria-pressed={isSelected}
               title={`${spot.name} (${spot.area}, ${spot.elevationM} moh.)`}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+              className={joinClasses(
+                "ui-focus-ring inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-button border px-2.5 py-1 text-[13px] font-semibold transition-colors",
                 isSelected
-                  ? "border-sky-400 bg-sky-500/20 text-sky-200"
-                  : "border-slate-700/90 bg-slate-800/80 text-slate-200 hover:bg-slate-700/90"
-              }`}
+                  ? "border-ink bg-ink text-surface"
+                  : "border-line bg-fill text-ink hover:bg-fill-strong",
+              )}
             >
               <span>{spot.name}</span>
-              <span className="font-mono text-[10px] text-slate-400">
+              <span
+                className={joinClasses(
+                  "text-xs font-medium",
+                  isSelected ? "text-on-ink-muted" : "text-muted",
+                )}
+              >
                 {spot.elevationM}m
               </span>
             </button>

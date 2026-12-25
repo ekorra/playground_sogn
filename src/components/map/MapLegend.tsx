@@ -35,12 +35,12 @@ export function MapLegend({
     <aside
       role="region"
       aria-label="Tegnforklaring"
-      className="pointer-events-auto max-w-[16rem] rounded-xl border border-slate-700/80 bg-slate-900/92 p-3 text-xs text-slate-100 shadow-xl backdrop-blur"
+      className="pointer-events-auto max-w-[16rem] rounded-card border border-line bg-surface/95 p-3 text-xs text-ink shadow-map-card backdrop-blur-sm"
     >
       <div className="space-y-3">
-        {showSteepness && (
+        {showSteepness ? (
           <div className="space-y-1.5">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
               Bratthetskart (NVE)
             </h2>
             <ul className="space-y-1">
@@ -48,26 +48,22 @@ export function MapLegend({
                 <li key={item.label} className="flex items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className="h-3 w-4 shrink-0 rounded-sm border border-white/20"
+                    className="h-3 w-4 shrink-0 rounded-sm border border-ink/20"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="font-mono text-[11px] font-medium text-slate-100">
-                    {item.label}
-                  </span>
-                  {item.detail && (
-                    <span className="truncate text-[11px] text-slate-400">
-                      {item.detail}
-                    </span>
-                  )}
+                  <span className="text-xs font-semibold text-ink">{item.label}</span>
+                  {item.detail ? (
+                    <span className="truncate text-xs text-muted">{item.detail}</span>
+                  ) : null}
                 </li>
               ))}
             </ul>
           </div>
-        )}
+        ) : null}
 
-        {showRunout && (
-          <div className={`space-y-1.5 ${showSteepness ? "border-t border-slate-800 pt-2" : ""}`}>
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+        {showRunout ? (
+          <div className={`space-y-1.5 ${showSteepness ? "border-t border-line pt-2" : ""}`}>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
               Utløpssoner (KAST)
             </h2>
             <ul className="space-y-1">
@@ -75,28 +71,24 @@ export function MapLegend({
                 <li key={item.label} className="flex items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className="h-3 w-4 shrink-0 rounded-sm border border-white/20"
+                    className="h-3 w-4 shrink-0 rounded-sm border border-ink/20"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-[11px] font-medium text-slate-100">
-                    {item.label}
-                  </span>
-                  {item.detail && (
-                    <span className="truncate text-[11px] text-slate-400">
-                      {item.detail}
-                    </span>
-                  )}
+                  <span className="text-xs font-semibold text-ink">{item.label}</span>
+                  {item.detail ? (
+                    <span className="truncate text-xs text-muted">{item.detail}</span>
+                  ) : null}
                 </li>
               ))}
             </ul>
           </div>
-        )}
+        ) : null}
 
-        {snowEnabled && (
+        {snowEnabled ? (
           <div
-            className={`space-y-1.5 ${showSteepness || showRunout ? "border-t border-slate-800 pt-2" : ""}`}
+            className={`space-y-1.5 ${showSteepness || showRunout ? "border-t border-line pt-2" : ""}`}
           >
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
               {SNOW_THEME_META[snowTheme].legendTitle}
             </h2>
             <ul className="space-y-1">
@@ -104,30 +96,26 @@ export function MapLegend({
                 <li key={item.label} className="flex items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className="h-3 w-4 shrink-0 rounded-sm border border-white/20"
+                    className="h-3 w-4 shrink-0 rounded-sm border border-ink/20"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="font-mono text-[11px] font-medium text-slate-100">
-                    {item.label}
-                  </span>
-                  {item.detail && (
-                    <span className="truncate text-[11px] text-slate-400">
-                      {item.detail}
-                    </span>
-                  )}
+                  <span className="text-xs font-semibold text-ink">{item.label}</span>
+                  {item.detail ? (
+                    <span className="truncate text-xs text-muted">{item.detail}</span>
+                  ) : null}
                 </li>
               ))}
             </ul>
           </div>
-        )}
+        ) : null}
 
-        <p className="border-t border-slate-800 pt-2 text-[10px] leading-snug text-slate-400">
+        <p className="border-t border-line pt-2 text-xs leading-snug text-muted">
           Støttekart for friluftsferdsel. Sjekk alltid offisielt skredvarsel på{" "}
           <a
             href="https://www.varsom.no"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sky-300 underline decoration-sky-500/60 hover:text-sky-200"
+            className="font-semibold text-ink underline decoration-outline underline-offset-2 hover:text-muted"
           >
             varsom.no
           </a>

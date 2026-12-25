@@ -3,8 +3,8 @@ import { SogndalMap } from "@/components/map/SogndalMap";
 
 export default function HomePage() {
   return (
-    <main className="relative h-[100dvh] w-full overflow-hidden bg-slate-950 text-slate-100">
+    <div className="h-[100dvh] w-full overflow-hidden bg-surface text-ink">
       <SogndalMap topLeftExtra={<AuthStatus />} />
-    </main>
+    </div>
   );
 }

@@ -5,6 +5,9 @@ import {
   REGOBS_CATEGORY_ORDER,
   REGOBS_TIME_WINDOW_OPTIONS,
 } from "@/config/avalanche";
+import { LayerSwitch } from "@/components/ui/LayerSwitch";
+import { StatusNote } from "@/components/ui/StatusNote";
+import { joinClasses } from "@/lib/ui/primitives";
 import type { RegobsCategoryFilter } from "@/types/avalanche";
 
 interface RegobsLayerControlsProps {
@@ -19,6 +22,7 @@ interface RegobsLayerControlsProps {
   readonly loading: boolean;
   readonly stale: boolean;
   readonly error: string | null;
+  readonly embedded?: boolean;
 }
 
 export function RegobsLayerControls({
@@ -33,36 +37,37 @@ export function RegobsLayerControls({
   loading,
   stale,
   error,
+  embedded = false,
 }: RegobsLayerControlsProps) {
   return (
     <section
       aria-label="Filter for Regobs-observasjoner"
-      className="w-[min(19rem,calc(100vw-1.5rem))] space-y-3 rounded-xl border border-slate-700/80 bg-slate-900/95 p-3.5 text-slate-100 shadow-2xl backdrop-blur"
+      className={joinClasses(
+        "space-y-3 rounded-card border border-line bg-surface p-3.5 text-ink",
+        embedded ? "w-full" : "w-[min(19rem,calc(100vw-1.5rem))] shadow-map-card",
+      )}
     >
-      <label className="flex cursor-pointer items-center justify-between gap-3">
-        <span className="flex items-center gap-2.5">
-          <input
-            type="checkbox"
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <LayerSwitch
+            id="layer-regobs"
             checked={enabled}
-            onChange={onToggleEnabled}
-            className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-sky-400"
+            onChange={() => onToggleEnabled()}
+            label="Regobs-observasjoner"
           />
-          <span className="text-sm font-semibold text-slate-100">
-            Regobs-observasjoner
-          </span>
-        </span>
-        <span className="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+        </div>
+        <span className="shrink-0 rounded-full bg-fill px-2 py-0.5 text-xs font-semibold text-muted">
           {loading ? "…" : `${filteredCount}/${totalCount}`}
         </span>
-      </label>
+      </div>
 
-      {enabled && (
-        <div className="space-y-3 border-t border-slate-800 pt-3">
+      {enabled ? (
+        <div className="space-y-3 border-t border-line pt-3">
           <fieldset className="space-y-1.5">
-            <legend className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <legend className="text-xs font-bold uppercase tracking-wider text-muted">
               Tidsrom
             </legend>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-3 gap-1 rounded-control bg-fill p-1">
               {REGOBS_TIME_WINDOW_OPTIONS.map((option) => {
                 const selected = days === option.days;
                 return (
@@ -71,11 +76,12 @@ export function RegobsLayerControls({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onChangeDays(option.days)}
-                    className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                    className={joinClasses(
+                      "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm px-2 text-xs font-semibold transition-colors",
                       selected
-                        ? "border-sky-400 bg-sky-500/20 text-sky-100"
-                        : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                    }`}
+                        ? "bg-ink text-surface"
+                        : "bg-transparent text-ink hover:bg-fill-strong",
+                    )}
                   >
                     {option.label}
                   </button>
@@ -85,7 +91,7 @@ export function RegobsLayerControls({
           </fieldset>
 
           <fieldset className="space-y-1.5">
-            <legend className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <legend className="text-xs font-bold uppercase tracking-wider text-muted">
               Observasjonstype
             </legend>
             <div className="flex flex-wrap gap-1.5">
@@ -93,11 +99,12 @@ export function RegobsLayerControls({
                 type="button"
                 aria-pressed={category === "all"}
                 onClick={() => onChangeCategory("all")}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                className={joinClasses(
+                  "ui-focus-ring min-h-8 cursor-pointer rounded-full border px-2.5 text-xs font-semibold transition-colors",
                   category === "all"
-                    ? "border-sky-400 bg-sky-500/20 text-sky-100"
-                    : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                }`}
+                    ? "border-ink bg-ink text-surface"
+                    : "border-line bg-fill text-ink hover:bg-fill-strong",
+                )}
               >
                 Alle
               </button>
@@ -111,15 +118,16 @@ export function RegobsLayerControls({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onChangeCategory(catId)}
-                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    className={joinClasses(
+                      "ui-focus-ring flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors",
                       selected
-                        ? "border-sky-400 bg-sky-500/20 text-sky-100"
-                        : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                    }`}
+                        ? "border-ink bg-ink text-surface"
+                        : "border-line bg-fill text-ink hover:bg-fill-strong",
+                    )}
                   >
                     <span
                       aria-hidden="true"
-                      className="h-2 w-2 rounded-full"
+                      className="h-2.5 w-2.5 rounded-full border border-ink/20"
                       style={{ backgroundColor: meta.colorHex }}
                     />
                     <span>{meta.shortLabel}</span>
@@ -129,19 +137,19 @@ export function RegobsLayerControls({
             </div>
           </fieldset>
 
-          {stale && (
-            <p className="text-[11px] text-amber-300">
+          {stale ? (
+            <StatusNote tone="stale">
               Viser hurtigbufrede observasjoner (Regobs svarte ikke).
-            </p>
-          )}
-          {error && <p className="text-[11px] text-rose-300">{error}</p>}
-          {!loading && !error && totalCount === 0 && (
-            <p className="text-[11px] text-slate-400">
+            </StatusNote>
+          ) : null}
+          {error ? <StatusNote tone="error">{error}</StatusNote> : null}
+          {!loading && !error && totalCount === 0 ? (
+            <p className="text-[13px] text-muted">
               Ingen snøobservasjoner i valgt tidsrom rundt Sogndal.
             </p>
-          )}
+          ) : null}
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

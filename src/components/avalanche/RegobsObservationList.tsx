@@ -1,6 +1,7 @@
 "use client";
 
 import { REGOBS_CATEGORY_META } from "@/config/avalanche";
+import { joinClasses } from "@/lib/ui/primitives";
 import type {
   RegobsObservationFeature,
   RegobsObservationsResponse,
@@ -25,6 +26,7 @@ interface RegobsObservationListProps {
   readonly data: RegobsObservationsResponse | null;
   readonly selectedObservation: RegobsObservationFeature | null;
   readonly onSelectObservation: (feature: RegobsObservationFeature) => void;
+  readonly embedded?: boolean;
 }
 
 export function RegobsObservationList({
@@ -34,22 +36,34 @@ export function RegobsObservationList({
   data,
   selectedObservation,
   onSelectObservation,
+  embedded = false,
 }: RegobsObservationListProps) {
   return (
-    <div className="pointer-events-auto flex flex-col items-end gap-2">
+    <div
+      className={joinClasses(
+        "pointer-events-auto flex flex-col gap-2",
+        embedded ? "w-full items-stretch" : "items-end",
+      )}
+    >
       <button
         type="button"
         onClick={onToggleOpen}
         aria-expanded={open}
-        className="rounded-lg border border-slate-700/80 bg-slate-900/92 px-3 py-1.5 text-xs font-medium text-slate-100 shadow-lg backdrop-blur transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+        className={joinClasses(
+          "ui-focus-ring min-h-10 cursor-pointer rounded-button border border-outline bg-surface px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-fill",
+          embedded ? "w-full" : "shadow-map-control",
+        )}
       >
         {open ? "Skjul liste" : `Vis liste (${filteredCount})`}
       </button>
 
-      {open && (
+      {open ? (
         <ul
           aria-label="Liste over filtrerte Regobs-observasjoner"
-          className="max-h-[35dvh] w-[min(19rem,calc(100vw-1.5rem))] divide-y divide-slate-800 overflow-y-auto rounded-xl border border-slate-700/80 bg-slate-900/95 shadow-2xl backdrop-blur"
+          className={joinClasses(
+            "max-h-[35dvh] divide-y divide-line overflow-y-auto rounded-card border border-line bg-surface",
+            embedded ? "w-full" : "w-[min(19rem,calc(100vw-1.5rem))] shadow-map-card",
+          )}
         >
           {data?.features.map((feature) => {
             const meta = REGOBS_CATEGORY_META[feature.properties.primaryCategory];
@@ -60,23 +74,24 @@ export function RegobsObservationList({
                 <button
                   type="button"
                   onClick={() => onSelectObservation(feature)}
-                  className={`flex w-full items-start gap-2.5 px-3 py-2 text-left text-xs transition hover:bg-slate-800/80 ${
-                    isSelected ? "bg-sky-500/15" : ""
-                  }`}
+                  className={joinClasses(
+                    "ui-focus-ring flex w-full cursor-pointer items-start gap-2.5 px-3 py-2.5 text-left text-xs transition-colors hover:bg-fill",
+                    isSelected ? "bg-fill-strong" : "",
+                  )}
                 >
                   <span
                     aria-hidden="true"
-                    className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full"
+                    className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full border border-ink/20"
                     style={{ backgroundColor: meta.colorHex }}
                   />
                   <span className="min-w-0 flex-1 space-y-0.5">
-                    <span className="block truncate font-medium text-slate-100">
+                    <span className="block truncate text-sm font-semibold text-ink">
                       {feature.properties.locationName}
                     </span>
-                    <span className="block truncate text-[11px] text-slate-400">
+                    <span className="block truncate text-[13px] text-ink">
                       {feature.properties.headline}
                     </span>
-                    <span className="block text-[10px] text-slate-500">
+                    <span className="block text-xs text-muted">
                       {formatShortObsTime(feature.properties.observedAt)} ·{" "}
                       {feature.properties.observerNickName}
                     </span>
@@ -86,7 +101,7 @@ export function RegobsObservationList({
             );
           })}
         </ul>
-      )}
+      ) : null}
     </div>
   );
 }

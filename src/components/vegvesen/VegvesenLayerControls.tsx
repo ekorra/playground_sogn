@@ -7,6 +7,9 @@ import {
   VEGVESEN_SOURCE_BADGE_CLASS,
 } from "@/config/local-cameras";
 import { CAMERA_FRESHNESS_META, formatAgeLabel } from "@/config/vegvesen";
+import { LayerSwitch } from "@/components/ui/LayerSwitch";
+import { StatusNote } from "@/components/ui/StatusNote";
+import { joinClasses } from "@/lib/ui/primitives";
 import type { CameraFeature, CameraSourceFilter } from "@/types/cameras";
 import type { VegvesenWeatherFeature } from "@/types/vegvesen";
 
@@ -44,6 +47,7 @@ interface VegvesenLayerControlsProps {
   readonly weatherError: string | null;
   readonly selectedWeatherStationId: string | null;
   readonly onSelectWeatherStation: (feature: VegvesenWeatherFeature) => void;
+  readonly embedded?: boolean;
 }
 
 function formatTempCompact(value: number | null): string {
@@ -76,6 +80,7 @@ export function VegvesenLayerControls({
   weatherError,
   selectedWeatherStationId,
   onSelectWeatherStation,
+  embedded = false,
 }: VegvesenLayerControlsProps) {
   const [cameraListOpen, setCameraListOpen] = useState(false);
   const [weatherListOpen, setWeatherListOpen] = useState(false);
@@ -85,13 +90,16 @@ export function VegvesenLayerControls({
   return (
     <section
       aria-label="Kameraer og vegvær"
-      className="w-[min(19rem,calc(100vw-1.5rem))] space-y-3 rounded-xl border border-slate-700/80 bg-slate-900/95 p-3.5 text-slate-100 shadow-2xl backdrop-blur"
+      className={joinClasses(
+        "space-y-3 rounded-card border border-line bg-surface p-3.5 text-ink",
+        embedded ? "w-full" : "w-[min(19rem,calc(100vw-1.5rem))] shadow-map-card",
+      )}
     >
       <div className="space-y-2.5">
-        <label className="flex cursor-pointer items-center justify-between gap-3">
-          <span className="flex items-center gap-2.5">
-            <input
-              type="checkbox"
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <LayerSwitch
+              id="layer-cameras"
               checked={camerasEnabled}
               onChange={() => {
                 if (camerasEnabled) {
@@ -99,22 +107,21 @@ export function VegvesenLayerControls({
                 }
                 onToggleCameras();
               }}
-              className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-400"
+              label="Webkameraer"
             />
-            <span className="text-sm font-semibold text-slate-100">Webkameraer</span>
-          </span>
-          <span className="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+          </div>
+          <span className="shrink-0 rounded-full bg-fill px-2 py-0.5 text-xs font-semibold text-muted">
             {camerasLoading ? "…" : `${cameras.length}/${totalCameraCount}`}
           </span>
-        </label>
+        </div>
 
-        {camerasEnabled && (
-          <div className="space-y-2.5 border-t border-slate-800 pt-2.5">
+        {camerasEnabled ? (
+          <div className="space-y-2.5 border-t border-line pt-2.5">
             <fieldset className="space-y-1.5">
-              <legend className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <legend className="text-xs font-bold uppercase tracking-wider text-muted">
                 Kilde
               </legend>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-3 gap-1 rounded-control bg-fill p-1">
                 {SOURCE_FILTER_OPTIONS.map((option) => {
                   const active = cameraSourceFilter === option.value;
                   return (
@@ -123,13 +130,12 @@ export function VegvesenLayerControls({
                       type="button"
                       aria-pressed={active}
                       onClick={() => onChangeCameraSourceFilter(option.value)}
-                      className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                      className={joinClasses(
+                        "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm px-2 text-xs font-semibold transition-colors",
                         active
-                          ? option.value === "local"
-                            ? "border-violet-400 bg-violet-500/20 text-violet-100"
-                            : "border-emerald-400 bg-emerald-500/20 text-emerald-100"
-                          : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                      }`}
+                          ? "bg-ink text-surface"
+                          : "bg-transparent text-ink hover:bg-fill-strong",
+                      )}
                     >
                       {option.label}
                     </button>
@@ -139,19 +145,20 @@ export function VegvesenLayerControls({
             </fieldset>
 
             <fieldset className="space-y-1.5">
-              <legend className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <legend className="text-xs font-bold uppercase tracking-wider text-muted">
                 Kamerastatus
               </legend>
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-2 gap-1 rounded-control bg-fill p-1">
                 <button
                   type="button"
                   aria-pressed={!availableOnly}
                   onClick={() => onChangeAvailableOnly(false)}
-                  className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                  className={joinClasses(
+                    "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm px-2 text-xs font-semibold transition-colors",
                     !availableOnly
-                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
-                      : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                  }`}
+                      ? "bg-ink text-surface"
+                      : "bg-transparent text-ink hover:bg-fill-strong",
+                  )}
                 >
                   Alle
                 </button>
@@ -159,66 +166,61 @@ export function VegvesenLayerControls({
                   type="button"
                   aria-pressed={availableOnly}
                   onClick={() => onChangeAvailableOnly(true)}
-                  className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                  className={joinClasses(
+                    "ui-focus-ring min-h-9 cursor-pointer rounded-control-sm px-2 text-xs font-semibold transition-colors",
                     availableOnly
-                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
-                      : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800"
-                  }`}
+                      ? "bg-ink text-surface"
+                      : "bg-transparent text-ink hover:bg-fill-strong",
+                  )}
                 >
                   Tilgjengelige
                 </button>
               </div>
             </fieldset>
 
-            {issueCount > 0 && (
-              <p className="text-[11px] text-amber-300">
-                {unavailableCameraCount > 0 && `${unavailableCameraCount} utilgjengelige`}
-                {unavailableCameraCount > 0 && staleCameraCount > 0 && " · "}
-                {staleCameraCount > 0 && `${staleCameraCount} gamle (> 60 min)`}
+            {issueCount > 0 ? (
+              <p className="text-[13px] text-muted">
+                {unavailableCameraCount > 0 ? `${unavailableCameraCount} utilgjengelige` : ""}
+                {unavailableCameraCount > 0 && staleCameraCount > 0 ? " · " : ""}
+                {staleCameraCount > 0 ? `${staleCameraCount} gamle (> 60 min)` : ""}
               </p>
-            )}
+            ) : null}
 
-            {camerasCacheStale && (
-              <p className="text-[11px] text-amber-300">
+            {camerasCacheStale ? (
+              <StatusNote tone="stale">
                 Viser hurtigbufrede kameraer (Vegvesen svarte ikke).
-              </p>
-            )}
-            {camerasError && (
-              <p role="alert" className="text-[11px] text-rose-300">
-                {camerasError}
-              </p>
-            )}
-            {localCamerasError && (
-              <p role="alert" className="text-[11px] text-rose-300">
-                {localCamerasError}
-              </p>
-            )}
+              </StatusNote>
+            ) : null}
+            {camerasError ? <StatusNote tone="error">{camerasError}</StatusNote> : null}
+            {localCamerasError ? (
+              <StatusNote tone="error">{localCamerasError}</StatusNote>
+            ) : null}
             {!camerasLoading &&
-              !camerasError &&
-              !localCamerasError &&
-              cameras.length === 0 && (
-                <p className="text-[11px] text-slate-400">
-                  Ingen kameraer matcher filteret i Sogndal-området.
-                </p>
-              )}
+            !camerasError &&
+            !localCamerasError &&
+            cameras.length === 0 ? (
+              <p className="text-[13px] text-muted">
+                Ingen kameraer matcher filteret i Sogndal-området.
+              </p>
+            ) : null}
 
-            {cameras.length > 0 && (
+            {cameras.length > 0 ? (
               <div className="space-y-2">
                 <button
                   type="button"
                   aria-expanded={cameraListOpen}
                   onClick={() => setCameraListOpen((prev) => !prev)}
-                  className="w-full rounded-lg border border-slate-700/80 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                  className="ui-focus-ring min-h-10 w-full cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-fill-strong"
                 >
                   {cameraListOpen
                     ? "Skjul kameraer"
                     : `Vis kameraer (${cameras.length})`}
                 </button>
 
-                {cameraListOpen && (
+                {cameraListOpen ? (
                   <ul
                     aria-label="Liste over kameraer"
-                    className="max-h-[30dvh] divide-y divide-slate-800 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/70"
+                    className="max-h-[30dvh] divide-y divide-line overflow-y-auto rounded-control border border-line bg-surface"
                   >
                     {cameras.map((feature) => {
                       const cam = feature.properties;
@@ -231,82 +233,81 @@ export function VegvesenLayerControls({
                           <button
                             type="button"
                             onClick={() => onSelectCamera(feature)}
-                            className={`flex w-full items-start justify-between gap-2 px-2.5 py-2 text-left text-xs transition hover:bg-slate-800/80 ${
-                              isSelected
-                                ? isLocal
-                                  ? "bg-violet-500/15"
-                                  : "bg-emerald-500/15"
-                                : ""
-                            }`}
+                            className={joinClasses(
+                              "ui-focus-ring flex w-full cursor-pointer items-start justify-between gap-2 px-3 py-2.5 text-left text-xs transition-colors hover:bg-fill",
+                              isSelected ? "bg-fill-strong" : "",
+                            )}
                           >
-                            <span className="min-w-0 flex-1 space-y-0.5">
+                            <span className="min-w-0 flex-1 space-y-1">
                               <span className="flex items-center gap-1.5">
-                                {isLocal && (
+                                {isLocal ? (
                                   <span
                                     aria-hidden="true"
-                                    className="h-2 w-2 shrink-0 rounded-full"
+                                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-ink/20"
                                     style={{ backgroundColor: LOCAL_CAMERA_MARKER_COLOR }}
                                   />
-                                )}
-                                <span className="truncate font-medium text-slate-100">
+                                ) : null}
+                                <span className="truncate text-sm font-semibold text-ink">
                                   {cam.name}
                                 </span>
                               </span>
-                              <span className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+                              <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
                                 {isLocal ? (
                                   <>
                                     <span
-                                      className={`rounded-full border px-1.5 py-0.5 text-[9px] font-semibold ${LOCAL_CAMERA_BADGE_CLASS}`}
+                                      className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${LOCAL_CAMERA_BADGE_CLASS}`}
                                     >
                                       Lokalt kamera
                                     </span>
-                                    {cam.area && <span>{cam.area}</span>}
-                                    {cam.elevationM !== null && (
+                                    {cam.area ? <span>{cam.area}</span> : null}
+                                    {cam.elevationM !== null ? (
                                       <span>· {cam.elevationM} moh.</span>
-                                    )}
+                                    ) : null}
                                   </>
                                 ) : (
                                   <>
                                     <span
-                                      className={`rounded-full border px-1.5 py-0.5 text-[9px] font-semibold ${VEGVESEN_SOURCE_BADGE_CLASS}`}
+                                      className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${VEGVESEN_SOURCE_BADGE_CLASS}`}
                                     >
                                       Vegvesen
                                     </span>
-                                    {cam.roadLabel && (
-                                      <span className="rounded bg-slate-800 px-1 py-0.5 font-mono text-[10px] text-slate-200">
+                                    {cam.roadLabel ? (
+                                      <span className="rounded bg-fill px-1.5 py-0.5 text-xs font-semibold text-ink">
                                         {cam.roadLabel}
                                       </span>
-                                    )}
-                                    {cam.orientation && <span>mot {cam.orientation}</span>}
-                                    {ageLabel && <span>· {ageLabel} siden</span>}
+                                    ) : null}
+                                    {cam.orientation ? (
+                                      <span>mot {cam.orientation}</span>
+                                    ) : null}
+                                    {ageLabel ? <span>· {ageLabel} siden</span> : null}
                                   </>
                                 )}
                               </span>
                             </span>
-                            {!isLocal && (
+                            {!isLocal ? (
                               <span
-                                className={`mt-0.5 shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+                                className={`mt-0.5 shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
                               >
                                 {meta.shortLabel}
                               </span>
-                            )}
+                            ) : null}
                           </button>
                         </li>
                       );
                     })}
                   </ul>
-                )}
+                ) : null}
               </div>
-            )}
+            ) : null}
           </div>
-        )}
+        ) : null}
       </div>
 
-      <div className="space-y-2.5 border-t border-slate-800 pt-3">
-        <label className="flex cursor-pointer items-center justify-between gap-3">
-          <span className="flex items-center gap-2.5">
-            <input
-              type="checkbox"
+      <div className="space-y-2.5 border-t border-line pt-3">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <LayerSwitch
+              id="layer-roadweather"
               checked={weatherEnabled}
               onChange={() => {
                 if (weatherEnabled) {
@@ -314,48 +315,45 @@ export function VegvesenLayerControls({
                 }
                 onToggleWeather();
               }}
-              className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-sky-400"
+              label="Vegværstasjoner"
             />
-            <span className="text-sm font-semibold text-slate-100">
-              Vegværstasjoner
-            </span>
-          </span>
-          <span className="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+          </div>
+          <span className="shrink-0 rounded-full bg-fill px-2 py-0.5 text-xs font-semibold text-muted">
             {weatherLoading ? "…" : `${weatherStations.length}`}
           </span>
-        </label>
+        </div>
 
-        {weatherEnabled && (
-          <div className="space-y-2 border-t border-slate-800 pt-2.5">
-            {weatherCacheStale && (
-              <p className="text-[11px] text-amber-300">
+        {weatherEnabled ? (
+          <div className="space-y-2 border-t border-line pt-2.5">
+            {weatherCacheStale ? (
+              <StatusNote tone="stale">
                 Viser hurtigbufrede målinger (Vegvesen svarte ikke).
-              </p>
-            )}
-            {weatherError && <p className="text-[11px] text-rose-300">{weatherError}</p>}
-            {!weatherLoading && !weatherError && weatherStations.length === 0 && (
-              <p className="text-[11px] text-slate-400">
+              </StatusNote>
+            ) : null}
+            {weatherError ? <StatusNote tone="error">{weatherError}</StatusNote> : null}
+            {!weatherLoading && !weatherError && weatherStations.length === 0 ? (
+              <p className="text-[13px] text-muted">
                 Ingen vegværstasjoner funnet i Sogndal-området.
               </p>
-            )}
+            ) : null}
 
-            {weatherStations.length > 0 && (
+            {weatherStations.length > 0 ? (
               <div className="space-y-2">
                 <button
                   type="button"
                   aria-expanded={weatherListOpen}
                   onClick={() => setWeatherListOpen((prev) => !prev)}
-                  className="w-full rounded-lg border border-slate-700/80 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+                  className="ui-focus-ring min-h-10 w-full cursor-pointer rounded-button border border-outline bg-fill px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-fill-strong"
                 >
                   {weatherListOpen
                     ? "Skjul målestasjoner"
                     : `Vis målestasjoner (${weatherStations.length})`}
                 </button>
 
-                {weatherListOpen && (
+                {weatherListOpen ? (
                   <ul
                     aria-label="Liste over vegværstasjoner"
-                    className="max-h-[30dvh] divide-y divide-slate-800 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/70"
+                    className="max-h-[30dvh] divide-y divide-line overflow-y-auto rounded-control border border-line bg-surface"
                   >
                     {weatherStations.map((feature) => {
                       const station = feature.properties;
@@ -365,38 +363,39 @@ export function VegvesenLayerControls({
                           <button
                             type="button"
                             onClick={() => onSelectWeatherStation(feature)}
-                            className={`flex w-full items-start justify-between gap-2 px-2.5 py-2 text-left text-xs transition hover:bg-slate-800/80 ${
-                              isSelected ? "bg-sky-500/15" : ""
-                            }`}
+                            className={joinClasses(
+                              "ui-focus-ring flex w-full cursor-pointer items-start justify-between gap-2 px-3 py-2.5 text-left text-xs transition-colors hover:bg-fill",
+                              isSelected ? "bg-fill-strong" : "",
+                            )}
                           >
-                            <span className="min-w-0 flex-1 space-y-0.5">
+                            <span className="min-w-0 flex-1 space-y-1">
                               <span className="flex items-center gap-1.5">
-                                <span className="truncate font-medium text-slate-100">
+                                <span className="truncate text-sm font-semibold text-ink">
                                   {station.name}
                                 </span>
-                                {station.freshness === "stale" && (
-                                  <span className="shrink-0 rounded border border-amber-500/40 bg-amber-500/20 px-1 py-0.5 text-[9px] font-semibold text-amber-200">
+                                {station.freshness === "stale" ? (
+                                  <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-xs font-semibold text-amber-900">
                                     Gammel
                                   </span>
-                                )}
+                                ) : null}
                               </span>
-                              <span className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
-                                {station.roadLabel && (
-                                  <span className="rounded bg-slate-800 px-1 py-0.5 font-mono text-[10px] text-slate-200">
+                              <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                                {station.roadLabel ? (
+                                  <span className="rounded bg-fill px-1.5 py-0.5 text-xs font-semibold text-ink">
                                     {station.roadLabel}
                                   </span>
-                                )}
+                                ) : null}
                                 <span>
                                   Veg: {formatTempCompact(station.roadSurfaceTemperatureC)}
                                 </span>
-                                {station.windSpeedMs !== null && (
+                                {station.windSpeedMs !== null ? (
                                   <span>
                                     · {station.windSpeedMs.toFixed(1).replace(".", ",")} m/s
                                   </span>
-                                )}
+                                ) : null}
                               </span>
                             </span>
-                            <span className="shrink-0 font-mono text-xs font-semibold text-sky-300">
+                            <span className="shrink-0 text-sm font-bold text-ink">
                               {formatTempCompact(station.airTemperatureC)}
                             </span>
                           </button>
@@ -404,11 +403,11 @@ export function VegvesenLayerControls({
                       );
                     })}
                   </ul>
-                )}
+                ) : null}
               </div>
-            )}
+            ) : null}
           </div>
-        )}
+        ) : null}
       </div>
     </section>
   );

@@ -4,9 +4,9 @@ import type { CameraRightsStatus, CameraSource } from "@/types/cameras";
 export const LOCAL_CAMERA_MARKER_COLOR = "#8b5cf6";
 export const LOCAL_CAMERA_MARKER_STROKE = "#f5f3ff";
 export const LOCAL_CAMERA_BADGE_CLASS =
-  "border-violet-400/50 bg-violet-500/20 text-violet-200";
+  "border-violet-300 bg-violet-50 text-violet-900";
 export const VEGVESEN_SOURCE_BADGE_CLASS =
-  "border-slate-600 bg-slate-800/90 text-slate-200";
+  "border-line bg-fill text-ink";
 
 export const VALID_CAMERA_RIGHTS_STATUSES = new Set<CameraRightsStatus>([
   "public-page-attribution",

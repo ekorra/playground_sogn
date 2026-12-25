@@ -22,7 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="nb" className={schibstedGrotesk.variable}>
-      <body className="antialiased font-sans bg-slate-950 text-slate-100">{children}</body>
+      <body className="antialiased font-sans bg-surface text-ink">{children}</body>
     </html>
   );
 }

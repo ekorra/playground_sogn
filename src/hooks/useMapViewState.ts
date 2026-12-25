@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { OVERLAY_ORDER, type BasemapId, type OverlayLayerId } from "@/config/map-layers";
 import { SOGNDAL_CENTER } from "@/config/sogndal";
 import {
+  DEFAULT_MAP_THEME,
   DEFAULT_MAP_VIEW_STATE,
   FEATURE_LAYER_ORDER,
   serializeMapStateToSearchParams,
   type FeatureLayerId,
+  type MapThemeId,
   type MapViewState,
 } from "@/lib/map-url";
 
@@ -92,6 +94,16 @@ export function useMapViewState() {
     [updateState],
   );
 
+  const setTheme = useCallback(
+    (theme: MapThemeId) => {
+      updateState((prev) => ({
+        ...prev,
+        theme: theme === DEFAULT_MAP_THEME ? undefined : theme,
+      }));
+    },
+    [updateState],
+  );
+
   const toggleOverlayLayer = useCallback(
     (layerId: OverlayLayerId) => {
       updateState((prev) => {
@@ -135,6 +147,7 @@ export function useMapViewState() {
     commitCamera,
     toggleFeatureLayer,
     setBasemap,
+    setTheme,
     toggleOverlayLayer,
     changeOverlayOpacity,
     resetCameraToSogndal,

@@ -1,0 +1,404 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { AvalancheForecastCard } from "@/components/avalanche/AvalancheForecastCard";
+import { RegobsLayerControls } from "@/components/avalanche/RegobsLayerControls";
+import { RegobsObservationList } from "@/components/avalanche/RegobsObservationList";
+import {
+  AvalancheOverlaySection,
+  FrostStationsSection,
+} from "@/components/map/LayerControlsSections";
+import { MapAttribution } from "@/components/map/MapAttribution";
+import { MapDetailPanel } from "@/components/map/MapDetailPanel";
+import { MapLegend } from "@/components/map/MapLegend";
+import { Terrain3DControls } from "@/components/map/Terrain3DControls";
+import { MapControls } from "@/components/shell/MapControls";
+import { SnowLayerControls } from "@/components/snow/SnowLayerControls";
+import { VegvesenLayerControls } from "@/components/vegvesen/VegvesenLayerControls";
+import { SkiSpotBar } from "@/components/weather/SkiSpotBar";
+import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
+import type { MapThemeId } from "@/config/themes";
+import type { BuildInfo } from "@/hooks/useBuildInfo";
+import type { useCameras } from "@/hooks/useCameras";
+import type { usePointForecast } from "@/hooks/usePointForecast";
+import type { useRegobs } from "@/hooks/useRegobs";
+import type { useRoadWeather } from "@/hooks/useRoadWeather";
+import type { useSnowLayer } from "@/hooks/useSnowLayer";
+import type { useStations } from "@/hooks/useStations";
+import type { useTerrain3D } from "@/hooks/useTerrain3D";
+import type { MapViewState } from "@/lib/map-url";
+import type { SnowLayerTheme } from "@/types/snow";
+
+export interface PanelGroups {
+  readonly stationsProps: {
+    readonly onToggleStations: () => void;
+    readonly stationsCount: number;
+    readonly stationsLoading: boolean;
+    readonly stationsConfigured: boolean | null;
+    readonly stationsStale: boolean;
+    readonly stationsError: string | null;
+  };
+  readonly snowControlsProps: Omit<
+    React.ComponentProps<typeof SnowLayerControls>,
+    "enabled" | "embedded"
+  >;
+  readonly regobsControlsProps: Omit<
+    React.ComponentProps<typeof RegobsLayerControls>,
+    "enabled" | "embedded"
+  >;
+  readonly regobsListProps: Omit<
+    React.ComponentProps<typeof RegobsObservationList>,
+    "embedded"
+  >;
+  readonly vegvesenControlsProps: Omit<
+    React.ComponentProps<typeof VegvesenLayerControls>,
+    "camerasEnabled" | "weatherEnabled" | "embedded"
+  >;
+  readonly terrainControlsProps: Omit<
+    React.ComponentProps<typeof Terrain3DControls>,
+    "terrain3d" | "hideToggle" | "embedded"
+  >;
+  readonly detailPanelProps: Omit<
+    React.ComponentProps<typeof MapDetailPanel>,
+    "positioning"
+  >;
+}
+
+export function buildPanelGroups(params: {
+  readonly stations: ReturnType<typeof useStations>;
+  readonly snow: ReturnType<typeof useSnowLayer>;
+  readonly regobs: ReturnType<typeof useRegobs>;
+  readonly roadWeather: ReturnType<typeof useRoadWeather>;
+  readonly cameras: ReturnType<typeof useCameras>;
+  readonly terrain: ReturnType<typeof useTerrain3D>;
+  readonly pointForecast: ReturnType<typeof usePointForecast>;
+  readonly snowEnabled: boolean;
+  readonly onClearObservationSelection: () => void;
+  readonly onClearWeather: () => void;
+  readonly onClearRoadStationSelection: () => void;
+}): PanelGroups {
+  const {
+    stations,
+    snow,
+    regobs,
+    roadWeather,
+    cameras,
+    terrain,
+    pointForecast,
+    snowEnabled,
+    onClearObservationSelection,
+    onClearWeather,
+    onClearRoadStationSelection,
+  } = params;
+
+  return {
+    stationsProps: {
+      onToggleStations: stations.handleToggleStations,
+      stationsCount: stations.stationsData?.stations.length ?? 0,
+      stationsLoading: stations.stationsLoading,
+      stationsConfigured: stations.stationsData ? stations.stationsData.configured : null,
+      stationsStale: stations.stationsData?.stale ?? false,
+      stationsError: stations.stationsError,
+    },
+    snowControlsProps: {
+      onToggleEnabled: snow.handleToggleSnow,
+      mode: snow.snowMode,
+      onChangeMode: snow.handleChangeSnowMode,
+      theme: snow.snowTheme,
+      onChangeTheme: snow.handleChangeSnowTheme,
+      todayOslo: snow.todayOslo,
+      sliderDates: snow.snowSliderDates,
+      selectedDate: snow.snowSelectedDate,
+      onSelectDate: snow.handleSelectSnowDate,
+      playing: snow.snowPlaying,
+      onTogglePlaying: snow.handleToggleSnowPlaying,
+      periodFrom: snow.snowPeriodFrom,
+      periodTo: snow.snowPeriodTo,
+      periodError: snow.snowPeriodValidation.ok ? null : snow.snowPeriodValidation.error,
+      activePreset: snow.snowActivePreset,
+      onChangePeriodFrom: snow.handleChangeSnowPeriodFrom,
+      onChangePeriodTo: snow.handleChangeSnowPeriodTo,
+      onApplyPreset: snow.handleApplySnowPreset,
+      opacity: snow.snowOpacity,
+      onChangeOpacity: snow.setSnowOpacity,
+    },
+    regobsControlsProps: {
+      onToggleEnabled: regobs.handleToggleRegobs,
+      days: regobs.regobsDays,
+      onChangeDays: regobs.handleChangeRegobsDays,
+      category: regobs.regobsCategory,
+      onChangeCategory: regobs.setRegobsCategory,
+      filteredCount: regobs.filteredRegobsCount,
+      totalCount: regobs.totalRegobsCount,
+      loading: regobs.regobsLoading,
+      stale: regobs.regobsData?.meta.stale ?? false,
+      error: regobs.regobsError,
+    },
+    regobsListProps: {
+      open: regobs.obsListOpen,
+      onToggleOpen: () => regobs.setObsListOpen((prev) => !prev),
+      filteredCount: regobs.filteredRegobsCount,
+      data: regobs.filteredRegobsData,
+      selectedObservation: regobs.selectedObservation,
+      onSelectObservation: regobs.handleSelectObservation,
+    },
+    vegvesenControlsProps: {
+      onToggleCameras: cameras.handleToggleCameras,
+      cameraSourceFilter: cameras.cameraSourceFilter,
+      onChangeCameraSourceFilter: cameras.setCameraSourceFilter,
+      availableOnly: cameras.camerasAvailableOnly,
+      onChangeAvailableOnly: cameras.setCamerasAvailableOnly,
+      cameras: cameras.visibleCameras,
+      totalCameraCount: cameras.totalCameraCount,
+      staleCameraCount: cameras.staleCameraCount,
+      unavailableCameraCount: cameras.unavailableCameraCount,
+      camerasLoading: cameras.camerasLoading,
+      camerasCacheStale:
+        cameras.cameraSourceFilter !== "local" && (cameras.camerasData?.meta.stale ?? false),
+      camerasError: cameras.cameraSourceFilter === "local" ? null : cameras.camerasError,
+      localCamerasError:
+        cameras.cameraSourceFilter === "vegvesen" ? null : cameras.localCamerasError,
+      selectedCameraId: cameras.selectedCamera?.id ?? null,
+      onSelectCamera: cameras.handleSelectCamera,
+      onToggleWeather: roadWeather.handleToggleWeather,
+      weatherStations: roadWeather.weatherStations,
+      weatherLoading: roadWeather.weatherLoading,
+      weatherCacheStale: roadWeather.weatherData?.meta.stale ?? false,
+      weatherError: roadWeather.weatherError,
+      selectedWeatherStationId: roadWeather.selectedWeatherStation?.id ?? null,
+      onSelectWeatherStation: roadWeather.handleSelectWeatherStation,
+    },
+    terrainControlsProps: {
+      onToggleTerrain3D: terrain.handleToggleTerrain3D,
+      hillshadeEnabled: terrain.hillshadeEnabled,
+      onToggleHillshade: terrain.handleToggleHillshade,
+      dragMode: terrain.dragMode,
+      onChangeDragMode: terrain.handleChangeDragMode,
+      pitch: terrain.livePitch,
+      onChangePitch: terrain.handleChangePitch,
+      onSelectPitchPreset: terrain.handleSelectPitchPreset,
+      bearing: terrain.liveBearing,
+      onRotateBy: terrain.handleRotateBy,
+      onResetNorth: terrain.handleResetNorth,
+      exaggeration: terrain.terrainExaggeration,
+      onChangeExaggeration: terrain.setTerrainExaggeration,
+      orbitPlaying: terrain.orbitPlaying,
+      onToggleOrbitPlaying: terrain.handleToggleOrbitPlaying,
+      helpOpen: terrain.helpOpen,
+      onToggleHelp: terrain.handleToggleHelp,
+      onCloseHelp: terrain.handleCloseHelp,
+    },
+    detailPanelProps: {
+      selectedObservation: regobs.selectedObservation,
+      onCloseObservation: onClearObservationSelection,
+      selectedStation: stations.selectedStation,
+      weatherForecast: pointForecast.weatherForecast,
+      forecastLoading: pointForecast.forecastLoading,
+      forecastError: pointForecast.forecastError,
+      onRequestStationForecast: pointForecast.handleRequestStationForecast,
+      onCloseWeather: onClearWeather,
+      selectedWeatherStation: roadWeather.selectedWeatherStation,
+      roadWeatherLoading: roadWeather.weatherLoading,
+      onRefreshRoadWeather: roadWeather.handleRefreshWeather,
+      onCloseRoadWeather: onClearRoadStationSelection,
+      snowEnabled,
+      selectedSnowCoords: snow.selectedSnowCoords,
+      snowMode: snow.snowMode,
+      snowSelectedDate: snow.snowSelectedDate,
+      snowPointData: snow.snowPointData,
+      snowPointLoading: snow.snowPointLoading,
+      snowPointError: snow.snowPointError,
+      snowPointRetryable: snow.snowPointRetryable,
+      onSelectSnowDate: snow.handleSelectSnowDate,
+      onRetrySnowPoint: snow.handleRetrySnowPoint,
+      onCloseSnowPoint: snow.handleCloseSnowPanel,
+    },
+  };
+}
+
+/**
+ * Bygger de fire temapanelene for `DesktopShell` slik at Wave 5 kan erstatte
+ * ett tema om gangen med minimal konfliktrisiko.
+ */
+export function buildDesktopThemePanels(params: {
+  readonly viewState: MapViewState;
+  readonly snowEnabled: boolean;
+  readonly regobsEnabled: boolean;
+  readonly stationsEnabled: boolean;
+  readonly camerasEnabled: boolean;
+  readonly weatherEnabled: boolean;
+  readonly selectedSpotId: string | null;
+  readonly onSelectSkiSpot: React.ComponentProps<typeof SkiSpotBar>["onSelectSpot"];
+  readonly onToggleLayer: (layerId: OverlayLayerId) => void;
+  readonly onChangeOpacity: (layerId: OverlayLayerId, opacity: number) => void;
+  readonly groups: PanelGroups;
+}): Record<MapThemeId, ReactNode> {
+  const {
+    viewState,
+    snowEnabled,
+    regobsEnabled,
+    stationsEnabled,
+    camerasEnabled,
+    weatherEnabled,
+    selectedSpotId,
+    onSelectSkiSpot,
+    onToggleLayer,
+    onChangeOpacity,
+    groups,
+  } = params;
+
+  return {
+    avalanche: (
+      <div className="space-y-4">
+        <AvalancheForecastCard embedded />
+        <AvalancheOverlaySection
+          activeLayers={viewState.layers}
+          onToggleLayer={onToggleLayer}
+          steepnessOpacity={viewState.steepnessOpacity}
+          runoutOpacity={viewState.runoutOpacity}
+          onChangeOpacity={onChangeOpacity}
+        />
+        <RegobsLayerControls
+          enabled={regobsEnabled}
+          embedded
+          {...groups.regobsControlsProps}
+        />
+        {regobsEnabled && groups.regobsListProps.filteredCount > 0 ? (
+          <RegobsObservationList embedded {...groups.regobsListProps} />
+        ) : null}
+      </div>
+    ),
+    snow: (
+      <SnowLayerControls enabled={snowEnabled} embedded {...groups.snowControlsProps} />
+    ),
+    weather: (
+      <div className="space-y-4">
+        <SkiSpotBar
+          embedded
+          selectedSpotId={selectedSpotId}
+          onSelectSpot={onSelectSkiSpot}
+        />
+        <FrostStationsSection
+          stationsEnabled={stationsEnabled}
+          {...groups.stationsProps}
+        />
+      </div>
+    ),
+    cameras: (
+      <VegvesenLayerControls
+        camerasEnabled={camerasEnabled}
+        weatherEnabled={weatherEnabled}
+        embedded
+        {...groups.vegvesenControlsProps}
+      />
+    ),
+  };
+}
+
+export function DesktopMapOverlays({
+  activeLayers,
+  snowEnabled,
+  snowTheme,
+  tileWarning,
+  onDismissTileWarning,
+  detailPanelProps,
+  showTerrainAttribution,
+}: {
+  readonly activeLayers: readonly OverlayLayerId[];
+  readonly snowEnabled: boolean;
+  readonly snowTheme: SnowLayerTheme;
+  readonly tileWarning: string | null;
+  readonly onDismissTileWarning: () => void;
+  readonly detailPanelProps: PanelGroups["detailPanelProps"];
+  readonly showTerrainAttribution: boolean;
+}) {
+  return (
+    <>
+      <div className="pointer-events-none absolute left-4 top-4 z-10 flex flex-col items-start gap-2">
+        <MapLegend
+          activeLayers={activeLayers}
+          snowEnabled={snowEnabled}
+          snowTheme={snowTheme}
+        />
+      </div>
+
+      {tileWarning ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-auto absolute left-1/2 top-4 z-30 flex max-w-[calc(100%-9rem)] -translate-x-1/2 items-center gap-3 rounded-control border border-outline bg-surface px-3.5 py-2 text-xs text-ink shadow-map-card"
+        >
+          <span>{tileWarning}</span>
+          <button
+            type="button"
+            onClick={onDismissTileWarning}
+            aria-label="Lukk advarsel"
+            className="ui-focus-ring min-h-8 cursor-pointer rounded-control-sm border border-outline bg-fill px-2 py-0.5 text-xs font-semibold text-ink hover:bg-fill-strong"
+          >
+            Lukk
+          </button>
+        </div>
+      ) : null}
+
+      <MapDetailPanel positioning="absolute" {...detailPanelProps} />
+      <MapAttribution
+        positioning="absolute"
+        showTerrainAttribution={showTerrainAttribution}
+      />
+    </>
+  );
+}
+
+export function DesktopMapControlsSlot({
+  kartvalgOpen,
+  onToggleKartvalg,
+  onCloseKartvalg,
+  basemap,
+  onChangeBasemap,
+  terrain3d,
+  terrainControlsProps,
+  onResetView,
+  onZoomIn,
+  onZoomOut,
+  buildInfo,
+}: {
+  readonly kartvalgOpen: boolean;
+  readonly onToggleKartvalg: () => void;
+  readonly onCloseKartvalg: () => void;
+  readonly basemap: BasemapId;
+  readonly onChangeBasemap: (basemap: BasemapId) => void;
+  readonly terrain3d: boolean;
+  readonly terrainControlsProps: PanelGroups["terrainControlsProps"];
+  readonly onResetView: () => void;
+  readonly onZoomIn: () => void;
+  readonly onZoomOut: () => void;
+  readonly buildInfo: BuildInfo | null;
+}) {
+  return (
+    <MapControls
+      kartvalgOpen={kartvalgOpen}
+      onToggleKartvalg={onToggleKartvalg}
+      onCloseKartvalg={onCloseKartvalg}
+      basemap={basemap}
+      onChangeBasemap={onChangeBasemap}
+      hillshadeEnabled={terrainControlsProps.hillshadeEnabled}
+      onToggleHillshade={terrainControlsProps.onToggleHillshade}
+      onResetView={onResetView}
+      terrain3d={terrain3d}
+      onToggleTerrain3D={terrainControlsProps.onToggleTerrain3D}
+      terrainPanelSlot={
+        <Terrain3DControls
+          terrain3d={terrain3d}
+          hideToggle
+          embedded
+          {...terrainControlsProps}
+        />
+      }
+      bearing={terrainControlsProps.bearing}
+      onZoomIn={onZoomIn}
+      onZoomOut={onZoomOut}
+      onResetNorth={terrainControlsProps.onResetNorth}
+      buildInfo={buildInfo}
+    />
+  );
+}

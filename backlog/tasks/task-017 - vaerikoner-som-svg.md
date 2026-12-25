@@ -1,7 +1,7 @@
 ---
 id: task-017
 title: Værikoner som SVG i stedet for emoji
-status: To Do
+status: Done
 priority: medium
 labels:
   - weather
@@ -26,9 +26,9 @@ Se spesifikasjon: `docs/specs/11-datakvalitet-posisjon-dato-og-vindkast.md`, del
 Snø, regn og sludd må kunne skilles uten farge. Se på dem i 22 px, som er minste størrelse i bruk.
 
 ## Acceptance Criteria
-- [ ] Ingen emoji igjen i `symbols.ts` eller i værvisningen
-- [ ] Alle koder i `BASE_SYMBOL_MAP` med alle tre endelser gir gyldig `iconId`, og ukjent kode gir `unknown`
-- [ ] Natt vises med måne for klart, lettskyet og delvis skyet
-- [ ] Hvert ikon har norsk navn for skjermleser, uten dobbel opplesing når teksten står ved siden av
-- [ ] Ingen nye avhengigheter
-- [ ] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`
+- [x] Ingen emoji igjen i `symbols.ts` eller i værvisningen
+- [x] Alle koder i `BASE_SYMBOL_MAP` med alle tre endelser gir gyldig `iconId`, og ukjent kode gir `unknown`
+- [x] Natt vises med måne for klart, lettskyet og delvis skyet
+- [x] Hvert ikon har norsk navn for skjermleser, uten dobbel opplesing når teksten står ved siden av
+- [x] Ingen nye avhengigheter
+- [x] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`

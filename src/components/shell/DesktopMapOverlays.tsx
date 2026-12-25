@@ -1,8 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { RegobsLayerControls } from "@/components/avalanche/RegobsLayerControls";
-import type { RegobsObservationList } from "@/components/avalanche/RegobsObservationList";
 import type { KartvalgLayersProps } from "@/components/map/LayerControlsSections";
 import { MapAttribution } from "@/components/map/MapAttribution";
 import { MapDetailPanel } from "@/components/map/MapDetailPanel";
@@ -14,10 +12,13 @@ import {
   type MyLocationControlProps,
 } from "@/components/shell/MapControls";
 import { Icon } from "@/components/ui/Icon";
-import type { SnowLayerControls } from "@/components/snow/SnowLayerControls";
-import { AvalancheTheme } from "@/components/themes/AvalancheTheme";
+import {
+  AvalancheTheme,
+  type AvalancheThemeRegobsControlsProps,
+  type AvalancheThemeRegobsListProps,
+} from "@/components/themes/AvalancheTheme";
 import { CameraTheme } from "@/components/themes/CameraTheme";
-import { SnowTheme } from "@/components/themes/SnowTheme";
+import { SnowTheme, type SnowThemeProps } from "@/components/themes/SnowTheme";
 import { WeatherTheme } from "@/components/themes/WeatherTheme";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
 import type { SkiSpot } from "@/config/ski-spots";
@@ -48,17 +49,17 @@ export interface PanelGroups {
     readonly onSelectStation: (station: WeatherStationObservation) => void;
   };
   readonly snowControlsProps: Omit<
-    React.ComponentProps<typeof SnowLayerControls>,
-    "enabled" | "embedded"
+    SnowThemeProps,
+    | "enabled"
+    | "selectedCoords"
+    | "pointData"
+    | "pointLoading"
+    | "pointError"
+    | "pointRetryable"
+    | "onRetryPoint"
   >;
-  readonly regobsControlsProps: Omit<
-    React.ComponentProps<typeof RegobsLayerControls>,
-    "enabled" | "embedded"
-  >;
-  readonly regobsListProps: Omit<
-    React.ComponentProps<typeof RegobsObservationList>,
-    "embedded"
-  >;
+  readonly regobsControlsProps: AvalancheThemeRegobsControlsProps;
+  readonly regobsListProps: AvalancheThemeRegobsListProps;
   readonly cameraThemeProps: Omit<
     React.ComponentProps<typeof CameraTheme>,
     "camerasEnabled" | "weatherEnabled" | "isToday"
@@ -153,9 +154,6 @@ export function buildPanelGroups(params: {
       error: regobs.regobsError,
     },
     regobsListProps: {
-      open: regobs.obsListOpen,
-      onToggleOpen: () => regobs.setObsListOpen((prev) => !prev),
-      filteredCount: regobs.filteredRegobsCount,
       data: regobs.filteredRegobsData,
       selectedObservation: regobs.selectedObservation,
       onSelectObservation: regobs.handleSelectObservation,

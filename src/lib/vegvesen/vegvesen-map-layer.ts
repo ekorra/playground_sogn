@@ -344,7 +344,7 @@ function ensureWeatherLayers(map: maplibregl.Map, data: VegvesenWeatherResponse 
       filter: ["has", "point_count"],
       layout: {
         "text-field": ["get", "point_count_abbreviated"],
-        "text-size": 11,
+        "text-size": 12,
       },
       paint: {
         "text-color": "#f8fafc",

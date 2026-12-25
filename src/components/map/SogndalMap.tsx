@@ -315,6 +315,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     preferredSnowPeriod,
     isDesktop,
     mobileSheetHalfHeightPx,
+    mobilePointMapPadding: mobile.pointMapPadding,
   });
 
   const layerStackKey = `${viewState.basemap}:${viewState.layers.join(",")}:${snowEnabled ? "1" : "0"}`;

@@ -46,6 +46,7 @@ export interface UseMobileShellStateResult {
   readonly handleCloseKartvalg: () => void;
   readonly handleSelectMobileTheme: (targetTheme: MapThemeId) => void;
   readonly mapPadding: MapPadding;
+  readonly pointMapPadding: MapPadding;
   readonly mobileMainStyle: CSSProperties;
   readonly hideScaleControl: boolean;
   readonly collapseSheetOnMobile: () => void;
@@ -166,6 +167,20 @@ export function useMobileShellState({
     });
   }, [isDesktop, mobileViewport, sheetSnap, sheetHeights, landscapeCollapsed]);
 
+  const pointMapPadding = useMemo<MapPadding>(() => {
+    if (isDesktop) return ZERO_PADDING;
+    return getMapPaddingForSheet({
+      layoutMode: mobileViewport.layoutMode,
+      snap: "half",
+      heights: sheetHeights,
+      viewportWidth: mobileViewport.width,
+      viewportHeight: mobileViewport.height,
+      safeBottom: mobileViewport.safeBottom,
+      safeLeft: mobileViewport.safeLeft,
+      landscapeCollapsed: false,
+    });
+  }, [isDesktop, mobileViewport, sheetHeights]);
+
   const mobileMainStyle = useMemo<CSSProperties>(() => {
     if (mobileViewport.layoutMode === "landscape") {
       const leftOffset = landscapeCollapsed
@@ -198,6 +213,7 @@ export function useMobileShellState({
     handleCloseKartvalg,
     handleSelectMobileTheme,
     mapPadding,
+    pointMapPadding,
     mobileMainStyle,
     hideScaleControl,
     collapseSheetOnMobile,

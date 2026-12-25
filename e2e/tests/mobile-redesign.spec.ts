@@ -420,7 +420,22 @@ async function mockAllRoutes(page: Page) {
   );
 }
 
+async function waitForTransitionsToSettle(page: Page) {
+  await page.evaluate(async () => {
+    // Allow React commit and style recalc to start any CSS transitions on this frame.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    const finiteAnimations = document.getAnimations({ subtree: true }).filter((anim) => {
+      const endTime = anim.effect?.getComputedTiming().endTime;
+      return typeof endTime === "number" && Number.isFinite(endTime);
+    });
+    await Promise.all(finiteAnimations.map((anim) => anim.finished.catch(() => undefined)));
+  });
+}
+
 async function expectNoWcagViolations(page: Page, contextLabel: string) {
+  await waitForTransitionsToSettle(page);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -523,7 +538,8 @@ test("Pixel 7: PlaceSearch overlay, MyLocation button, unified PointCard, map ta
   expect(locBox!.height).toBeGreaterThanOrEqual(44);
 
   // PlaceSearch fullscreen mobile overlay -> select Togga -> unified PointCard
-  await page.getByRole("button", { name: "Søk etter topp eller sted" }).click();
+  const mobileSearchBtn = page.getByRole("button", { name: "Søk etter topp eller sted" });
+  await mobileSearchBtn.click();
   const searchDialog = page.getByRole("dialog", { name: "Stedssøk" });
   await expect(searchDialog).toBeVisible();
   const input = searchDialog.getByRole("combobox");
@@ -539,6 +555,33 @@ test("Pixel 7: PlaceSearch overlay, MyLocation button, unified PointCard, map ta
   await expect(pointCard.locator("header")).toContainText("Togga");
   await expect(pointCard.locator("header")).toContainText("1203 moh.");
   await expect(pointCard.getByRole("region", { name: "Værdetaljer" })).toBeVisible();
+
+  const marker = page.getByTestId("selected-weather-point");
+  await expect(marker).toBeVisible();
+  await waitForTransitionsToSettle(page);
+  const viewportWidth = page.viewportSize()?.width ?? 412;
+  await expect
+    .poll(
+      async () => {
+        const markerBox = await marker.boundingBox();
+        const sheetBox = await sheet.boundingBox();
+        const searchBox = await mobileSearchBtn.boundingBox();
+        if (!markerBox || !sheetBox || !searchBox) return false;
+        const centerY = markerBox.y + markerBox.height / 2;
+        const searchBottom = searchBox.y + searchBox.height;
+        const visibleMidY = (72 + sheetBox.y) / 2;
+        return (
+          markerBox.x >= 0 &&
+          markerBox.x + markerBox.width <= viewportWidth &&
+          markerBox.y >= searchBottom &&
+          markerBox.y + markerBox.height <= sheetBox.y &&
+          Math.abs(centerY - visibleMidY) < 40
+        );
+      },
+      { timeout: 5000, message: "Togga marker must settle centered above the half BottomSheet" },
+    )
+    .toBe(true);
+
   const cardText = (await pointCard.textContent()) ?? "";
   expect(cardText.toLowerCase()).not.toMatch(/trygt|lav risiko|greit/);
   await expectNoWcagViolations(page, "Pixel 7 PointCard");

@@ -135,8 +135,9 @@ export function findAvalancheDayForDate(
 }
 
 /**
- * Formaterer nysnøverdi kompakt for dagstripen.
- * Manglende verdi (`null`) vises som «–», aldri «0 cm».
+ * Formaterer nysnøverdi kompakt for dagstripen (uten «cm»-suffiks så tosifrede
+ * verdier får god luft mellom cellene; enhet står i bildetekst og `ariaLabel`).
+ * Manglende verdi (`null`) vises som «–», aldri «0».
  */
 export function formatFreshSnowCompact(cm: number | null): string {
   if (cm === null || !Number.isFinite(cm)) {
@@ -144,10 +145,9 @@ export function formatFreshSnowCompact(cm: number | null): string {
   }
   const rounded = Math.round(cm * 10) / 10;
   const normalized = Object.is(rounded, -0) ? 0 : rounded;
-  const text = Number.isInteger(normalized)
+  return Number.isInteger(normalized)
     ? String(normalized)
     : normalized.toFixed(1).replace(".", ",");
-  return `${text} cm`;
 }
 
 export function buildDayStripCaption(
@@ -156,7 +156,7 @@ export function buildDayStripCaption(
 ): { readonly summary: string; readonly snowDayNote: string } {
   const safePlace = placeName.trim() || "Rindabotn";
   return {
-    summary: `Faregrad for ${regionName}. Nysnø ved ${safePlace}.`,
+    summary: `Faregrad for ${regionName}. Nysnø ved ${safePlace} (cm).`,
     snowDayNote: DAY_STRIP_SNOW_DAY_NOTE,
   };
 }
@@ -190,7 +190,7 @@ function buildFreshSnowAriaPart(
   snowError?: boolean,
 ): string {
   if (cm !== null && Number.isFinite(cm)) {
-    return `${formatFreshSnowCompact(cm)} nysnø`;
+    return `${formatFreshSnowCompact(cm)} cm nysnø`;
   }
   if (snowLoading) return "nysnø laster";
   if (snowError) return "nysnø utilgjengelig";

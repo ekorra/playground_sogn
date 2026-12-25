@@ -120,7 +120,7 @@ Modusvalget «Aggregert snø» / «Snø fremover» forsvinner fra UI-et, fordi v
 ### Dagstripen (`DayStrip`)
 - `role="group"`, `aria-label="Velg dag"`, én `<button aria-pressed>` per dag, fra i dag til i dag + 9.
 - Sju dager er synlige. Resten nås med vannrett rulling, og stripen ruller valgt dag inn i synsfeltet.
-- Hver dag viser ukedag, dato (bare web), faregrad og ventet nysnø i cm. På mobil heter første dag «I dag».
+- Hver dag viser ukedag, dato (bare web), faregrad og ventet nysnø i cm (tall uten «cm» i cellen slik at tosifrede verdier får god luft; enheten står i bildeteksten og fullt navn). På mobil heter første dag «I dag».
 - Navn for skjermleser: «søndag 27. desember, faregrad 3 betydelig, 22 cm nysnø».
 
 | Tilstand for faregrad | Visning |
@@ -132,7 +132,7 @@ Modusvalget «Aggregert snø» / «Snø fremover» forsvinner fra UI-et, fordi v
 | Laster | Nøytral plassholder |
 | Henting feilet | «!» på grå flate, og `StatusNote` i Skred |
 
-- **Nysnø gjelder ett bestemt sted, og det skal stå i UI-et.** Når et punkt er valgt, brukes punktet. Ellers brukes et referansested (`DAY_STRIP_REFERENCE_SPOT_ID = "rindabotn"` i `src/config/ski-spots.ts`, Kartverket «Rindabotnen» `61.29176, 6.9646, 644 moh.`). Teksten under stripen er «Faregrad for Indre Sogn. Nysnø ved Rindabotn.» samt snødøgn-forklaringen.
+- **Nysnø gjelder ett bestemt sted, og det skal stå i UI-et.** Når et punkt er valgt, brukes punktet. Ellers brukes et referansested (`DAY_STRIP_REFERENCE_SPOT_ID = "rindabotn"` i `src/config/ski-spots.ts`, Kartverket «Rindabotnen» `61.29176, 6.9646, 644 moh.`). Teksten under stripen er «Faregrad for Indre Sogn. Nysnø ved Rindabotn (cm).» samt snødøgn-forklaringen.
 - Nysnø hentes med ett kall til `/api/snow/point` for i dag til i dag + 9 etter at kartet er lastet (`onMapLoaded`). Mangler data (for eksempel over vann), vises «–», ikke «0 cm».
 - Dagstripen erstatter dagfanene i `AvalancheTheme`, egen tidslinje/modusvalg og `+10 d` i Snø.
 

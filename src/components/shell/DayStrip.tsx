@@ -213,8 +213,9 @@ export function DayStrip({
 
               <span
                 aria-hidden="true"
+                data-testid="day-strip-fresh-snow"
                 className={joinClasses(
-                  "whitespace-nowrap text-xs leading-none",
+                  "whitespace-nowrap text-xs tabular-nums leading-none",
                   isSelected ? "font-semibold text-surface" : "font-medium text-muted",
                 )}
               >

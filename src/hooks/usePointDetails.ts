@@ -19,6 +19,7 @@ import {
   doesPeriodCoverDayStrip,
   doesPeriodCoverRange,
 } from "@/lib/point-card";
+import { clampMapPadding, type MapPadding } from "@/lib/ui/sheet";
 import type { MapSelection, PointSelection } from "@/types/selection";
 import type { SnowPointResponse } from "@/types/snow";
 import type {
@@ -67,6 +68,7 @@ interface UsePointDetailsParams {
   readonly preferredSnowPeriod?: SnowQueryPeriod | null;
   readonly isDesktop: boolean;
   readonly mobileSheetHalfHeightPx: number;
+  readonly mobilePointMapPadding?: MapPadding;
 }
 
 /**
@@ -89,6 +91,7 @@ export function usePointDetails({
   preferredSnowPeriod = null,
   isDesktop,
   mobileSheetHalfHeightPx,
+  mobilePointMapPadding,
 }: UsePointDetailsParams) {
   const weatherAbortRef = useRef<AbortController | null>(null);
   const snowAbortRef = useRef<AbortController | null>(null);
@@ -165,12 +168,19 @@ export function usePointDetails({
         pendingRevealPointRef.current = { pointKey: nextPointKey, skipPan: true };
         const map = mapRef.current;
         if (map) {
-          const height = map.getContainer().clientHeight;
+          const container = map.getContainer();
+          const height = container.clientHeight;
+          const width = container.clientWidth;
           const desktopOffsetY = isDesktop && height > 0 ? -Math.round(height * 0.18) : 0;
+          const targetPadding =
+            !isDesktop && mobilePointMapPadding
+              ? clampMapPadding(mobilePointMapPadding, width, height)
+              : undefined;
           map.flyTo({
             center: [options.lon, options.lat],
             zoom: Math.max(map.getZoom(), options.minZoom ?? 12),
             offset: [0, desktopOffsetY],
+            ...(targetPadding ? { padding: targetPadding } : {}),
             duration: 600,
           });
         }
@@ -190,7 +200,7 @@ export function usePointDetails({
         spotId: options.spotId ?? null,
       });
     },
-    [mapRef, isDesktop, onSelectPoint, onStopOrbitSweep],
+    [mapRef, isDesktop, mobilePointMapPadding, onSelectPoint, onStopOrbitSweep],
   );
 
   const handleSelectSkiSpot = useCallback(

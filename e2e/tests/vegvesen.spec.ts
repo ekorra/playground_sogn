@@ -368,6 +368,9 @@ test("toggles Vegvesen cameras and road weather with modal, direction tabs, stal
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
+  await page.getByRole("button", { name: "Kamera", exact: true }).click();
+  await expect(page).toHaveURL(/tema=kamera/);
+
   // Verify lazy loading before toggling either layer
   const vegvesenControls = page.getByRole("region", {
     name: "Kameraer og vegvær",
@@ -552,6 +555,8 @@ test("displays local cameras alongside Vegvesen with source filter, object-conta
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
+  await page.getByRole("button", { name: "Kamera", exact: true }).click();
+
   const controls = page.getByRole("region", { name: "Kameraer og vegvær" });
   const initialResponses = Promise.all([
     page.waitForResponse("**/api/vegvesen/cameras"),
@@ -654,6 +659,8 @@ test("keeps local cameras available when Vegvesen cameras API fails", async ({ p
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
+
+  await page.getByRole("button", { name: "Kamera", exact: true }).click();
 
   const controls = page.getByRole("region", { name: "Kameraer og vegvær" });
   const responses = Promise.all([

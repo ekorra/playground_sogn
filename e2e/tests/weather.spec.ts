@@ -137,6 +137,10 @@ test("selects ski spot, clicks map for point forecast, and toggles Frost station
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
+  // Open Vær theme in desktop shell
+  await page.getByRole("button", { name: "Vær", exact: true }).click();
+  await expect(page).toHaveURL(/tema=vaer/);
+
   // Stations layer starts OFF (no request on initial load)
   const stationsCheckbox = page.getByRole("checkbox", { name: /Værstasjoner \(Frost\)/ });
   await expect(stationsCheckbox).not.toBeChecked();
@@ -230,6 +234,8 @@ test("shows discreet info notice when Frost API is unconfigured", async ({ page 
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
+
+  await page.getByRole("button", { name: "Vær", exact: true }).click();
 
   const stationsCheckbox = page.getByRole("checkbox", { name: /Værstasjoner \(Frost\)/ });
   await stationsCheckbox.check();

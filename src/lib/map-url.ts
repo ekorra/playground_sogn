@@ -10,12 +10,55 @@ import {
 import { SOGNDAL_CENTER } from "@/config/sogndal";
 import { clampPitch, normalizeBearing } from "@/lib/map/terrain-3d";
 
-export type FeatureLayerId = "stations";
+export type MapThemeId = "avalanche" | "snow" | "weather" | "cameras";
 
-export const FEATURE_LAYER_ORDER: readonly FeatureLayerId[] = ["stations"];
+export const DEFAULT_MAP_THEME: MapThemeId = "avalanche";
+
+const THEME_TO_URL_PARAM: Readonly<Record<Exclude<MapThemeId, "avalanche">, string>> = {
+  snow: "sno",
+  weather: "vaer",
+  cameras: "kamera",
+};
+
+const URL_PARAM_TO_THEME: Readonly<Record<string, MapThemeId>> = {
+  sno: "snow",
+  vaer: "weather",
+  kamera: "cameras",
+};
+
+export function parseThemeParam(raw: string | null): MapThemeId {
+  if (raw === null) return DEFAULT_MAP_THEME;
+  return URL_PARAM_TO_THEME[raw.trim()] ?? DEFAULT_MAP_THEME;
+}
+
+export function serializeThemeParam(theme: MapThemeId | undefined): string | null {
+  if (!theme || theme === DEFAULT_MAP_THEME) return null;
+  return THEME_TO_URL_PARAM[theme];
+}
+
+export function resolveMapTheme(state: Pick<MapViewState, "theme">): MapThemeId {
+  return state.theme ?? DEFAULT_MAP_THEME;
+}
+
+export type FeatureLayerId =
+  | "stations"
+  | "snow"
+  | "regobs"
+  | "cameras"
+  | "roadweather";
+
+export const FEATURE_LAYER_ORDER: readonly FeatureLayerId[] = [
+  "stations",
+  "snow",
+  "regobs",
+  "cameras",
+  "roadweather",
+];
+
+const FEATURE_LAYER_SET: ReadonlySet<string> = new Set(FEATURE_LAYER_ORDER);
 
 export function isFeatureLayerId(value: string): value is FeatureLayerId {
-  return value === "stations";
+  return FEATURE_LAYER_SET.has(value);
 }
 
 export interface MapViewState {
@@ -30,6 +73,7 @@ export interface MapViewState {
   readonly terrain3d: boolean;
   readonly pitch: number;
   readonly bearing: number;
+  readonly theme?: MapThemeId;
 }
 
 export const DEFAULT_MAP_VIEW_STATE: MapViewState = {
@@ -122,6 +166,8 @@ export function parseMapStateFromSearchParams(
     ? normalizeBearing(parsedBearing)
     : DEFAULT_MAP_VIEW_STATE.bearing;
 
+  const theme = parseThemeParam(params.get("tema"));
+
   return {
     lat,
     lng,
@@ -134,6 +180,7 @@ export function parseMapStateFromSearchParams(
     terrain3d,
     pitch,
     bearing,
+    ...(theme !== DEFAULT_MAP_THEME ? { theme } : {}),
   };
 }
 
@@ -185,6 +232,11 @@ export function serializeMapStateToSearchParams(state: MapViewState): URLSearchP
   const roundedBearing = normalizeBearing(Math.round(normalizeBearing(state.bearing)));
   if (roundedBearing !== 0) {
     params.set("b", String(roundedBearing));
+  }
+
+  const tema = serializeThemeParam(state.theme);
+  if (tema !== null) {
+    params.set("tema", tema);
   }
 
   return params;

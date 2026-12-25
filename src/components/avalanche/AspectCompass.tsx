@@ -1,4 +1,6 @@
 import { COMPASS_DIRECTIONS } from "@/config/avalanche";
+import { describeExpositions } from "@/lib/avalanche/expositions";
+import { COLOR_TOKENS } from "@/lib/ui/tokens";
 import type { CompassDirection } from "@/types/avalanche";
 
 interface AspectCompassProps {
@@ -34,10 +36,7 @@ function buildWedgePath(index: number): string {
 
 export function AspectCompass({ exposed, size = 60 }: AspectCompassProps) {
   const exposedSet = new Set<CompassDirection>(exposed);
-  const label =
-    exposed.length > 0
-      ? `Utsatte himmelretninger: ${exposed.join(", ")}`
-      : "Ingen spesifikke himmelretninger oppgitt";
+  const label = describeExpositions(exposed);
 
   return (
     <svg
@@ -54,20 +53,20 @@ export function AspectCompass({ exposed, size = 60 }: AspectCompassProps) {
           <path
             key={direction}
             d={buildWedgePath(index)}
-            fill={isExposed ? "#12242b" : "#dce5e8"}
-            stroke="#ffffff"
+            fill={isExposed ? COLOR_TOKENS.ink : COLOR_TOKENS.fillStrong}
+            stroke={COLOR_TOKENS.surface}
             strokeWidth={1.5}
           />
         );
       })}
-      <circle cx={CENTER} cy={CENTER} r={INNER_RADIUS} fill="#ffffff" />
+      <circle cx={CENTER} cy={CENTER} r={INNER_RADIUS} fill={COLOR_TOKENS.surface} />
       <text
         x={CENTER}
         y={12}
         textAnchor="middle"
         fontSize={12}
         fontWeight={800}
-        fill="#12242b"
+        fill={COLOR_TOKENS.ink}
       >
         N
       </text>
@@ -77,7 +76,7 @@ export function AspectCompass({ exposed, size = 60 }: AspectCompassProps) {
         textAnchor="middle"
         fontSize={12}
         fontWeight={700}
-        fill="#4e626a"
+        fill={COLOR_TOKENS.muted}
       >
         S
       </text>
@@ -87,7 +86,7 @@ export function AspectCompass({ exposed, size = 60 }: AspectCompassProps) {
         textAnchor="middle"
         fontSize={12}
         fontWeight={700}
-        fill="#4e626a"
+        fill={COLOR_TOKENS.muted}
       >
         V
       </text>
@@ -97,7 +96,7 @@ export function AspectCompass({ exposed, size = 60 }: AspectCompassProps) {
         textAnchor="middle"
         fontSize={12}
         fontWeight={700}
-        fill="#4e626a"
+        fill={COLOR_TOKENS.muted}
       >
         Ø
       </text>

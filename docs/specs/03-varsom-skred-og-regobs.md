@@ -38,19 +38,15 @@ Vise oppdatert **skredvarsel fra Varsom** for Sogndal / **Indre Sogn (`RegionId 
   - Stale-fallback ved oppstrømsfeil (`200` + `meta.stale: true` + `X-Cache: STALE`); `502` med `Cache-Control: no-store` dersom cache er tom.
 
 ## UI-arkitektur (integrert i `SogndalMap` på `/`)
-- **Direkte integrert i `SogndalMap`** etter at `task-002` (PR #4) ble merget til `main`:
-  - **Øvre venstre stabel:** Kompakt tittel (`<h1>Playground Sogn</h1>` + koordinater), kompakt `<AvalancheForecastCard compact />`, og `<AuthStatus />` via `topLeftExtra`-slot.
-  - **Øvre høyre stabel:** `<LayerControlPanel />` (uendret), `<RegobsLayerControls />` (starter avslått for lazy loading) og kollapserbar observasjonsliste når Regobs er aktivert.
-  - **Lagrekkefølge (z-order):** Bakgrunnskart → Utløpssoner (KAST) → Bratthetskart → Regobs GeoJSON-punkter/clustere (`getFirstRegobsLayerId`, som inngår i felles `getFirstPointOverlayLayerId` i `SogndalMap` sammen med senere punktlag).
-  - **Nedre midt:** `<RegobsDetailPanel />` når en observasjon velges i kartet eller fra listen (kolliderer ikke med `MapLegend` nede til venstre eller navigasjonskontroller nede til høyre).
-  - **Nedre høyre:** Kildekreditering for Kartverket, NVE / Varsom og Regobs.
-- **Skredvarsel-kort (`AvalancheForecastCard`):**
-  - Fargekode etter EAWS (0–5), regionnavn, gyldig dato, merkelapper for utløpt/tendens/hurtigbufret og lenke direkte til `varsom.no`.
-  - Utvidbar detaljvisning med dagfaner (3 dager), skredproblemer, himmelretningsrose (`AspectCompass`), høydebånd, ferdselsråd og snødekkenotater.
-- **Regobs-kartlag (`regobs-map-layer.ts`, `RegobsLayerControls`, `RegobsDetailPanel`):**
+- **Oppdatert i `task-022` (Spec 12 — Skred-tema):**
+  - `src/components/themes/AvalancheTheme.tsx` og `src/hooks/useAvalancheForecast.ts` erstatter `AvalancheForecastCard` og `RegobsLayerControls` i både web- og mobilskallet (tidligere filer beholdes til opprydding i `task-032`).
+  - Rekkefølge: nødvarsel → dagfaner (`role="tab"` til `task-028`) → `DangerBadge` (64 px; «?» for faregrad 0) → full `mainText` → åpne skredproblemer med `describeExpositions` (`src/lib/avalanche/expositions.ts`) og `AspectCompass` (`aria-label` matcher synlig tekst; `causeName`/`summaryText` bak «Mer om problemet») → ferdselsråd → sammenfoldede «Svake lag og snødekke» → `varsom.no`-lenke → «Vis i kartet» (Bratthet, Utløpssoner med opasitet, Regobs) → direkte Regobs-liste → `RegobsDetailPanel` med «Tilbake» → ansvarsfraskrivelse.
+  - På desktop i Skred-temaet vises `RegobsDetailPanel` inne i panelet (ikke som duplikat over kartet); i andre temaer vises det fortsatt via `MapDetailPanel`.
+- **Lagrekkefølge (z-order):** Bakgrunnskart → Utløpssoner (KAST) → Bratthetskart → Regobs GeoJSON-punkter/clustere (`getFirstRegobsLayerId`, som inngår i felles `getFirstPointOverlayLayerId` i `SogndalMap` sammen med senere punktlag).
+- **Regobs-kartlag (`regobs-map-layer.ts`, `RegobsDetailPanel`):**
   - Togglebart GeoJSON-punktlag med clustering (`clusterMaxZoom: 12`, `clusterRadius: 42`) og kategorifarger. Cluster-tallslag legges kun til når kartstilen har `glyphs`.
-  - Filter for tidsrom (**Siste 24t / 3 dager / 7 dager**) og observasjonstype (**Alle / Snøskredaktivitet / Faretegn / Snødekke / Vær / Generelt**).
-  - Klikk på observasjon (eller valg fra kollapserbar liste) åpner detaljpanel med sammendrag, strukturerte detaljer, bilder (med fotograf/copyright), observatørkreditering og lenke til `https://www.regobs.no/Registration/{regId}`.
+  - Filter for tidsrom (**Siste 24t / 3 dager / 7 dager**) og observasjonstype (**Alle / Snøskredaktivitet / Faretegn / Snødekke / Vær / Generelt**), med tom-tilstand «Prøv 7 dager» når det er 0 treff.
+  - Klikk på observasjon (i kartet eller direkte i listen) åpner detaljvisning med sammendrag, strukturerte detaljer, bilder (med fotograf/copyright), observatørkreditering og lenke til `https://www.regobs.no/Registration/{regId}`.
 - **Alltid synlig ansvarsfraskrivelse:** *Alltid sjekk offisielt varsel på varsom.no og gjør egne vurderinger i fjellet.*
 
 ## Akseptansekriterier

@@ -39,10 +39,11 @@ Denne filen beskriver reglene alle utviklingsagenter (og utviklere) skal følge 
   - **Eksterne API-er:** Kartverket, NVE, Varsom/Regobs, MET Norway/Frost, Statens vegvesen
 - Unngå å innføre betalte tjenester (som Cloud SQL) uten å avklare med brukeren først.
 
-## 6. God skikk mot eksterne API-er
+## 6. God skikk mot eksterne API-er og hemmeligheter
 - Bruk alltid server-side proxy/API-lag i Next.js med caching (`Cache-Control` / in-memory cache) slik at nettleseren ikke hamrer mot offentlige API-er.
-- Send alltid en beskrivende `User-Agent`-header til **MET Norway / Yr** (påkrevd i deres vilkår).
-- Legg aldri API-nøkler (f.eks. Frost `clientId`, Firebase admin credentials) i klientkode eller Git.
+- Send alltid en beskrivende `User-Agent`-header til **MET Norway / Yr** (påkrevd i deres vilkår). `MET_USER_AGENT` krever ingen registrering og har trygg innebygd fallback (`playground-sogn/0.1 (https://github.com/ekorra/playground_sogn)`).
+- Legg aldri API-nøkler (f.eks. Frost `clientId`, Firebase admin credentials) i klientkode, Git eller plain GitHub Actions Variables. Produksjonshemmeligheter (som `FROST_CLIENT_ID`) lagres som **GitHub Actions Repository Secrets** og sendes til Cloud Run via `env_vars` i `.github/workflows/deploy-cloud-run.yml`.
+- Alle datakilder i fase 1 utenom MET Frost (`FROST_CLIENT_ID`, gratis fra `frost.met.no`) er åpne uten API-nøkkel.
 
 ## 7. Antigravity remote VM (kjente begrensninger)
 - **`registry.npmjs.org`:** Remote VM har som standard ikke nettverkstilgang til `registry.npmjs.org`. `npm install` og generering av `package-lock.json` (sporet i `backlog/tasks/task-010 - chore-package-lock-og-npm-cache-i-ci.md`) må derfor kjøres lokalt (eller med eksplisitt nettverkstilgang), og lint/typecheck/test/build verifiseres via GitHub Actions CI.

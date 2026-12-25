@@ -1,7 +1,7 @@
 ---
 id: task-015
 title: Datoskifte – oppdater «i dag» og skredvarsel i fane som står åpen
-status: To Do
+status: Done
 priority: high
 labels:
   - avalanche
@@ -46,10 +46,10 @@ Se spesifikasjon: `docs/specs/11-datakvalitet-posisjon-dato-og-vindkast.md`, del
 - Integrasjon: `Cache-Control` før og etter midnatt med `vi.setSystemTime`.
 
 ## Acceptance Criteria
-- [ ] Åpen fane viser nytt varsel innen ett minutt etter midnatt, eller straks den blir synlig igjen
-- [ ] «I dag» og «I morgen» stemmer med kalenderen uansett hvilken dag svaret starter på
-- [ ] Et utløpt varsel vises aldri uten merket «Utløpt»
-- [ ] Mangler dagens varsel, sier appen det og lenker til varsom.no
-- [ ] Snøkartets «I dag» følger datoen, og egne datovalg beholdes
-- [ ] Svar laget før midnatt kan ikke leveres fra cache etter midnatt
-- [ ] Nye enhets- og integrasjonstester, og `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`
+- [x] Åpen fane viser nytt varsel innen ett minutt etter midnatt, eller straks den blir synlig igjen
+- [x] «I dag» og «I morgen» stemmer med kalenderen uansett hvilken dag svaret starter på
+- [x] Et utløpt varsel vises aldri uten merket «Utløpt»
+- [x] Mangler dagens varsel, sier appen det og lenker til varsom.no
+- [x] Snøkartets «I dag» følger datoen, og egne datovalg beholdes
+- [x] Svar laget før midnatt kan ikke leveres fra cache etter midnatt
+- [x] Nye enhets- og integrasjonstester, og `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`

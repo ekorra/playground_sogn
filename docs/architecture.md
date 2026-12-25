@@ -67,9 +67,9 @@ playground_sogn/
 ```
 
 ## 5. Miljøvariabler og hemmeligheter
-Ingen hemmeligheter skal committes til Git. Se `.env.example` for full liste.
-- `MET_USER_AGENT` – påkrevd av MET Norway (f.eks. `playground-sogn/0.1 (kontakt@epost.no)`)
-- `FROST_CLIENT_ID` – gratis client ID fra `frost.met.no` (for live målestasjoner)
+Ingen hemmeligheter skal committes til Git eller lagres som plain GitHub Actions Variables. Produksjonshemmeligheter lagres som **GitHub Actions Repository Secrets** og sendes til Cloud Run via `env_vars` i `.github/workflows/deploy-cloud-run.yml`. Se `.env.example` for full liste.
+- `FROST_CLIENT_ID` – gratis client ID fra `frost.met.no/auth/requestCredentials.html` (eneste API-nøkkel i fase 1; lagret som GitHub Actions Secret og injisert i Cloud Run ved deploy; gir `configured: false` hvis utelatt)
+- `MET_USER_AGENT` – valgfri overstyring av `User-Agent` til MET Norway (krever ingen registrering; har trygg innebygd fallback `playground-sogn/0.1 (https://github.com/ekorra/playground_sogn)`)
 - `APP_ENV` – `development` | `staging` | `production`
 - *(Fase 2)* `FIREBASE_*` og `DATABASE_URL` (Neon)
 - *(Fase 3)* `R2_*` (Cloudflare R2)

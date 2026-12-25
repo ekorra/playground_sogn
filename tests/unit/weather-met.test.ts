@@ -219,6 +219,7 @@ describe("MET weather client", () => {
     expect(Object.keys(mixed.data).sort()).toEqual([
       "attribution",
       "current",
+      "days",
       "fetchedAt",
       "hourly",
       "location",
@@ -361,5 +362,156 @@ describe("MET weather client", () => {
     );
     expect(stale.cacheStatus).toBe("STALE");
     expect(stale.data.stale).toBe(true);
+  });
+
+  it("returns up to 10 days keeping hourly at 24 entries and serialized size under 60 kB", async () => {
+    const startMs = Date.UTC(2026, 11, 25, 0, 0, 0); // 2026-12-25 01:00 CET
+    const hourlySeries = Array.from({ length: 60 }, (_, index) => ({
+      time: new Date(startMs + index * 3_600_000).toISOString(),
+      data: {
+        instant: {
+          details: {
+            air_temperature: -5.2 + (index % 7) * 0.4,
+            air_pressure_at_sea_level: 1011.2,
+            relative_humidity: 88.0,
+            wind_speed: 6.4,
+            wind_from_direction: 235,
+            wind_speed_of_gust: 12.1,
+          },
+        },
+        next_1_hours: {
+          summary: { symbol_code: "lightsnowshowers_day" },
+          details: { precipitation_amount: 0.3 },
+        },
+        next_6_hours: {
+          summary: { symbol_code: "snowshowers_day" },
+          details: { precipitation_amount: 1.8 },
+        },
+      },
+    }));
+
+    const sixHourStartMs = startMs + 60 * 3_600_000;
+    const sixHourSeries = Array.from({ length: 32 }, (_, index) => ({
+      time: new Date(sixHourStartMs + index * 6 * 3_600_000).toISOString(),
+      data: {
+        instant: {
+          details: {
+            air_temperature: -8.1 + (index % 5) * 0.5,
+            air_pressure_at_sea_level: 1008.7,
+            wind_speed: 7.2,
+            wind_from_direction: 210,
+          },
+        },
+        next_6_hours: {
+          summary: { symbol_code: "heavysnowshowersandthunder_polartwilight" },
+          details: { precipitation_amount: 2.5 },
+        },
+      },
+    }));
+
+    const tenDayPayload = {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [6.993, 61.285, 512] },
+      properties: {
+        meta: { updated_at: "2026-12-25T00:00:00Z" },
+        timeseries: [
+          ...hourlySeries,
+          ...sixHourSeries,
+          {
+            time: new Date(sixHourStartMs + 32 * 6 * 3_600_000).toISOString(),
+            data: {
+              instant: {
+                details: {
+                  air_temperature: -9.0,
+                  wind_speed: 3.1,
+                  wind_from_direction: 180,
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+
+    const fetchTenDays = vi.fn(
+      async () => new Response(JSON.stringify(tenDayPayload), { status: 200 }),
+    );
+    const result = await fetchPointWeatherForecast(
+      { lat: 61.285, lon: 6.993, altitude: 475, label: "Hodlekve" },
+      { fetchFn: fetchTenDays as unknown as typeof fetch, now: startMs },
+    );
+
+    expect(result.data.hourly).toHaveLength(24);
+    expect(result.data.days.length).toBeLessThanOrEqual(10);
+    expect(result.data.days[0].date).toBe("2026-12-25");
+    expect(result.data.days.every((day) => day.entries.length > 0)).toBe(true);
+    expect(
+      Object.keys(result.data.days[0].entries[0]).sort(),
+    ).toEqual([
+      "precipitation1hMm",
+      "precipitation6hMm",
+      "symbolCode",
+      "temperatureC",
+      "time",
+      "windDirectionDeg",
+      "windGustMs",
+      "windSpeedMs",
+    ]);
+
+    const serializedBytes = Buffer.byteLength(JSON.stringify(result.data), "utf8");
+    expect(serializedBytes).toBeLessThan(60 * 1024);
+  });
+
+  it("starts days with today in Europe/Oslo across midnight including on cache HIT", async () => {
+    const payload = {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [6.993, 61.285, 475] },
+      properties: {
+        meta: { updated_at: "2026-12-24T22:00:00Z" },
+        timeseries: [
+          {
+            time: "2026-12-24T22:00:00Z", // 2026-12-24 23:00 CET
+            data: {
+              instant: { details: { air_temperature: -3.0, wind_speed: 3.0, wind_from_direction: 180 } },
+              next_1_hours: { summary: { symbol_code: "cloudy" }, details: { precipitation_amount: 0.4 } },
+            },
+          },
+          {
+            time: "2026-12-24T23:00:00Z", // 2026-12-25 00:00 CET
+            data: {
+              instant: { details: { air_temperature: -3.5, wind_speed: 3.2, wind_from_direction: 190 } },
+              next_1_hours: { summary: { symbol_code: "snow" }, details: { precipitation_amount: 0.6 } },
+            },
+          },
+          {
+            time: "2026-12-25T00:00:00Z", // 2026-12-25 01:00 CET
+            data: {
+              instant: { details: { air_temperature: -4.0, wind_speed: 3.5, wind_from_direction: 200 } },
+              next_1_hours: { summary: { symbol_code: "snow" }, details: { precipitation_amount: 0.5 } },
+            },
+          },
+        ],
+      },
+    };
+
+    const fetchMock = vi.fn(
+      async () => new Response(JSON.stringify(payload), { status: 200 }),
+    );
+    const beforeMidnight = Date.parse("2026-12-24T22:50:00Z"); // 23:50 CET
+    const afterMidnight = Date.parse("2026-12-24T23:10:00Z"); // 00:10 CET (25. des)
+
+    const first = await fetchPointWeatherForecast(
+      { lat: 61.285, lon: 6.993, altitude: 475, label: "Hodlekve" },
+      { fetchFn: fetchMock as unknown as typeof fetch, now: beforeMidnight },
+    );
+    expect(first.data.days.map((day) => day.date)).toEqual(["2026-12-24", "2026-12-25"]);
+
+    const second = await fetchPointWeatherForecast(
+      { lat: 61.285, lon: 6.993, altitude: 475, label: "Hodlekve" },
+      { fetchFn: fetchMock as unknown as typeof fetch, now: afterMidnight },
+    );
+    expect(second.cacheStatus).toBe("HIT");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(second.data.days.map((day) => day.date)).toEqual(["2026-12-25"]);
   });
 });

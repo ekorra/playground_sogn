@@ -1,7 +1,7 @@
 ---
 id: task-014
 title: Rett koordinater og høyder for hurtigvalg (skisteder og topper)
-status: To Do
+status: Done
 priority: high
 labels:
   - weather
@@ -26,10 +26,10 @@ Se spesifikasjon: `docs/specs/11-datakvalitet-posisjon-dato-og-vindkast.md`, del
 | `anestolen` | 61.36539 | 6.90802 | 444 m | 7,7 km |
 | `gunvordalsbreen` | 61.31104 | 6.80099 | 1548 m | 7,5 km |
 | `hodlekve` | uendret | uendret | – | – |
-| `rindabotn` | **avklar med brukeren** | | 893 m i dagens punkt | – |
+| `rindabotn` | 61.29176 | 6.9646 | 644 m | 1,4 km |
 
-## Spørsmål til brukeren før start
-- **Rindabotn:** Dagens punkt (`61.3045, 6.9685`) har terrenghøyde 893 m, koden sier 1020 m og kameraet på samme koordinat sier 980 m. Kartverket plasserer Rindabotnen på `61.29176, 6.9646` (644 m). Hvilket punkt skal varselet gjelde: toppen av heisen eller botnen? Uten svar skal stedet stå uendret og nevnes i PR-en.
+## Avklaring (Binding Decision #1)
+- **Rindabotn:** Brukeren avgjorde at `rindabotn` i `src/config/ski-spots.ts` skal flyttes til Kartverkets navnepunkt **Rindabotnen** (`lat: 61.29176`, `lon: 6.9646`, `elevationM: 644`), med `id: "rindabotn"`, `name: "Rindabotn"` og kildehenvisning i `sourceNote` (2026-12-25). Kameraet `rindabotn-skisenter` i `src/config/local-cameras.ts` beholdes uendret på toppen av heisen (`61.3045, 6.9685, 980 m`).
 
 ## Implementation Notes
 1. Oppdater `lat`, `lon`, `elevationM` og `area` i `src/config/ski-spots.ts`. Legg `sourceNote` på `SkiSpot` med kilde og dato.
@@ -44,10 +44,10 @@ Se spesifikasjon: `docs/specs/11-datakvalitet-posisjon-dato-og-vindkast.md`, del
 Velg hvert sted i appen. Markøren skal ligge på stedsnavnet i topokartet, og høyden i værpanelet skal stemme med kotene.
 
 ## Acceptance Criteria
-- [ ] Togga, Frudalshesten, Storehaugfjellet, Anestølen og Gunvordalsbreen ligger under 1 km fra Kartverkets posisjon
-- [ ] `elevationM` er innenfor ±40 m av terrenghøyden i punktet, eller avviket er begrunnet i `sourceNote`
-- [ ] Rindabotn er avklart med brukeren, eller uendret og nevnt i PR-en
-- [ ] `tests/unit/ski-spots.test.ts` feiler hvis et sted flyttes mer enn 1 km
-- [ ] `distanceKm` ligger i `src/lib/geo.ts` og har enhetstest
-- [ ] Spec 02 er oppdatert
-- [ ] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`
+- [x] Togga, Frudalshesten, Storehaugfjellet, Anestølen og Gunvordalsbreen ligger under 1 km fra Kartverkets posisjon
+- [x] `elevationM` er innenfor ±40 m av terrenghøyden i punktet, eller avviket er begrunnet i `sourceNote`
+- [x] Rindabotn er avklart med brukeren, eller uendret og nevnt i PR-en (flyttet til Kartverket «Rindabotnen»: `61.29176, 6.9646`, `644 moh.`)
+- [x] `tests/unit/ski-spots.test.ts` feiler hvis et sted flyttes mer enn 1 km
+- [x] `distanceKm` ligger i `src/lib/geo.ts` og har enhetstest
+- [x] Spec 02 er oppdatert
+- [x] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`

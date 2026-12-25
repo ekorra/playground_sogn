@@ -12,6 +12,7 @@ import { MapControls } from "@/components/shell/MapControls";
 import { Icon } from "@/components/ui/Icon";
 import { SnowLayerControls } from "@/components/snow/SnowLayerControls";
 import { AvalancheTheme } from "@/components/themes/AvalancheTheme";
+import { SnowTheme } from "@/components/themes/SnowTheme";
 import { WeatherTheme } from "@/components/themes/WeatherTheme";
 import { VegvesenLayerControls } from "@/components/vegvesen/VegvesenLayerControls";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
@@ -269,7 +270,16 @@ export function buildDesktopThemePanels(params: {
       />
     ),
     snow: (
-      <SnowLayerControls enabled={snowEnabled} embedded {...groups.snowControlsProps} />
+      <SnowTheme
+        enabled={snowEnabled}
+        {...groups.snowControlsProps}
+        selectedCoords={groups.detailPanelProps.selectedSnowCoords}
+        pointData={groups.detailPanelProps.snowPointData}
+        pointLoading={groups.detailPanelProps.snowPointLoading}
+        pointError={groups.detailPanelProps.snowPointError}
+        pointRetryable={groups.detailPanelProps.snowPointRetryable}
+        onRetryPoint={groups.detailPanelProps.onRetrySnowPoint}
+      />
     ),
     weather: (
       <WeatherTheme

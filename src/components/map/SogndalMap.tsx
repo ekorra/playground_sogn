@@ -14,6 +14,7 @@ import { useMobileShellState } from "@/hooks/useMobileShellState";
 import { usePointForecast } from "@/hooks/usePointForecast";
 import { useRegobs } from "@/hooks/useRegobs";
 import { useRoadWeather } from "@/hooks/useRoadWeather";
+import { useSnowAutoEnable } from "@/hooks/useSnowAutoEnable";
 import { useSnowLayer } from "@/hooks/useSnowLayer";
 import { useStations } from "@/hooks/useStations";
 import { useTerrain3D } from "@/hooks/useTerrain3D";
@@ -119,6 +120,12 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   });
   const { fetchWeatherForPoint } = pointForecast;
 
+  const {
+    recordInitialUrl,
+    handleSetTheme,
+    markSnowToggledOff,
+  } = useSnowAutoEnable({ snowEnabled, stateRef, updateState, setTheme });
+
   const onSelectSnowPoint = useCallback(
     (lat: number, lng: number) =>
       select(
@@ -128,10 +135,12 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     [select],
   );
   const onClearSnowSelection = useCallback(() => clearKind("point", "snow"), [clearKind]);
-  const onToggleSnowLayer = useCallback(
-    () => toggleFeatureLayer("snow"),
-    [toggleFeatureLayer],
-  );
+  const onToggleSnowLayer = useCallback(() => {
+    if (stateRef.current.featureLayers.includes("snow")) {
+      markSnowToggledOff();
+    }
+    toggleFeatureLayer("snow");
+  }, [stateRef, markSnowToggledOff, toggleFeatureLayer]);
   const snow = useSnowLayer({
     mapRef,
     styleLoadedRef,
@@ -244,7 +253,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const mobile = useMobileShellState({
     isDesktop,
     activeTheme,
-    setTheme,
+    setTheme: handleSetTheme,
     selection,
     clearSelection: clear,
     detailSelectionKey,
@@ -252,10 +261,11 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
   const handleInitialState = useCallback(
     (initial: MapViewState) => {
+      recordInitialUrl(initial);
       applyInitialState(initial);
       updateLiveAngles(initial.pitch, initial.bearing);
     },
-    [applyInitialState, updateLiveAngles],
+    [recordInitialUrl, applyInitialState, updateLiveAngles],
   );
 
   const handleSelectWeatherPointFromMap = useCallback(
@@ -385,7 +395,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     <DesktopShell
       isDesktop={isDesktop}
       activeTheme={activeTheme}
-      onSelectTheme={setTheme}
+      onSelectTheme={handleSetTheme}
       authSlot={topLeftExtra}
       themePanels={themePanels}
       mainStyle={mobile.mobileMainStyle}

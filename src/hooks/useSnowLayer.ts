@@ -20,9 +20,14 @@ import {
   addDays,
   getSkiSeasonStart,
   getSliderDatesForMode,
+  listIsoDates,
   rolloverSnowDates,
   validateSnowPeriod,
 } from "@/lib/snow/dates";
+import {
+  SNOW_DEFAULT_FORECAST_OFFSET_DAYS,
+  SNOW_DEFAULT_PAST_OFFSET_DAYS,
+} from "@/lib/snow/snow-ui";
 import {
   SNOW_POINT_HALO_LAYER_ID,
   SNOW_RASTER_LAYER_ID,
@@ -89,9 +94,11 @@ export function useSnowLayer({
   const [snowTheme, setSnowTheme] = useState<SnowLayerTheme>("sd");
   const [snowOpacity, setSnowOpacity] = useState(DEFAULT_SNOW_OPACITY);
   const [snowPeriodFrom, setSnowPeriodFrom] = useState<string>(() =>
-    addDays(todayOslo, -9),
+    addDays(todayOslo, SNOW_DEFAULT_PAST_OFFSET_DAYS),
   );
-  const [snowPeriodTo, setSnowPeriodTo] = useState<string>(() => todayOslo);
+  const [snowPeriodTo, setSnowPeriodTo] = useState<string>(() =>
+    addDays(todayOslo, SNOW_DEFAULT_FORECAST_OFFSET_DAYS),
+  );
   const [snowSelectedDate, setSnowSelectedDate] = useState<string>(() => todayOslo);
   const [snowTileDate, setSnowTileDate] = useState<string>(() => todayOslo);
   const snowDatesRef = useRef({
@@ -117,10 +124,16 @@ export function useSnowLayer({
     return { lat: selection.lat, lng: selection.lng };
   }, [enabled, selection, pointMode]);
 
-  const snowSliderDates = useMemo(
-    () => getSliderDatesForMode(snowMode, snowPeriodTo, todayOslo),
-    [snowMode, snowPeriodTo, todayOslo],
-  );
+  const snowSliderDates = useMemo(() => {
+    if (
+      snowMode === "aggregated" &&
+      snowPeriodFrom === addDays(todayOslo, SNOW_DEFAULT_PAST_OFFSET_DAYS) &&
+      snowPeriodTo === addDays(todayOslo, SNOW_DEFAULT_FORECAST_OFFSET_DAYS)
+    ) {
+      return listIsoDates(snowPeriodFrom, snowPeriodTo);
+    }
+    return getSliderDatesForMode(snowMode, snowPeriodTo, todayOslo);
+  }, [snowMode, snowPeriodFrom, snowPeriodTo, todayOslo]);
 
   const snowPeriodValidation = useMemo(
     () => validateSnowPeriod(snowPeriodFrom, snowPeriodTo, todayOslo),
@@ -128,7 +141,10 @@ export function useSnowLayer({
   );
 
   const snowActivePreset = useMemo<SnowPresetId | null>(() => {
-    if (snowPeriodFrom === addDays(todayOslo, -9) && snowPeriodTo === todayOslo) {
+    if (
+      snowPeriodFrom === addDays(todayOslo, SNOW_DEFAULT_PAST_OFFSET_DAYS) &&
+      snowPeriodTo === addDays(todayOslo, SNOW_DEFAULT_FORECAST_OFFSET_DAYS)
+    ) {
       return "10d";
     }
     if (snowPeriodFrom === addDays(todayOslo, -29) && snowPeriodTo === todayOslo) {
@@ -340,6 +356,7 @@ export function useSnowLayer({
   );
 
   const handleChangeSnowTheme = useCallback((nextTheme: SnowLayerTheme) => {
+    setSnowPlaying(false);
     setSnowTheme(nextTheme);
   }, []);
 
@@ -353,11 +370,13 @@ export function useSnowLayer({
   }, []);
 
   const handleChangeSnowPeriodFrom = useCallback((nextFrom: string) => {
+    setSnowPlaying(false);
     setSnowPeriodFrom(nextFrom);
   }, []);
 
   const handleChangeSnowPeriodTo = useCallback(
     (nextTo: string) => {
+      setSnowPlaying(false);
       setSnowPeriodTo(nextTo);
       if (snowMode === "aggregated" && nextTo) {
         const nextSliderDates = getSliderDatesForMode("aggregated", nextTo, todayOslo);
@@ -374,8 +393,8 @@ export function useSnowLayer({
       setSnowPlaying(false);
       if (preset === "10d") {
         setSnowMode("aggregated");
-        setSnowPeriodFrom(addDays(todayOslo, -9));
-        setSnowPeriodTo(todayOslo);
+        setSnowPeriodFrom(addDays(todayOslo, SNOW_DEFAULT_PAST_OFFSET_DAYS));
+        setSnowPeriodTo(addDays(todayOslo, SNOW_DEFAULT_FORECAST_OFFSET_DAYS));
         setSnowSelectedDate(todayOslo);
       } else if (preset === "30d") {
         setSnowMode("aggregated");

@@ -1,0 +1,201 @@
+import { describe, expect, it } from "vitest";
+import {
+  BOTTOM_NAV_HEIGHT_PX,
+  LANDSCAPE_RAIL_WIDTH_PX,
+  LANDSCAPE_SHEET_WIDTH_PX,
+  SHEET_FLICK_VELOCITY,
+  SHEET_LOW_HEIGHT_PX,
+  SHEET_TOP_OFFSET_PX,
+  clampMapPadding,
+  clampSheetHeight,
+  getMapPaddingForSheet,
+  getMobileLayoutMode,
+  getNextSnap,
+  getSheetHeights,
+  getSheetToggleTarget,
+  getSheetTranslateY,
+  resolveSnap,
+  resolveThemeNavAction,
+} from "@/lib/ui/sheet";
+
+describe("sheet geometry and snap physics", () => {
+  it("computes sheet heights for 640, 844, and 932 px viewports with zero safe area", () => {
+    expect(getSheetHeights(640, { top: 0, bottom: 0 })).toEqual({
+      low: SHEET_LOW_HEIGHT_PX,
+      half: 307,
+      full: 640 - SHEET_TOP_OFFSET_PX - BOTTOM_NAV_HEIGHT_PX,
+    });
+
+    expect(getSheetHeights(844, { top: 0, bottom: 0 })).toEqual({
+      low: SHEET_LOW_HEIGHT_PX,
+      half: 405,
+      full: 844 - SHEET_TOP_OFFSET_PX - BOTTOM_NAV_HEIGHT_PX,
+    });
+
+    expect(getSheetHeights(932, { top: 0, bottom: 0 })).toEqual({
+      low: SHEET_LOW_HEIGHT_PX,
+      half: 447,
+      full: 932 - SHEET_TOP_OFFSET_PX - BOTTOM_NAV_HEIGHT_PX,
+    });
+  });
+
+  it("accounts for safe area insets and maintains monotonic bounds on small viewports", () => {
+    expect(getSheetHeights(844, { top: 47, bottom: 34 })).toEqual({
+      low: 214,
+      half: 405,
+      full: 844 - 47 - 74 - (64 + 34),
+    });
+
+    expect(getSheetHeights(640, { top: 44, bottom: 34 })).toEqual({
+      low: 214,
+      half: 307,
+      full: 640 - 44 - 74 - (64 + 34),
+    });
+
+    const tiny = getSheetHeights(300, { top: 20, bottom: 20 });
+    expect(tiny.full).toBe(300 - 20 - 74 - (64 + 20));
+    expect(tiny.low).toBeLessThanOrEqual(tiny.half);
+    expect(tiny.half).toBeLessThanOrEqual(tiny.full);
+
+    expect(getSheetHeights(50)).toEqual({ low: 0, half: 0, full: 0 });
+  });
+
+  it("resolves slow drags to the nearest snap height", () => {
+    const heights = getSheetHeights(844); // low: 214, half: 405, full: 706
+
+    expect(resolveSnap({ height: 220, velocity: 0.1, heights })).toBe("low");
+    expect(resolveSnap({ height: 309, velocity: 0, heights })).toBe("low");
+    expect(resolveSnap({ height: 315, velocity: -0.2, heights })).toBe("half");
+    expect(resolveSnap({ height: 550, velocity: 0.5, heights })).toBe("half");
+    expect(resolveSnap({ height: 560, velocity: -0.5, heights })).toBe("full");
+    expect(resolveSnap({ height: 900, velocity: 0, heights })).toBe("full");
+    expect(resolveSnap({ height: 50, velocity: 0, heights })).toBe("low");
+  });
+
+  it("steps exactly one snap in flick direction when |velocity| > 0.5 px/ms", () => {
+    const heights = getSheetHeights(844); // low: 214, half: 405, full: 706
+    const fastUp = SHEET_FLICK_VELOCITY + 0.1;
+    const fastDown = -(SHEET_FLICK_VELOCITY + 0.1);
+
+    // Upward flicks
+    expect(resolveSnap({ height: 214, velocity: fastUp, heights })).toBe("half");
+    expect(resolveSnap({ height: 260, velocity: fastUp, heights })).toBe("half");
+    expect(resolveSnap({ height: 380, velocity: fastUp, heights })).toBe("half");
+    expect(resolveSnap({ height: 405, velocity: fastUp, heights })).toBe("full");
+    expect(resolveSnap({ height: 500, velocity: fastUp, heights })).toBe("full");
+    expect(resolveSnap({ height: 706, velocity: fastUp, heights })).toBe("full");
+
+    // Downward flicks
+    expect(resolveSnap({ height: 706, velocity: fastDown, heights })).toBe("half");
+    expect(resolveSnap({ height: 500, velocity: fastDown, heights })).toBe("half");
+    expect(resolveSnap({ height: 405, velocity: fastDown, heights })).toBe("low");
+    expect(resolveSnap({ height: 350, velocity: fastDown, heights })).toBe("low");
+    expect(resolveSnap({ height: 214, velocity: fastDown, heights })).toBe("low");
+  });
+
+  it("computes clamped heights, translateY offsets, keyboard steps, and handle toggle cycle", () => {
+    const heights = getSheetHeights(844);
+    expect(clampSheetHeight(100, heights)).toBe(heights.low);
+    expect(clampSheetHeight(999, heights)).toBe(heights.full);
+    expect(clampSheetHeight(350, heights)).toBe(350);
+
+    expect(getSheetTranslateY(heights.full, heights.full)).toBe(0);
+    expect(getSheetTranslateY(heights.low, heights.full)).toBe(
+      heights.full - heights.low,
+    );
+    expect(getSheetTranslateY(heights.full + 50, heights.full)).toBe(0);
+
+    expect(getNextSnap("low", "up")).toBe("half");
+    expect(getNextSnap("half", "up")).toBe("full");
+    expect(getNextSnap("full", "up")).toBe("full");
+    expect(getNextSnap("full", "down")).toBe("half");
+    expect(getNextSnap("half", "down")).toBe("low");
+    expect(getNextSnap("low", "down")).toBe("low");
+
+    expect(getSheetToggleTarget("low")).toBe("half");
+    expect(getSheetToggleTarget("half")).toBe("full");
+    expect(getSheetToggleTarget("full")).toBe("low");
+  });
+
+  it("follows Spec 12 theme-tap rules for mobile navigation", () => {
+    expect(resolveThemeNavAction("avalanche", "snow", "low")).toEqual({
+      theme: "snow",
+      snap: "half",
+    });
+    expect(resolveThemeNavAction("avalanche", "snow", "half")).toEqual({
+      theme: "snow",
+      snap: "half",
+    });
+    expect(resolveThemeNavAction("avalanche", "snow", "full")).toEqual({
+      theme: "snow",
+      snap: "full",
+    });
+    expect(resolveThemeNavAction("avalanche", "avalanche", "low")).toEqual({
+      theme: "avalanche",
+      snap: "half",
+    });
+    expect(resolveThemeNavAction("snow", "snow", "half")).toEqual({
+      theme: "snow",
+      snap: "low",
+    });
+    expect(resolveThemeNavAction("snow", "snow", "full")).toEqual({
+      theme: "snow",
+      snap: "low",
+    });
+  });
+
+  it("classifies mobile layout breakpoints and clamps map padding safely", () => {
+    expect(getMobileLayoutMode(390, 844)).toBe("phone");
+    expect(getMobileLayoutMode(360, 640)).toBe("phone");
+    expect(getMobileLayoutMode(640, 900)).toBe("tablet");
+    expect(getMobileLayoutMode(768, 1024)).toBe("tablet");
+    expect(getMobileLayoutMode(844, 390)).toBe("landscape");
+    expect(getMobileLayoutMode(932, 430)).toBe("landscape");
+
+    const heights = getSheetHeights(844);
+    expect(
+      getMapPaddingForSheet({
+        layoutMode: "phone",
+        snap: "low",
+        heights,
+        viewportWidth: 390,
+        viewportHeight: 844,
+      }),
+    ).toEqual({ top: 72, right: 0, bottom: 214 + 64, left: 0 });
+
+    expect(
+      getMapPaddingForSheet({
+        layoutMode: "landscape",
+        snap: "low",
+        heights: getSheetHeights(390),
+        viewportWidth: 844,
+        viewportHeight: 390,
+      }),
+    ).toEqual({
+      top: 16,
+      right: 0,
+      bottom: 0,
+      left: LANDSCAPE_RAIL_WIDTH_PX + LANDSCAPE_SHEET_WIDTH_PX,
+    });
+
+    expect(
+      getMapPaddingForSheet({
+        layoutMode: "landscape",
+        snap: "low",
+        heights: getSheetHeights(390),
+        viewportWidth: 844,
+        viewportHeight: 390,
+        landscapeCollapsed: true,
+      }),
+    ).toEqual({
+      top: 16,
+      right: 0,
+      bottom: 0,
+      left: LANDSCAPE_RAIL_WIDTH_PX,
+    });
+
+    expect(
+      clampMapPadding({ top: 72, right: 0, bottom: 900, left: 0 }, 360, 640),
+    ).toEqual({ top: 72, right: 0, bottom: 528, left: 0 });
+  });
+});

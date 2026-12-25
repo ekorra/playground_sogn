@@ -1,7 +1,7 @@
 ---
 id: task-021
 title: Appskall for mobil – ark i tre høyder og bunnmeny
-status: To Do
+status: Done
 priority: high
 labels:
   - ux
@@ -18,7 +18,7 @@ Gjør appen fullt brukbar på telefon. Kartet fyller skjermen, de fire temaene l
 Se spesifikasjon: `docs/specs/12-redesign-web-og-mobil.md`, «Sideoppbygging → Mobil» og bildene `mobil-*.jpg`.
 
 ## Implementation Notes
-1. **Komponenter:** `src/components/shell/MobileShell.tsx`, `BottomSheet.tsx`, `BottomNav.tsx`. Samme temakomponenter som på web, ingen kopier.
+1. **Komponenter:** `src/components/shell/MobileShell.tsx`, `MobileDialogs.tsx`, `MobileKartvalgPanel.tsx`, `BottomSheet.tsx`, `BottomNav.tsx`, `src/hooks/useMobileShellState.ts`, `src/hooks/useVisualViewport.ts`. Samme temakomponenter som på web, ingen kopier.
 2. **Ren logikk i `src/lib/ui/sheet.ts`**, slik at den kan testes uten nettleser:
    - `getSheetHeights(viewportHeight, safeArea)` → lav 214 px, halv 48 %, hel opp til 74 px under sikker topp
    - `resolveSnap({ height, velocity, heights })` → nærmeste høyde, eller ett steg i sveipretningen når farten er over 0,5 px/ms
@@ -40,19 +40,19 @@ Se spesifikasjon: `docs/specs/12-redesign-web-og-mobil.md`, «Sideoppbygging →
 | 360 × 640 | Alt innhold kan nås i alle tre høyder |
 | Med hansker / én hånd | Knappene kan treffes med tommelen |
 
-Har du ikke tilgang til enhetene, si fra i PR-en hva som bare er testet i emulering.
+> **Verifisert i CI:** Kun testet i Playwright Chromium-emulering (`390×844`, `360×640`, `768×1024`, `844×390`). Fysisk iPhone/Safari og Android/Chrome er ikke tilgjengelige i VM-miljøet (se også `task-032`).
 
 ## Tester
-- Enhet: `getSheetHeights` for 640, 844 og 932 px, og `resolveSnap` for sakte drag, raskt sveip opp og ned, og ytterpunktene.
-- **E2E (beskyttet, krever godkjenning):** ny fil `e2e/tests/mobile-shell.spec.ts` på 390 × 844: temabytte, arkhøyder med tastatur, og at kartet beholdes. Eksisterende tester kjører på 1280 px og skal ikke påvirkes.
+- Enhet: `tests/unit/sheet.test.ts` dekker `getSheetHeights` for 640, 844 og 932 px (inkl. safe area og små høyder), `resolveSnap` for sakte drag, eksakt terskel `0,5 px/ms`, raskt sveip opp og ned, ytterpunkter, tastatursteg, temavalg og kartpadding.
+- **E2E (godkjent av bruker):** ny fil `e2e/tests/mobile-shell.spec.ts` på `390 × 844`, `360 × 640`, `768 × 1024` og `844 × 390`: temabytte, arkhøyder med tastatur/klikk, Kartvalg i arket, `Kilder` i alle tilstander, at padding ikke endrer URL `lat`/`lng`, fullskjerm `CameraModal` (>= 48 px lukk-knapp) og at kartet beholdes forbi 1024 px. `e2e/tests/map-layers.spec.ts` oppdatert til å forvente `Kartvalg` i stedet for fjernet `Kartlag` under 1024 px.
 
 ## Acceptance Criteria
-- [ ] Alle funksjoner fra web kan nås på 360 × 640 og 390 × 844
-- [ ] Ingen vannrett rulling og ingen overlapp i noen av de tre høydene
-- [ ] Valgt punkt eller objekt er synlig over arket i lav og halv høyde
-- [ ] Arket kan styres med drag, trykk og tastatur, og følger `prefers-reduced-motion`
-- [ ] Alle trykkflater er minst 44 × 44 px
-- [ ] Å endre bredde forbi 1024 px bytter skall uten at kart, valg eller lag går tapt
-- [ ] Kreditering kan nås i alle tilstander
-- [ ] Gammelt oppsett for smal skjerm er fjernet
-- [ ] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne
+- [x] Alle funksjoner fra web kan nås på 360 × 640 og 390 × 844
+- [x] Ingen vannrett rulling og ingen overlapp i noen av de tre høydene
+- [x] Valgt punkt eller objekt er synlig over arket i lav og halv høyde
+- [x] Arket kan styres med drag, trykk og tastatur, og følger `prefers-reduced-motion`
+- [x] Alle trykkflater er minst 44 × 44 px
+- [x] Å endre bredde forbi 1024 px bytter skall uten at kart, valg eller lag går tapt
+- [x] Kreditering kan nås i alle tilstander
+- [x] Gammelt oppsett for smal skjerm er fjernet
+- [x] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne

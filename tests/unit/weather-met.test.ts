@@ -101,7 +101,8 @@ describe("MET weather client", () => {
   it("uses provided altitude directly without calling Kartverket and returns 24 hourly entries", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
-      expect(url).toContain("api.met.no/weatherapi/locationforecast/2.0/compact");
+      expect(url).toContain("api.met.no/weatherapi/locationforecast/2.0/complete");
+      expect(url).not.toContain("/compact");
       expect(url).toContain("lat=61.285");
       expect(url).toContain("lon=6.993");
       expect(url).toContain("altitude=475");
@@ -127,8 +128,172 @@ describe("MET weather client", () => {
     });
     expect(result.data.hourly).toHaveLength(24);
     expect(result.data.current.temperatureC).toBe(-4.5);
+    expect(result.data.current.windGustMs).toBe(9.1);
+    expect(result.data.hourly[0].windGustMs).toBe(9.1);
     expect(result.data.current.symbolCode).toBe("lightsnow");
     expect(result.data.stale).toBe(false);
+  });
+
+  it("parses windGustMs when present, returns null when missing, and caches normalized fields only", async () => {
+    const t0 = 5_000_000;
+    const mixedPayload = {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [6.993, 61.285, 512] },
+      properties: {
+        meta: {
+          updated_at: "2026-12-23T12:00:00Z",
+          units: { air_temperature: "celsius", wind_speed_of_gust: "m/s" },
+        },
+        timeseries: [
+          {
+            time: "2026-12-23T12:00:00Z",
+            data: {
+              instant: {
+                details: {
+                  air_temperature: -4.0,
+                  air_pressure_at_sea_level: 1012.4,
+                  cloud_area_fraction: 82.0,
+                  dew_point_temperature: -6.2,
+                  relative_humidity: 86.0,
+                  wind_speed: 8.0,
+                  wind_from_direction: 270,
+                  wind_speed_of_gust: 14.2,
+                },
+              },
+              next_1_hours: {
+                summary: { symbol_code: "snow" },
+                details: { precipitation_amount: 1.0 },
+              },
+            },
+          },
+          {
+            time: "2026-12-23T13:00:00Z",
+            data: {
+              instant: {
+                details: {
+                  air_temperature: -4.3,
+                  relative_humidity: 84.0,
+                  wind_speed: 6.5,
+                  wind_from_direction: 260,
+                },
+              },
+              next_1_hours: {
+                summary: { symbol_code: "cloudy" },
+                details: { precipitation_amount: 0 },
+              },
+            },
+          },
+          {
+            time: "2026-12-23T14:00:00Z",
+            data: {
+              instant: {
+                details: {
+                  air_temperature: -4.8,
+                  wind_speed: 5.0,
+                  wind_from_direction: 250,
+                  wind_speed_of_gust: null,
+                },
+              },
+              next_1_hours: {
+                summary: { symbol_code: "cloudy" },
+                details: { precipitation_amount: 0 },
+              },
+            },
+          },
+        ],
+      },
+    };
+
+    const fetchMixed = vi.fn(
+      async () => new Response(JSON.stringify(mixedPayload), { status: 200 }),
+    );
+    const mixed = await fetchPointWeatherForecast(
+      { lat: 61.285, lon: 6.993, altitude: 475, label: "Hodlekve" },
+      { fetchFn: fetchMixed as unknown as typeof fetch, now: t0 },
+    );
+
+    expect(mixed.data.current.windGustMs).toBe(14.2);
+    expect(mixed.data.hourly[0].windGustMs).toBe(14.2);
+    expect(mixed.data.hourly[1].windGustMs).toBeNull();
+    expect(mixed.data.hourly[2].windGustMs).toBeNull();
+    expect(Object.keys(mixed.data).sort()).toEqual([
+      "attribution",
+      "current",
+      "fetchedAt",
+      "hourly",
+      "location",
+      "stale",
+      "updatedAt",
+    ]);
+    expect(Object.keys(mixed.data.hourly[0]).sort()).toEqual([
+      "precipitation1hMm",
+      "precipitation6hMm",
+      "symbolCode",
+      "temperatureC",
+      "time",
+      "windDirectionDeg",
+      "windGustMs",
+      "windSpeedMs",
+    ]);
+
+    // Cache HIT still returns only normalized fields (no raw /complete payload cached)
+    const cached = await fetchPointWeatherForecast(
+      { lat: 61.285, lon: 6.993, altitude: 475, label: "Hodlekve" },
+      { fetchFn: fetchMixed as unknown as typeof fetch, now: t0 + 60_000 },
+    );
+    expect(cached.cacheStatus).toBe("HIT");
+    expect(fetchMixed).toHaveBeenCalledTimes(1);
+    expect(cached.data.hourly[0].windGustMs).toBe(14.2);
+    expect(cached.data.hourly[1].windGustMs).toBeNull();
+    expect(cached.data.hourly[2].windGustMs).toBeNull();
+    expect(Object.keys(cached.data.hourly[0]).sort()).toEqual([
+      "precipitation1hMm",
+      "precipitation6hMm",
+      "symbolCode",
+      "temperatureC",
+      "time",
+      "windDirectionDeg",
+      "windGustMs",
+      "windSpeedMs",
+    ]);
+
+    // Payload with no gusts at all (e.g. beyond ~60h) -> null, never 0
+    const noGustPayload = {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [7.121, 61.173, 1146] },
+      properties: {
+        meta: { updated_at: "2026-12-23T12:00:00Z" },
+        timeseries: [
+          {
+            time: "2026-12-26T12:00:00Z",
+            data: {
+              instant: {
+                details: {
+                  air_temperature: -9.5,
+                  wind_speed: 4.0,
+                  wind_from_direction: 90,
+                },
+              },
+              next_6_hours: {
+                summary: { symbol_code: "partlycloudy_day" },
+                details: { precipitation_amount: 0 },
+              },
+            },
+          },
+        ],
+      },
+    };
+
+    const fetchNoGust = vi.fn(
+      async () => new Response(JSON.stringify(noGustPayload), { status: 200 }),
+    );
+    const noGust = await fetchPointWeatherForecast(
+      { lat: 61.173, lon: 7.121, altitude: 1146, label: "Storehaugfjellet" },
+      { fetchFn: fetchNoGust as unknown as typeof fetch, now: t0 },
+    );
+
+    expect(noGust.data.current.windGustMs).toBeNull();
+    expect(noGust.data.hourly[0].windGustMs).toBeNull();
   });
 
   it("looks up elevation from Kartverket when altitude is omitted and falls back to MET model on error", async () => {

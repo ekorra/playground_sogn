@@ -39,8 +39,10 @@ export interface MobileShellProps {
   readonly authSlot?: ReactNode;
   /** Fremtidig plass for søkefelt (`task-030`). */
   readonly searchSlot?: ReactNode;
-  /** Fremtidig plass for dagstripe (`task-028`). */
+  /** Plass for felles dagstripe (`task-028`). */
   readonly sheetHeaderExtra?: ReactNode;
+  /** Historisk dag-banner («Viser …» + «Gå til i dag») over innholdet i arket. */
+  readonly historicBannerSlot?: ReactNode;
   readonly themePanels: Readonly<Record<MapThemeId, ReactNode>>;
   readonly kartvalgOpen: boolean;
   readonly onToggleKartvalg: () => void;
@@ -80,6 +82,7 @@ export function MobileShell({
   authSlot,
   searchSlot,
   sheetHeaderExtra,
+  historicBannerSlot,
   themePanels,
   kartvalgOpen,
   onToggleKartvalg,
@@ -460,7 +463,8 @@ export function MobileShell({
             buildInfo={buildInfo}
           />
         ) : hasDetailSelection ? (
-          <div className="pb-4">
+          <div className="space-y-3 pb-4">
+            {historicBannerSlot}
             <MapDetailPanel positioning="embedded" {...detailPanelProps} />
             <div className="mt-3 flex items-center justify-between border-t border-line pt-2">
               {renderSourcesTrigger(true)}
@@ -468,6 +472,8 @@ export function MobileShell({
           </div>
         ) : (
           <div className="space-y-4 pb-4">
+            {historicBannerSlot}
+
             <h2 className="text-[20px] font-extrabold leading-tight text-ink">
               {themeConfig.heading}
             </h2>

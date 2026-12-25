@@ -1,12 +1,21 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type maplibregl from "maplibre-gl";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
 import { SOGNDAL_CENTER } from "@/config/sogndal";
 import { resolveMapTheme } from "@/config/themes";
+import { useAvalancheForecast } from "@/hooks/useAvalancheForecast";
 import { useBuildInfo } from "@/hooks/useBuildInfo";
 import { useCameras } from "@/hooks/useCameras";
+import { useDayStripSnow } from "@/hooks/useDayStripSnow";
 import { useMapSelection } from "@/hooks/useMapSelection";
 import { useMapViewState } from "@/hooks/useMapViewState";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
@@ -14,10 +23,12 @@ import { useMobileShellState } from "@/hooks/useMobileShellState";
 import { usePointForecast } from "@/hooks/usePointForecast";
 import { useRegobs } from "@/hooks/useRegobs";
 import { useRoadWeather } from "@/hooks/useRoadWeather";
+import { useSelectedDay } from "@/hooks/useSelectedDay";
 import { useSnowAutoEnable } from "@/hooks/useSnowAutoEnable";
 import { useSnowLayer } from "@/hooks/useSnowLayer";
 import { useStations } from "@/hooks/useStations";
 import { useTerrain3D } from "@/hooks/useTerrain3D";
+import { buildDayStrip } from "@/lib/day-strip";
 import {
   clampPitch,
   isTerrainExaggerated,
@@ -26,6 +37,7 @@ import {
 import type { MapViewState } from "@/lib/map-url";
 import { MapCanvas } from "@/components/map/MapCanvas";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
+import { DayStrip, HistoricDayBanner } from "@/components/shell/DayStrip";
 import {
   DesktopMapControlsSlot,
   DesktopMapOverlays,
@@ -41,8 +53,8 @@ interface SogndalMapProps {
 }
 
 /**
- * Sammensetning av én fast MapLibre-instans, tema-/datahooks, webskall (>= 1024 px)
- * og mobilskall (< 1024 px) med bunnark i tre høyder.
+ * Sammensetning av én fast MapLibre-instans, felles dagvelger (`DayStrip`),
+ * tema-/datahooks, webskall (>= 1024 px) og mobilskall (< 1024 px).
  */
 export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -52,6 +64,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
   const isDesktop = useIsDesktop();
   const [tileWarning, setTileWarning] = useState<string | null>(null);
+  const [mapLoaded, setMapLoaded] = useState(false);
   const buildInfo = useBuildInfo();
 
   const {
@@ -63,11 +76,27 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     toggleFeatureLayer,
     setBasemap,
     setTheme,
+    setSelectedDayParam,
     toggleOverlayLayer,
     changeOverlayOpacity,
     toggleHillshade,
     resetCameraToSogndal,
   } = useMapViewState();
+
+  const dayState = useSelectedDay({ onCommitDayToUrl: setSelectedDayParam });
+  const {
+    todayOslo,
+    selectedDay,
+    selectedDayRef,
+    isToday,
+    isHistoric,
+    setSelectedDay,
+    commitSelectedDayToUrl,
+    goToToday,
+    applyInitialDay,
+  } = dayState;
+
+  const forecast = useAvalancheForecast(selectedDay);
 
   const activeTheme = resolveMapTheme(viewState);
   const stationsEnabled = viewState.featureLayers.includes("stations");
@@ -146,11 +175,60 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     styleLoadedRef,
     enabled: snowEnabled,
     onToggleEnabled: onToggleSnowLayer,
+    todayOslo,
+    selectedDay,
+    selectedDayRef,
+    onSelectDay: setSelectedDay,
+    onCommitDayToUrl: commitSelectedDayToUrl,
     selection,
     pointMode,
     onSelectSnowPoint,
     onClearSnowSelection,
   });
+  const { stopPlayback } = snow;
+
+  const handleSelectDayFromUi = useCallback(
+    (day: string) => {
+      stopPlayback();
+      setSelectedDay(day);
+    },
+    [stopPlayback, setSelectedDay],
+  );
+  const handleGoToToday = useCallback(() => {
+    stopPlayback();
+    goToToday();
+  }, [stopPlayback, goToToday]);
+
+  const dayStripSnow = useDayStripSnow({
+    mapLoaded,
+    todayOslo,
+    selection,
+    pointMode,
+    snowPointData: snow.snowPointData,
+    snowPointLoading: snow.snowPointLoading,
+  });
+
+  const dayStripItems = useMemo(
+    () =>
+      buildDayStrip({
+        today: todayOslo,
+        forecast: forecast.data,
+        forecastLoading: forecast.loading,
+        forecastError: Boolean(forecast.error),
+        snowDaily: dayStripSnow.daily,
+        snowLoading: dayStripSnow.loading,
+        snowError: dayStripSnow.error,
+      }),
+    [
+      todayOslo,
+      forecast.data,
+      forecast.loading,
+      forecast.error,
+      dayStripSnow.daily,
+      dayStripSnow.loading,
+      dayStripSnow.error,
+    ],
+  );
 
   const onSelectObservationId = useCallback(
     (regId: number) => select({ kind: "observation", regId }),
@@ -264,10 +342,15 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     (initial: MapViewState) => {
       recordInitialUrl(initial);
       applyInitialState(initial);
+      applyInitialDay(initial.selectedDay);
       updateLiveAngles(initial.pitch, initial.bearing);
     },
-    [recordInitialUrl, applyInitialState, updateLiveAngles],
+    [recordInitialUrl, applyInitialState, applyInitialDay, updateLiveAngles],
   );
+
+  const handleMapLoaded = useCallback(() => {
+    setMapLoaded(true);
+  }, []);
 
   const handleSelectWeatherPointFromMap = useCallback(
     (lat: number, lon: number) => fetchWeatherForPoint({ lat, lon }),
@@ -333,6 +416,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     terrain,
     pointForecast,
     snowEnabled,
+    selectedDay,
+    todayOslo,
     onClearObservationSelection: () => {
       onClearObservationSelection();
       mobile.collapseSheetOnMobile();
@@ -356,6 +441,11 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
   const themePanels = buildDesktopThemePanels({
     viewState,
+    forecast,
+    selectedDay,
+    todayOslo,
+    isToday,
+    isHistoric,
     snowEnabled,
     regobsEnabled,
     stationsEnabled,
@@ -392,12 +482,26 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const terrainExaggerated =
     viewState.terrain3d && isTerrainExaggerated(terrain.terrainExaggeration);
 
+  const historicBanner = isHistoric ? (
+    <HistoricDayBanner selectedDay={selectedDay} onGoToToday={handleGoToToday} />
+  ) : null;
+
+  const dayStripProps = {
+    items: dayStripItems,
+    selectedDay,
+    onSelectDay: handleSelectDayFromUi,
+    referencePlaceName: dayStripSnow.placeName,
+    snowLoading: dayStripSnow.loading,
+  };
+
   return (
     <DesktopShell
       isDesktop={isDesktop}
       activeTheme={activeTheme}
       onSelectTheme={handleSetTheme}
       authSlot={topLeftExtra}
+      panelHeaderExtra={<DayStrip {...dayStripProps} variant="desktop" />}
+      historicBannerSlot={historicBanner}
       themePanels={themePanels}
       mainStyle={mobile.mobileMainStyle}
       hideScaleControl={mobile.hideScaleControl}
@@ -446,6 +550,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           landscapeCollapsed={mobile.landscapeCollapsed}
           onToggleLandscapeCollapsed={mobile.handleToggleLandscapeCollapsed}
           authSlot={topLeftExtra}
+          sheetHeaderExtra={<DayStrip {...dayStripProps} variant="mobile" />}
+          historicBannerSlot={historicBanner}
           themePanels={themePanels}
           kartvalgOpen={mobile.kartvalgOpen}
           onToggleKartvalg={mobile.handleToggleKartvalg}
@@ -508,6 +614,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         camerasRefs={cameras.camerasMapRefs}
         roadWeatherRefs={roadWeather.roadWeatherMapRefs}
         onInitialState={handleInitialState}
+        onMapLoaded={handleMapLoaded}
         onCommitCamera={commitCameraToStateAndUrl}
         onMoveAngles={updateLiveAngles}
         onTileError={handleTileError}

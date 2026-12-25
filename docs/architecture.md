@@ -53,11 +53,11 @@ playground_sogn/
 ├── src/
 │   ├── app/                  # Next.js App Router (sider og API-ruter)
 │   │   └── api/              # Server-side proxy/caching mot eksterne API-er og auth
-│   ├── components/           # UI-, skall-, tema- og kartkomponenter (themes/AvalancheTheme, shell/DesktopShell, ThemeNav, MapControls, MobileShell, MobileDialogs, MobileKartvalgPanel, BottomSheet, BottomNav; MapLibre, paneler, AuthStatus)
-│   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er, temaer)
+│   ├── components/           # UI-, skall-, tema- og kartkomponenter (themes/AvalancheTheme, SnowTheme, WeatherTheme, CameraTheme, shell/DesktopShell, DayStrip, ThemeNav, MapControls, MobileShell, MobileDialogs, MobileKartvalgPanel, BottomSheet, BottomNav; MapLibre, paneler, AuthStatus)
+│   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er, temaer, DAY_STRIP_REFERENCE_SPOT_ID)
 │   ├── db/                   # Drizzle ORM skjema, klient og migreringskjører
-│   ├── hooks/                # Kart-, skall- og datahooks (useAvalancheForecast, useMediaQuery, useVisualViewport, useMobileShellState, useMapSelection, useMapViewState, usePointForecast, useSnowLayer, useRegobs, useCameras, useRoadWeather, useStations, useTerrain3D, useTodayOslo, useBuildInfo)
-│   ├── lib/                  # Felles hjelpere (cache, auth/JWT, kartlagrekkefølge, orbit-drag, URL-tilstand, avalanche/expositions, ui/sheet, fetch med retry)
+│   ├── hooks/                # Kart-, skall- og datahooks (useSelectedDay, useDayStripSnow, useAvalancheForecast, useMediaQuery, useVisualViewport, useMobileShellState, useMapSelection, useMapViewState, usePointForecast, useSnowLayer, useRegobs, useCameras, useRoadWeather, useStations, useTerrain3D, useTodayOslo, useBuildInfo)
+│   ├── lib/                  # Felles hjelpere (cache, auth/JWT, day-strip, kartlagrekkefølge, orbit-drag, URL-tilstand inkl. dag=, avalanche/expositions, ui/sheet, fetch med retry)
 │   └── types/                # Delte TypeScript-typer/kontrakter (inkl. felles MapSelection)
 ├── drizzle/                  # Versjonerte SQL-migreringer (PostGIS + tabeller)
 ├── scripts/                  # Drift- og seed-scripts (med prod-guardrails)

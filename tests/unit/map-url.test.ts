@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MAP_VIEW_STATE,
   parseMapStateFromSearchParams,
+  parseSelectedDayParam,
   resolveHillshade,
   serializeMapStateToSearchParams,
+  serializeSelectedDayParam,
 } from "@/lib/map-url";
 
 describe("map-url serialization", () => {
@@ -43,8 +45,54 @@ describe("map-url serialization", () => {
     expect(params.get("p")).toBe("58");
     expect(params.get("b")).toBe("-45");
     expect(params.get("skygge")).toBeNull();
+    expect(params.get("dag")).toBeNull();
 
     expect(parseMapStateFromSearchParams(params)).toEqual(state);
+  });
+
+  it("serializes and parses dag=YYYY-MM-DD (today, future, historic, invalid, out of range, next day)", () => {
+    const today = "2026-12-25";
+
+    // Today is omitted from URL and parses to undefined
+    expect(parseSelectedDayParam(today, today)).toBeUndefined();
+    expect(serializeSelectedDayParam(today, today)).toBeNull();
+    expect(
+      serializeMapStateToSearchParams(
+        { ...DEFAULT_MAP_VIEW_STATE, selectedDay: today },
+        today,
+      ).toString(),
+    ).toBe("");
+
+    // Future day round-trips and preserves ordering after tema
+    const future = "2026-12-27";
+    const futureParams = serializeMapStateToSearchParams(
+      { ...DEFAULT_MAP_VIEW_STATE, theme: "snow", selectedDay: future },
+      today,
+    );
+    expect(futureParams.toString()).toBe("tema=sno&dag=2026-12-27");
+    expect(parseMapStateFromSearchParams(futureParams, today).selectedDay).toBe(future);
+
+    // Same shared link opened on 2026-12-27 resolves cleanly to today (undefined -> todayOslo)
+    expect(parseMapStateFromSearchParams(futureParams, future).selectedDay).toBeUndefined();
+
+    // Historic day inside seNorge range round-trips
+    const historic = "2026-12-18";
+    const histParams = serializeMapStateToSearchParams(
+      { ...DEFAULT_MAP_VIEW_STATE, selectedDay: historic },
+      today,
+    );
+    expect(histParams.toString()).toBe("dag=2026-12-18");
+    expect(parseMapStateFromSearchParams(histParams, today).selectedDay).toBe(historic);
+
+    // Invalid and out-of-range dates are ignored
+    expect(parseSelectedDayParam("+2", today)).toBeUndefined();
+    expect(parseSelectedDayParam("2026-02-30", today)).toBeUndefined();
+    expect(parseSelectedDayParam("1959-12-31", today)).toBeUndefined();
+    expect(parseSelectedDayParam("2027-01-04", today)).toBeUndefined();
+    expect(parseMapStateFromSearchParams("dag=2026-02-30", today)).toEqual(
+      DEFAULT_MAP_VIEW_STATE,
+    );
+    expect(serializeSelectedDayParam("2027-01-04", today)).toBeNull();
   });
 
   it("serializes and parses skygge=1 for hillshade without polluting default URL", () => {
@@ -108,7 +156,7 @@ describe("map-url serialization", () => {
 
   it("falls back to defaults on non-numeric and invalid 3D parameters", () => {
     const parsed = parseMapStateFromSearchParams(
-      "lat=abc&lng=def&z=ghi&so=xyz&ro=&3d=maybe&p=bad&b=nan&skygge=nope",
+      "lat=abc&lng=def&z=ghi&so=xyz&ro=&3d=maybe&p=bad&b=nan&skygge=nope&dag=bad",
     );
     expect(parsed).toEqual(DEFAULT_MAP_VIEW_STATE);
   });

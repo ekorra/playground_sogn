@@ -17,6 +17,7 @@ import {
   formatWind,
   shouldShowWindGust,
 } from "@/lib/format";
+import { formatNorwegianWeekdayDate } from "@/lib/snow/snow-ui";
 import { joinClasses } from "@/lib/ui/primitives";
 import { degreesToCompass, describeWeatherSymbol } from "@/lib/weather/symbols";
 import type {
@@ -27,6 +28,8 @@ import type {
 } from "@/types/weather";
 
 export interface WeatherThemeProps {
+  readonly selectedDay?: string;
+  readonly todayOslo?: string;
   readonly selectedSpotId: string | null;
   readonly onSelectSpot: (spot: SkiSpot) => void;
   readonly stationsEnabled: boolean;
@@ -53,24 +56,22 @@ const SORTED_SKI_SPOTS: readonly SkiSpot[] = [...SOGNDAL_SKI_SPOTS].sort(
 
 function pickSpotSummary(
   spotWeather: SpotWeather | undefined,
-  todayOslo: string,
+  targetDay: string,
 ): WeatherDaySummary | null {
   if (!spotWeather || spotWeather.status !== "ok" || spotWeather.days.length === 0) {
     return null;
   }
-  return (
-    spotWeather.days.find((day) => day.date === todayOslo) ??
-    spotWeather.days[0] ??
-    null
-  );
+  return spotWeather.days.find((day) => day.date === targetDay) ?? null;
 }
 
 /**
- * Vær-tema (Spec 12, `task-024`): sammenlign de sju toppene/skistedene (høyest først)
- * med lazy henting fra `GET /api/weather/spots`, samt lagbrytere for Frost og Vegvær
- * og inline liste over Frost-målestasjoner når laget er slått på.
+ * Vær-tema (Spec 12 & Spec 13, `task-024` / `task-028`): sammenlign de sju
+ * toppene/skistedene (høyest først) for valgt dag fra `GET /api/weather/spots`,
+ * samt lagbrytere for Frost og Vegvær og inline liste over Frost-målestasjoner.
  */
 export function WeatherTheme({
+  selectedDay,
+  todayOslo,
   selectedSpotId,
   onSelectSpot,
   stationsEnabled,
@@ -90,7 +91,11 @@ export function WeatherTheme({
   roadWeatherStale,
   roadWeatherError,
 }: WeatherThemeProps) {
-  const todayOslo = useTodayOslo();
+  const fallbackTodayOslo = useTodayOslo();
+  const effectiveTodayOslo = todayOslo ?? fallbackTodayOslo;
+  const effectiveSelectedDay = selectedDay ?? effectiveTodayOslo;
+  const isHistoric = effectiveSelectedDay < effectiveTodayOslo;
+  const isToday = effectiveSelectedDay === effectiveTodayOslo;
   const [spotsData, setSpotsData] = useState<SpotWeatherResponse | null>(null);
   const [spotsLoading, setSpotsLoading] = useState(true);
   const [spotsError, setSpotsError] = useState<string | null>(null);
@@ -160,7 +165,11 @@ export function WeatherTheme({
         </div>
 
         <p className="text-[13px] leading-snug text-muted">
-          Sortert høyest først. Velg et sted for å fly kartet dit og se timesvarsel.
+          {isHistoric
+            ? "Historisk værvarsel er ikke tilgjengelig fra MET."
+            : isToday
+              ? "Sortert høyest først. Velg et sted for å fly kartet dit og se timesvarsel."
+              : `Sortert høyest først. Varsel for ${formatNorwegianWeekdayDate(effectiveSelectedDay)}.`}
         </p>
 
         {spotsLoading ? (
@@ -185,7 +194,8 @@ export function WeatherTheme({
             const isSelected = selectedSpotId === spot.id;
             const spotWeather = spotWeatherById.get(spot.id);
             const isSpotError = spotWeather?.status === "error";
-            const summary = pickSpotSummary(spotWeather, todayOslo);
+            const summary = pickSpotSummary(spotWeather, effectiveSelectedDay);
+            const isMissingDay = spotWeather?.status === "ok" && summary === null;
             const symbolMeta = summary ? describeWeatherSymbol(summary.symbolCode) : null;
             const tempValue = summary
               ? (summary.temperatureMaxC ?? summary.temperatureMinC)
@@ -211,7 +221,7 @@ export function WeatherTheme({
                     windGustMs: summary.gustMaxMs,
                     windDirection: compass,
                   })
-                : `${spot.name}, ${spot.elevationM} moh., ${spotsLoading ? "laster værvarsel" : "ingen varseldata"}`;
+                : `${spot.name}, ${spot.elevationM} moh., ${spotsLoading ? "laster værvarsel" : "ingen varseldata for valgt dag"}`;
 
             return (
               <li key={spot.id}>
@@ -254,6 +264,15 @@ export function WeatherTheme({
                       )}
                     >
                       Ikke tilgjengelig
+                    </span>
+                  ) : isMissingDay ? (
+                    <span
+                      className={joinClasses(
+                        "shrink-0 text-[13px] font-medium",
+                        isSelected ? "text-on-ink-muted" : "text-muted",
+                      )}
+                    >
+                      Ingen data
                     </span>
                   ) : (
                     <>

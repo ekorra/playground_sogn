@@ -29,6 +29,7 @@ const CAMERA_TYPE_OPTIONS: readonly SegmentedOption<CameraSourceFilter>[] = [
 ];
 
 export interface CameraThemeProps {
+  readonly isToday?: boolean;
   readonly camerasEnabled: boolean;
   readonly onToggleCameras: () => void;
   readonly cameraSourceFilter: CameraSourceFilter;
@@ -64,6 +65,7 @@ export interface CameraThemeProps {
  * flere retninger og separat «Vis i kartet»-seksjon med vegværstasjoner.
  */
 export function CameraTheme({
+  isToday = true,
   camerasEnabled,
   onToggleCameras,
   cameraSourceFilter,
@@ -109,6 +111,12 @@ export function CameraTheme({
 
   return (
     <section aria-label="Kameraer og vegvær" className="space-y-4 text-ink">
+      {!isToday ? (
+        <StatusNote tone="empty">
+          Kameraene viser nå, ikke valgt dag.
+        </StatusNote>
+      ) : null}
+
       <div className="space-y-2.5">
         <SegmentedControl
           label="Type"

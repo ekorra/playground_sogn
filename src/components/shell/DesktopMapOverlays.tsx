@@ -10,7 +10,7 @@ import { MapLegend } from "@/components/map/MapLegend";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
 import { MapControls } from "@/components/shell/MapControls";
 import { Icon } from "@/components/ui/Icon";
-import { SnowLayerControls } from "@/components/snow/SnowLayerControls";
+import type { SnowLayerControls } from "@/components/snow/SnowLayerControls";
 import { AvalancheTheme } from "@/components/themes/AvalancheTheme";
 import { CameraTheme } from "@/components/themes/CameraTheme";
 import { SnowTheme } from "@/components/themes/SnowTheme";
@@ -18,6 +18,7 @@ import { WeatherTheme } from "@/components/themes/WeatherTheme";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
 import type { SkiSpot } from "@/config/ski-spots";
 import type { MapThemeId } from "@/config/themes";
+import type { UseAvalancheForecastResult } from "@/hooks/useAvalancheForecast";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
 import type { useCameras } from "@/hooks/useCameras";
 import type { usePointForecast } from "@/hooks/usePointForecast";
@@ -56,7 +57,7 @@ export interface PanelGroups {
   >;
   readonly cameraThemeProps: Omit<
     React.ComponentProps<typeof CameraTheme>,
-    "camerasEnabled" | "weatherEnabled"
+    "camerasEnabled" | "weatherEnabled" | "isToday"
   >;
   readonly terrainControlsProps: Omit<
     React.ComponentProps<typeof Terrain3DControls>,
@@ -77,6 +78,8 @@ export function buildPanelGroups(params: {
   readonly terrain: ReturnType<typeof useTerrain3D>;
   readonly pointForecast: ReturnType<typeof usePointForecast>;
   readonly snowEnabled: boolean;
+  readonly selectedDay: string;
+  readonly todayOslo: string;
   readonly onClearObservationSelection: () => void;
   readonly onClearWeather: () => void;
   readonly onClearRoadStationSelection: () => void;
@@ -90,6 +93,8 @@ export function buildPanelGroups(params: {
     terrain,
     pointForecast,
     snowEnabled,
+    selectedDay,
+    todayOslo,
     onClearObservationSelection,
     onClearWeather,
     onClearRoadStationSelection,
@@ -109,13 +114,11 @@ export function buildPanelGroups(params: {
     },
     snowControlsProps: {
       onToggleEnabled: snow.handleToggleSnow,
-      mode: snow.snowMode,
-      onChangeMode: snow.handleChangeSnowMode,
       theme: snow.snowTheme,
       onChangeTheme: snow.handleChangeSnowTheme,
-      todayOslo: snow.todayOslo,
+      todayOslo,
       sliderDates: snow.snowSliderDates,
-      selectedDate: snow.snowSelectedDate,
+      selectedDate: selectedDay,
       onSelectDate: snow.handleSelectSnowDate,
       playing: snow.snowPlaying,
       onTogglePlaying: snow.handleToggleSnowPlaying,
@@ -207,14 +210,15 @@ export function buildPanelGroups(params: {
       forecastError: pointForecast.forecastError,
       onRequestStationForecast: pointForecast.handleRequestStationForecast,
       onCloseWeather: onClearWeather,
+      selectedDay,
+      todayOslo,
       selectedWeatherStation: roadWeather.selectedWeatherStation,
       roadWeatherLoading: roadWeather.weatherLoading,
       onRefreshRoadWeather: roadWeather.handleRefreshWeather,
       onCloseRoadWeather: onClearRoadStationSelection,
       snowEnabled,
       selectedSnowCoords: snow.selectedSnowCoords,
-      snowMode: snow.snowMode,
-      snowSelectedDate: snow.snowSelectedDate,
+      snowSelectedDate: selectedDay,
       snowPointData: snow.snowPointData,
       snowPointLoading: snow.snowPointLoading,
       snowPointError: snow.snowPointError,
@@ -227,11 +231,15 @@ export function buildPanelGroups(params: {
 }
 
 /**
- * Bygger de fire temapanelene for `DesktopShell` slik at Wave 5 kan erstatte
- * ett tema om gangen med minimal konfliktrisiko.
+ * Bygger de fire temapanelene for både web- og mobilskall med felles `selectedDay`.
  */
 export function buildDesktopThemePanels(params: {
   readonly viewState: MapViewState;
+  readonly forecast: UseAvalancheForecastResult;
+  readonly selectedDay: string;
+  readonly todayOslo: string;
+  readonly isToday: boolean;
+  readonly isHistoric: boolean;
   readonly snowEnabled: boolean;
   readonly regobsEnabled: boolean;
   readonly stationsEnabled: boolean;
@@ -245,6 +253,11 @@ export function buildDesktopThemePanels(params: {
 }): Record<MapThemeId, ReactNode> {
   const {
     viewState,
+    forecast,
+    selectedDay,
+    todayOslo,
+    isToday,
+    isHistoric,
     snowEnabled,
     regobsEnabled,
     stationsEnabled,
@@ -260,6 +273,8 @@ export function buildDesktopThemePanels(params: {
   return {
     avalanche: (
       <AvalancheTheme
+        forecast={forecast}
+        isHistoric={isHistoric}
         activeLayers={viewState.layers}
         onToggleLayer={onToggleLayer}
         steepnessOpacity={viewState.steepnessOpacity}
@@ -286,6 +301,8 @@ export function buildDesktopThemePanels(params: {
     ),
     weather: (
       <WeatherTheme
+        selectedDay={selectedDay}
+        todayOslo={todayOslo}
         selectedSpotId={selectedSpotId}
         onSelectSpot={onSelectSkiSpot}
         stationsEnabled={stationsEnabled}
@@ -300,6 +317,7 @@ export function buildDesktopThemePanels(params: {
     ),
     cameras: (
       <CameraTheme
+        isToday={isToday}
         camerasEnabled={camerasEnabled}
         weatherEnabled={weatherEnabled}
         {...groups.cameraThemeProps}

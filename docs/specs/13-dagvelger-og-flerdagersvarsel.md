@@ -1,6 +1,6 @@
 # Spec 13: Felles dagvelger og flerdagers værvarsel
 
-**Status:** Planned  
+**Status:** Implemented (`task-027` og `task-028`)  
 **Fase:** 1 / 2 (UX)  
 **Backlog:** `task-027` (API), `task-028` (UI)  
 **Forutsetter:** Spec 11 (`useTodayOslo`), Spec 12 (skall og temaer)
@@ -14,14 +14,20 @@ Brukeren velger **én dag**, og skredvarsel, snøkart, snødybde og vær gjelder
 | :--- | :--- | :--- |
 | Varsom | I dag + 2 dager (`VARSOM_FORECAST_DAYS = 3`) | Siste dag kan være tendens (`isTendency`) med færre detaljer |
 | seNorge `sd` / `sdfsw` | 1960 → i dag + 9 dager | Se «Snødøgnet» |
-| MET Locationforecast | Timesoppløsning ca. 60 timer, deretter 6-timerssteg til ca. 10 dager | `/api/weather` kutter i dag etter 24 steg |
+| MET Locationforecast | Timesoppløsning ca. 60 timer, deretter 6-timerssteg til ca. 10 dager | `/api/weather` leverer `hourly` (24 steg) + `days[]` |
 | Regobs | Historikk | Følger ikke valgt dag |
 | Kamera, Frost, vegvær | Nå | Følger ikke valgt dag |
 
 UI-et skal aldri fylle hull med gjetninger. Manglende dekning vises som manglende.
 
-### Snødøgnet
-Nedbørdøgnet for målingene bak snøkartene går fra kl. 07 til kl. 07 og føres på dagen det slutter. `sdfsw` for søndag gjelder da snø fra lørdag kl. 07 til søndag kl. 07. **Kontroller dette mot dokumentasjonen for NVE GTS før implementering.** Stemmer det, skal hjelpeteksten si: «Nysnø siste døgn frem til kl. 07.»
+### Snødøgnet (verifisert mot `senorge.no/compare`, 2026-12-25)
+- **Kilde 1 — `https://www.senorge.no/compare`** (hentet via søkesnippets 2026-12-25):
+  - **Snødybde (`sd`):** *«Kartet viser snødybden kl 07 denne dagen.»*
+  - **Nysnødybde (`sdfsw`):** *«Kartet viser hvor mye snø som har kommet eller kommer denne dagen (til kl 07 neste dag), målt i centimeter snødybde.»*
+  - Tilsvarende gjelder for `fsw` (Nysnø), Nysnø og regn og Snøsmelting (*«denne dagen (til kl 07 neste dag)»*), mens tilstandslag som Skiføre, Snølast og Snømengde gjelder *«kl 07 denne dagen»*.
+- **Kilde 2 — `https://api.nve.no/doc/gridtimeseries-data-gts/`** (hentet via søkesnippets 2026-12-25): dokumenterer responsfeltene (`Theme`, `FullName`, `NoDataValue`, `X`, `Y`, `StartDate`, `EndDate`, `PrognoseStartDate`, `Unit`, `TimeResolution`, `Altitude`, `Data`), men angir ikke selv klokkeslettgrensen for `sdfsw`.
+- **Begrensning i remote VM:** Direkte oppslag mot `api.nve.no` / `gts.nve.no` feilet med DNS-feil i sandkassen, og `senorge.no` svarte ikke på direkte HTTP-henting. Hvis det er ønskelig å dobbeltsjekke rå GTS-tidsstempler mot live API senere, kan `StartDate`/verdiovergang sammenlignes direkte mot `senorge.no/compare`.
+- **Hjelpetekst i UI (`DAY_STRIP_SNOW_DAY_NOTE`):** Ettersom `sdfsw` ifølge `senorge.no/compare` gjelder **fra kl. 07 denne dagen til kl. 07 neste dag** (og ikke *siste døgn frem til kl. 07*), sier hjelpeteksten: *«Nysnø gjelder fra kl. 07 denne dagen til kl. 07 neste dag (seNorge).»*
 
 ---
 
@@ -126,22 +132,22 @@ Modusvalget «Aggregert snø» / «Snø fremover» forsvinner fra UI-et, fordi v
 | Laster | Nøytral plassholder |
 | Henting feilet | «!» på grå flate, og `StatusNote` i Skred |
 
-- **Nysnø gjelder ett bestemt sted, og det skal stå i UI-et.** Når et punkt er valgt, brukes punktet. Ellers brukes et referansested (`DAY_STRIP_REFERENCE_SPOT_ID` i `src/config/ski-spots.ts`, forslag: `rindabotn`). Teksten under stripen er «Faregrad for Indre Sogn. Nysnø ved Rindabotn.» Skissene mangler stedsnavnet.
-- Nysnø hentes med ett kall til `/api/snow/point` for i dag til i dag + 9. Mangler data (for eksempel over vann), vises «–», ikke «0 cm».
-- Dagstripen erstatter dagfanene i `AvalancheForecastCard` og `+10 d` i `SnowLayerControls`.
+- **Nysnø gjelder ett bestemt sted, og det skal stå i UI-et.** Når et punkt er valgt, brukes punktet. Ellers brukes et referansested (`DAY_STRIP_REFERENCE_SPOT_ID = "rindabotn"` i `src/config/ski-spots.ts`, Kartverket «Rindabotnen» `61.29176, 6.9646, 644 moh.`). Teksten under stripen er «Faregrad for Indre Sogn. Nysnø ved Rindabotn.» samt snødøgn-forklaringen.
+- Nysnø hentes med ett kall til `/api/snow/point` for i dag til i dag + 9 etter at kartet er lastet (`onMapLoaded`). Mangler data (for eksempel over vann), vises «–», ikke «0 cm».
+- Dagstripen erstatter dagfanene i `AvalancheTheme`, egen tidslinje/modusvalg og `+10 d` i Snø.
 
 ### Historikk
 - Søylediagrammet i Snø kan velge dager bakover i tid. Da er ingen dag markert i stripen, og over innholdet står «Viser 18. desember» med knappen «Gå til i dag».
-- Avspilling i kartet flytter `selectedDay` hvert 900 ms gjennom perioden og stopper ved neste brukerhandling. Skredvarsel og vær hentes ikke på nytt under avspilling.
+- Avspilling i kartet flytter `selectedDay` hvert 900 ms gjennom perioden uten å skrive URL for hvert steg, skriver `dag=` når den stopper, og stopper ved neste brukerhandling. Skredvarsel og vær hentes ikke på nytt under avspilling.
 
 ### Tester
-- Enhet: serialisering av `dag`, valg av varsel for dag, oppbygging av stripen for alle tilstander i tabellen.
-- E2E (krever godkjenning): velg en dag og kontroller at faregrad, snøkartets dato og vær endres sammen. `avalanche.spec.ts` må slutte å forvente `role="tab"`.
+- Enhet: `tests/unit/day-strip.test.ts`, `tests/unit/map-url.test.ts`, `tests/unit/snow-dates.test.ts`, `tests/unit/avalanche-theme.test.ts`, `tests/unit/ski-spots.test.ts`.
+- E2E (godkjent av bruker): `e2e/tests/day-strip.spec.ts` og oppdaterte `avalanche.spec.ts`, `snow.spec.ts`, `weather.spec.ts`, `mobile-shell.spec.ts`.
 
 ## Akseptansekriterier
-- [ ] Ett dagvalg styrer skred, snøkart, snø i punkt og vær.
-- [ ] Dager uten dekning sier hva som mangler og hvorfor.
-- [ ] Nysnøtallet i stripen har alltid et oppgitt sted.
-- [ ] Delt lenke med `dag` åpner samme dag.
-- [ ] Listen i Vær viser alle sju steder for valgt dag med ett kall fra klienten.
-- [ ] Nedbør for dagen med overgang fra time- til 6-timerssteg er kontrollert mot en fixture med kjent fasit.
+- [x] Ett dagvalg styrer skred, snøkart, snø i punkt og vær.
+- [x] Dager uten dekning sier hva som mangler og hvorfor.
+- [x] Nysnøtallet i stripen har alltid et oppgitt sted.
+- [x] Delt lenke med `dag` åpner samme dag.
+- [x] Listen i Vær viser alle sju steder for valgt dag med ett kall fra klienten.
+- [x] Nedbør for dagen med overgang fra time- til 6-timerssteg er kontrollert mot en fixture med kjent fasit (`task-027`).

@@ -11,9 +11,11 @@ export interface DesktopShellProps {
   readonly activeTheme: MapThemeId;
   readonly onSelectTheme: (theme: MapThemeId) => void;
   readonly authSlot?: ReactNode;
-  /** Fremtidig plass for søkefelt (`task-030`) og dagstripe (`task-028`). */
+  /** Valgfri plass for søkefelt (`task-030`) og felles dagstripe (`task-028`). */
   readonly panelHeaderExtra?: ReactNode;
-  /** Temaspesifikke paneler slik at Wave 5 kan bytte ut ett tema om gangen. */
+  /** Historisk dag-banner («Viser …» + «Gå til i dag») over temainnholdet. */
+  readonly historicBannerSlot?: ReactNode;
+  /** Temaspesifikke paneler. */
   readonly themePanels: Readonly<Record<MapThemeId, ReactNode>>;
   readonly mapControls?: ReactNode;
   readonly mapOverlays?: ReactNode;
@@ -36,6 +38,7 @@ export function DesktopShell({
   onSelectTheme,
   authSlot,
   panelHeaderExtra,
+  historicBannerSlot,
   themePanels,
   mapControls,
   mapOverlays,
@@ -78,6 +81,8 @@ export function DesktopShell({
             className="min-h-0 flex-1 overflow-y-auto px-5 py-4"
           >
             <div className="space-y-4">
+              {historicBannerSlot}
+
               <h2
                 id={panelHeadingId}
                 className="text-[20px] font-extrabold leading-tight text-ink"

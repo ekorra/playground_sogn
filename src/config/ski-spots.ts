@@ -80,3 +80,14 @@ export const SOGNDAL_SKI_SPOTS: readonly SkiSpot[] = [
     sourceNote: "Kartverket stedsnavn og høydedata (2026-12-25).",
   },
 ] as const;
+
+/** Standard referansested for nysnø i felles dagstripe når intet punkt er valgt (Spec 13, task-028). */
+export const DAY_STRIP_REFERENCE_SPOT_ID = "rindabotn" as const;
+
+export function getDayStripReferenceSpot(): SkiSpot {
+  return (
+    SOGNDAL_SKI_SPOTS.find((spot) => spot.id === DAY_STRIP_REFERENCE_SPOT_ID) ??
+    SOGNDAL_SKI_SPOTS[0]
+  );
+}
+

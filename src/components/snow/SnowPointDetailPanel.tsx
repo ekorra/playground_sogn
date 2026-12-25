@@ -10,11 +10,10 @@ import {
   formatSnowCoord,
   formatSnowDeltaCm,
 } from "@/lib/snow/snow-ui";
-import type { SnowMapMode, SnowPointResponse } from "@/types/snow";
+import type { SnowPointResponse } from "@/types/snow";
 
 interface SnowPointDetailPanelProps {
   readonly coords: { readonly lat: number; readonly lng: number };
-  readonly mode: SnowMapMode;
   readonly selectedDate: string;
   readonly data: SnowPointResponse | null;
   readonly loading: boolean;
@@ -36,7 +35,6 @@ function formatDeltaCm(value: number | null): string {
 
 export function SnowPointDetailPanel({
   coords,
-  mode,
   selectedDate,
   data,
   loading,
@@ -47,10 +45,7 @@ export function SnowPointDetailPanel({
   onClose,
   embedded = false,
 }: SnowPointDetailPanelProps) {
-  const selectedDay = data?.daily.find((day) => day.date === selectedDate) ?? null;
-  const fallbackDay =
-    data && data.daily.length > 0 ? data.daily[data.daily.length - 1] : null;
-  const activeDay = selectedDay ?? fallbackDay;
+  const activeDay = data?.daily.find((day) => day.date === selectedDate) ?? null;
 
   return (
     <aside
@@ -67,7 +62,7 @@ export function SnowPointDetailPanel({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="rounded-full border border-line bg-fill px-2.5 py-0.5 text-xs font-semibold text-ink">
-                {mode === "forecast" ? "Snø fremover" : "Aggregert snø"}
+                {activeDay?.isForecast ? "Prognose" : "Beregnet"}
               </span>
               {data?.stale ? (
                 <span className="rounded-full border border-outline bg-fill px-2.5 py-0.5 text-xs font-semibold text-ink">

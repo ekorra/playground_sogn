@@ -6,7 +6,7 @@ import { VegvesenWeatherDetailPanel } from "@/components/vegvesen/VegvesenWeathe
 import { WeatherDetailPanel } from "@/components/weather/WeatherDetailPanel";
 import { joinClasses } from "@/lib/ui/primitives";
 import type { RegobsObservationFeature } from "@/types/avalanche";
-import type { SnowMapMode, SnowPointResponse } from "@/types/snow";
+import type { SnowPointResponse } from "@/types/snow";
 import type { VegvesenWeatherFeature } from "@/types/vegvesen";
 import type {
   PointWeatherForecast,
@@ -23,13 +23,14 @@ interface MapDetailPanelProps {
   readonly forecastError: string | null;
   readonly onRequestStationForecast: (station: WeatherStationObservation) => void;
   readonly onCloseWeather: () => void;
+  readonly selectedDay?: string;
+  readonly todayOslo?: string;
   readonly selectedWeatherStation: VegvesenWeatherFeature | null;
   readonly roadWeatherLoading: boolean;
   readonly onRefreshRoadWeather: () => void;
   readonly onCloseRoadWeather: () => void;
   readonly snowEnabled: boolean;
   readonly selectedSnowCoords: { readonly lat: number; readonly lng: number } | null;
-  readonly snowMode: SnowMapMode;
   readonly snowSelectedDate: string;
   readonly snowPointData: SnowPointResponse | null;
   readonly snowPointLoading: boolean;
@@ -54,13 +55,14 @@ export function MapDetailPanel({
   forecastError,
   onRequestStationForecast,
   onCloseWeather,
+  selectedDay,
+  todayOslo,
   selectedWeatherStation,
   roadWeatherLoading,
   onRefreshRoadWeather,
   onCloseRoadWeather,
   snowEnabled,
   selectedSnowCoords,
-  snowMode,
   snowSelectedDate,
   snowPointData,
   snowPointLoading,
@@ -102,6 +104,8 @@ export function MapDetailPanel({
           station={selectedStation}
           onRequestStationForecast={onRequestStationForecast}
           onClose={onCloseWeather}
+          selectedDay={selectedDay}
+          todayOslo={todayOslo}
           embedded={embedded}
         />
       </div>
@@ -125,7 +129,6 @@ export function MapDetailPanel({
       <div className={wrapperClass}>
         <SnowPointDetailPanel
           coords={selectedSnowCoords}
-          mode={snowMode}
           selectedDate={snowSelectedDate}
           data={snowPointData}
           loading={snowPointLoading}

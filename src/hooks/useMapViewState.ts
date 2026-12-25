@@ -98,6 +98,21 @@ export function useMapViewState() {
     [updateState],
   );
 
+  const setSelectedDayParam = useCallback(
+    (selectedDay: string | undefined) => {
+      updateState((prev) => {
+        if (prev.selectedDay === selectedDay) return prev;
+        if (!selectedDay) {
+          const rest = { ...prev };
+          delete (rest as { selectedDay?: string }).selectedDay;
+          return rest;
+        }
+        return { ...prev, selectedDay };
+      });
+    },
+    [updateState],
+  );
+
   const toggleOverlayLayer = useCallback(
     (layerId: OverlayLayerId) => {
       updateState((prev) => {
@@ -149,6 +164,7 @@ export function useMapViewState() {
     toggleFeatureLayer,
     setBasemap,
     setTheme,
+    setSelectedDayParam,
     toggleOverlayLayer,
     changeOverlayOpacity,
     toggleHillshade,

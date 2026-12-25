@@ -1,5 +1,5 @@
 import type { LegendItem } from "@/config/map-layers";
-import type { SnowLayerTheme, SnowMapMode } from "@/types/snow";
+import type { SnowLayerTheme } from "@/types/snow";
 
 /**
  * Verifiserte detaljer fra NVE seNorge Snø og klima WMS `GetCapabilities` (2026-12-23):
@@ -91,8 +91,4 @@ export const SENORGE_SDFSW_LEGEND: readonly LegendItem[] = [
 
 export function isSnowLayerTheme(value: string): value is SnowLayerTheme {
   return value === "sd" || value === "sdfsw";
-}
-
-export function isSnowMapMode(value: string): value is SnowMapMode {
-  return value === "aggregated" || value === "forecast";
 }

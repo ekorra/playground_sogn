@@ -11,6 +11,7 @@ import { LayerSwitch } from "@/components/ui/LayerSwitch";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SnowBars } from "@/components/ui/SnowBars";
 import { StatusNote } from "@/components/ui/StatusNote";
+import { DAY_STRIP_SNOW_DAY_NOTE } from "@/lib/day-strip";
 import {
   diffDaysInclusive,
   formatNorwegianDateShort,
@@ -20,12 +21,10 @@ import {
   formatNorwegianWeekdayDate,
   formatSnowCm,
   formatSnowCoord,
-  resolveActiveSnowBarIndex,
 } from "@/lib/snow/snow-ui";
 import { joinClasses } from "@/lib/ui/primitives";
 import type {
   SnowLayerTheme,
-  SnowMapMode,
   SnowPointResponse,
   SnowPresetId,
 } from "@/types/snow";
@@ -33,8 +32,6 @@ import type {
 export interface SnowThemeProps {
   readonly enabled: boolean;
   readonly onToggleEnabled: () => void;
-  readonly mode: SnowMapMode;
-  readonly onChangeMode: (mode: SnowMapMode) => void;
   readonly theme: SnowLayerTheme;
   readonly onChangeTheme: (theme: SnowLayerTheme) => void;
   readonly todayOslo: string;
@@ -68,16 +65,8 @@ const SNOW_THEME_OPTIONS: readonly {
   { value: "sdfsw", label: "Nysnø per døgn" },
 ];
 
-const SNOW_MODE_OPTIONS: readonly {
-  readonly value: SnowMapMode;
-  readonly label: string;
-}[] = [
-  { value: "aggregated", label: "Aggregert snø" },
-  { value: "forecast", label: "Snø fremover" },
-];
-
 const QUICK_PRESET_OPTIONS: readonly {
-  readonly id: Exclude<SnowPresetId, "forecast10d">;
+  readonly id: SnowPresetId;
   readonly label: string;
 }[] = [
   { id: "10d", label: "10 dager" },
@@ -97,19 +86,12 @@ function getDateStatusLabel(selectedDate: string, todayOslo: string): string {
 }
 
 /**
- * Snø-temaet (Spec 12, `task-023`):
- * 1. Hva kartet viser (`Snødybde` / `Nysnø per døgn`)
- * 2. Hovedsvar (beregnet snødybde i cm på valgt sted og dag)
- * 3. Søylediagram (`SnowBars`) eller enkel datoslider når intet punkt er valgt
- * 4. Tilbakeblikk (10 dager, 30 dager, Sesong, Egne datoer + modusknapper til `task-028`)
- * 5. Summer og sammenfoldet dag-for-dag tabell
- * 6. Vis i kartet (lagbryter, styrke og kildekreditering)
+ * Snø-temaet (Spec 12 & Spec 13, `task-023` / `task-028`):
+ * styrt av felles `DayStrip` uten egne modusknapper, `+10 d` eller egen tidslinje.
  */
 export function SnowTheme({
   enabled,
   onToggleEnabled,
-  mode,
-  onChangeMode,
   theme,
   onChangeTheme,
   todayOslo,
@@ -138,32 +120,24 @@ export function SnowTheme({
 
   const showCustomDateFields = customDatesOpen || Boolean(periodError);
   const maxForecastDate = getMaxForecastDate(todayOslo);
-  const dateStatus = getDateStatusLabel(selectedDate, todayOslo);
-  const maxSliderIndex = Math.max(0, sliderDates.length - 1);
-  const rawSliderIndex = sliderDates.indexOf(selectedDate);
-  const sliderIndex = rawSliderIndex >= 0 ? rawSliderIndex : maxSliderIndex;
 
   const activeDay =
     pointData && pointData.daily.length > 0
-      ? pointData.daily[resolveActiveSnowBarIndex(pointData.daily, selectedDate)]
+      ? pointData.daily.find((day) => day.date === selectedDate) ?? null
       : null;
 
-  const displayDate = activeDay?.date ?? selectedDate;
-  const weekdayDate = formatNorwegianWeekdayDate(displayDate);
+  const isSelectedOutsidePeriod = Boolean(pointData && pointData.daily.length > 0 && !activeDay);
+  const weekdayDate = formatNorwegianWeekdayDate(selectedDate);
   const freshText =
     activeDay === null
-      ? null
+      ? isSelectedOutsidePeriod
+        ? `Valgt dag ligger utenfor perioden (${formatNorwegianDateShort(periodFrom)}–${formatNorwegianDateShort(periodTo)}).`
+        : null
       : activeDay.freshSnowCm === null
         ? "Beregnet nysnø mangler for denne dagen."
         : activeDay.isForecast
           ? `${formatSnowCm(activeDay.freshSnowCm)} beregnet nysnø ventet denne dagen.`
           : `${formatSnowCm(activeDay.freshSnowCm)} beregnet nysnø denne dagen.`;
-
-  const handleStep = (delta: number) => {
-    if (sliderDates.length === 0) return;
-    const nextIdx = Math.min(maxSliderIndex, Math.max(0, sliderIndex + delta));
-    onSelectDate(sliderDates[nextIdx]);
-  };
 
   return (
     <div className="space-y-3 lg:space-y-4" data-testid="snow-theme">
@@ -185,28 +159,28 @@ export function SnowTheme({
               <span
                 className={joinClasses(
                   "rounded-full border px-2 py-0.5 text-xs font-semibold normal-case",
-                  displayDate > todayOslo
+                  selectedDate > todayOslo
                     ? "border-snow-past bg-snow-forecast text-ink"
-                    : displayDate === todayOslo
+                    : selectedDate === todayOslo
                       ? "border-ink bg-ink text-surface"
                       : "border-line bg-fill text-ink",
                 )}
               >
-                {getDateStatusLabel(displayDate, todayOslo)}
+                {getDateStatusLabel(selectedDate, todayOslo)}
               </span>
             </div>
 
-            {pointData && activeDay ? (
+            {pointData ? (
               <>
                 <p
                   className="text-[38px] font-extrabold leading-none tracking-tight text-ink lg:text-[40px]"
                   data-testid="snow-headline-depth"
                 >
-                  {formatSnowCm(activeDay.snowDepthCm)}
+                  {activeDay ? formatSnowCm(activeDay.snowDepthCm) : "—"}
                 </p>
-                <p className="text-[13px] leading-snug text-muted">
-                  {freshText}
-                </p>
+                {freshText ? (
+                  <p className="text-[13px] leading-snug text-muted">{freshText}</p>
+                ) : null}
                 {selectedCoords ? (
                   <p className="text-xs text-muted">
                     {formatSnowCoord(selectedCoords.lat, "N", "S")},{" "}
@@ -251,6 +225,8 @@ export function SnowTheme({
           </button>
         </div>
 
+        <p className="text-xs leading-snug text-muted">{DAY_STRIP_SNOW_DAY_NOTE}</p>
+
         {pointLoading && !pointData ? (
           <StatusNote tone="loading">
             Henter beregnet snødybde fra NVE seNorge…
@@ -280,60 +256,16 @@ export function SnowTheme({
         ) : null}
       </div>
 
-      {/* 3. Søylediagram (eller enkel tidsslider før punkt er valgt) */}
+      {/* 3. Søylediagram for valgt punkt (ingen egen tidslinje når intet punkt er valgt) */}
       {pointData && pointData.daily.length > 0 ? (
         <SnowBars
           daily={pointData.daily}
           selectedDate={selectedDate}
           onSelectDate={onSelectDate}
         />
-      ) : enabled && sliderDates.length > 0 ? (
-        <div className="space-y-2 rounded-control border border-line bg-fill p-3">
-          <div className="flex items-center justify-between gap-2 text-xs text-muted">
-            <span>{formatNorwegianDateShort(sliderDates[0])}</span>
-            <span className="font-semibold text-ink">{dateStatus}</span>
-            <span>
-              {formatNorwegianDateShort(sliderDates[maxSliderIndex])}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              aria-label="Forrige dag"
-              disabled={sliderIndex <= 0}
-              onClick={() => handleStep(-1)}
-              className="ui-focus-ring flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border border-outline bg-surface text-sm font-semibold text-ink transition-colors hover:bg-fill-strong disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9 lg:min-w-9"
-            >
-              ←
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={maxSliderIndex}
-              step={1}
-              value={sliderIndex}
-              aria-label="Velg dag på tidsslider"
-              onChange={(event) => {
-                const idx = Number.parseInt(event.target.value, 10);
-                const nextDate = sliderDates[idx];
-                if (nextDate) onSelectDate(nextDate);
-              }}
-              className="ui-focus-ring min-h-11 min-w-0 flex-1 cursor-pointer accent-ink lg:min-h-9"
-            />
-            <button
-              type="button"
-              aria-label="Neste dag"
-              disabled={sliderIndex >= maxSliderIndex}
-              onClick={() => handleStep(1)}
-              className="ui-focus-ring flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border border-outline bg-surface text-sm font-semibold text-ink transition-colors hover:bg-fill-strong disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9 lg:min-w-9"
-            >
-              →
-            </button>
-          </div>
-        </div>
       ) : null}
 
-      {/* 4. Tilbakeblikk (inkl. modusknapper frem til task-028) */}
+      {/* 4. Tilbakeblikk */}
       <fieldset className="space-y-2.5 border-t border-line pt-3">
         <legend className="text-[16px] font-bold text-ink">Tilbakeblikk</legend>
 
@@ -410,16 +342,12 @@ export function SnowTheme({
           </div>
         ) : null}
 
-        <div className="space-y-1.5 pt-1">
-          <p className="text-[13px] font-medium text-muted">Modus</p>
-          <SegmentedControl
-            label="Modus for snøkart"
-            options={SNOW_MODE_OPTIONS}
-            value={mode}
-            onChange={onChangeMode}
-            fullWidth
-          />
-        </div>
+        {sliderDates.length > 0 ? (
+          <p className="text-xs text-muted">
+            Avspillingsperiode: {formatNorwegianDateShort(sliderDates[0])}–
+            {formatNorwegianDateShort(sliderDates[sliderDates.length - 1])}
+          </p>
+        ) : null}
       </fieldset>
 
       {/* 5. Summer og sammenfoldet dag-for-dag tabell */}

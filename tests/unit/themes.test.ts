@@ -58,6 +58,10 @@ describe("themes config and desktop shell contracts", () => {
     const filesToCheck = [
       "src/components/shell/ThemeNav.tsx",
       "src/components/shell/DesktopShell.tsx",
+      "src/components/shell/DayStrip.tsx",
+      "src/lib/day-strip.ts",
+      "src/hooks/useSelectedDay.ts",
+      "src/hooks/useDayStripSnow.ts",
       "src/components/shell/MapControls.tsx",
       "src/components/shell/DesktopMapOverlays.tsx",
       "src/components/shell/MobileShell.tsx",

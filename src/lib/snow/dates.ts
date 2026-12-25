@@ -4,7 +4,6 @@ import {
   SNOW_MIN_DATE,
   SNOW_SLIDER_DAYS,
 } from "@/config/snow-layers";
-import type { SnowMapMode } from "@/types/snow";
 
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -260,23 +259,26 @@ export function getSkiSeasonStart(todayOslo: string): string {
 }
 
 /**
- * Beregner 10-dagers tidsslider-datoer for valgt modus:
- * - `forecast`: `i dag` .. `i dag + 9`
- * - `aggregated`: 10 dager frem til `periodTo` (clamped til gyldig seNorge-intervall)
+ * Beregner datoer for snø-tidslinje/avspilling uten separat modus:
+ * - Perioder opp til 40 dager returnerer alle datoer i `[periodFrom, periodTo]` (klampet).
+ * - Lengre perioder (f.eks. hel sesong) returnerer de siste 10 dagene frem til `periodTo`.
  */
-export function getSliderDatesForMode(
-  mode: SnowMapMode,
+export function getSliderDates(
+  periodFrom: string,
   periodTo: string,
   todayOslo: string,
 ): readonly string[] {
-  if (mode === "forecast") {
-    return listIsoDates(todayOslo, addDays(todayOslo, SNOW_SLIDER_DAYS - 1));
+  const maxDate = getMaxForecastDate(todayOslo);
+  const safeFrom = clampDateToSeNorgeRange(periodFrom, todayOslo);
+  const safeTo = clampDateToSeNorgeRange(periodTo, todayOslo);
+  const end = safeTo < safeFrom ? safeFrom : safeTo;
+
+  if (diffDaysInclusive(safeFrom, end) <= 40) {
+    return listIsoDates(safeFrom, end);
   }
 
   const minEnd = addDays(SNOW_MIN_DATE, SNOW_SLIDER_DAYS - 1);
-  const maxEnd = getMaxForecastDate(todayOslo);
-  const candidate = isValidIsoDate(periodTo) ? periodTo : todayOslo;
-  const clampedEnd = candidate < minEnd ? minEnd : candidate > maxEnd ? maxEnd : candidate;
+  const clampedEnd = end < minEnd ? minEnd : end > maxDate ? maxDate : end;
   const start = addDays(clampedEnd, -(SNOW_SLIDER_DAYS - 1));
   return listIsoDates(start, clampedEnd);
 }

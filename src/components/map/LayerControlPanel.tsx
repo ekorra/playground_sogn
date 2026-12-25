@@ -19,6 +19,13 @@ interface LayerControlPanelProps {
   readonly steepnessOpacity: number;
   readonly runoutOpacity: number;
   readonly onChangeOpacity: (layerId: OverlayLayerId, opacity: number) => void;
+  readonly stationsEnabled: boolean;
+  readonly onToggleStations: () => void;
+  readonly stationsCount?: number;
+  readonly stationsLoading?: boolean;
+  readonly stationsConfigured?: boolean | null;
+  readonly stationsStale?: boolean;
+  readonly stationsError?: string | null;
   readonly onResetView: () => void;
 }
 
@@ -32,9 +39,16 @@ export function LayerControlPanel({
   steepnessOpacity,
   runoutOpacity,
   onChangeOpacity,
+  stationsEnabled,
+  onToggleStations,
+  stationsCount = 0,
+  stationsLoading = false,
+  stationsConfigured = null,
+  stationsStale = false,
+  stationsError = null,
   onResetView,
 }: LayerControlPanelProps) {
-  const activeCount = activeLayers.length;
+  const activeCount = activeLayers.length + (stationsEnabled ? 1 : 0);
 
   return (
     <div className="pointer-events-auto flex flex-col items-end gap-2">
@@ -136,6 +150,62 @@ export function LayerControlPanel({
                   </div>
                 );
               })}
+            </fieldset>
+
+            <fieldset className="space-y-2 border-t border-slate-800 pt-3">
+              <legend className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Vær & målestasjoner
+              </legend>
+
+              <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
+                <label
+                  htmlFor="layer-stations"
+                  className="flex cursor-pointer items-start gap-2.5"
+                >
+                  <input
+                    id="layer-stations"
+                    type="checkbox"
+                    checked={stationsEnabled}
+                    onChange={onToggleStations}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-sky-400"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2 text-sm font-medium text-slate-100">
+                      <span>Værstasjoner (Frost)</span>
+                      {stationsEnabled && !stationsLoading && stationsConfigured === true && (
+                        <span className="font-mono text-[11px] text-sky-300">
+                          {stationsCount}
+                        </span>
+                      )}
+                    </span>
+                    <span className="block text-xs text-slate-400">
+                      Live temperatur, vind og snødybde fra MET Frost
+                    </span>
+                  </span>
+                </label>
+
+                {stationsEnabled && stationsLoading && (
+                  <p className="mt-2 pl-6 text-[11px] text-slate-400">
+                    Henter målestasjoner…
+                  </p>
+                )}
+
+                {stationsEnabled && !stationsLoading && stationsConfigured === false && (
+                  <p className="mt-2 pl-6 text-[11px] text-slate-400">
+                    Frost API er ikke konfigurert i dette miljøet (mangler FROST_CLIENT_ID).
+                  </p>
+                )}
+
+                {stationsEnabled && !stationsLoading && stationsStale && (
+                  <p className="mt-2 pl-6 text-[11px] text-amber-300">
+                    Viser bufrede stasjonsdata.
+                  </p>
+                )}
+
+                {stationsEnabled && !stationsLoading && stationsError && (
+                  <p className="mt-2 pl-6 text-[11px] text-amber-300">{stationsError}</p>
+                )}
+              </div>
             </fieldset>
 
             <fieldset className="space-y-2 border-t border-slate-800 pt-3">

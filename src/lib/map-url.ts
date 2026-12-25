@@ -8,6 +8,15 @@ import {
   type OverlayLayerId,
 } from "@/config/map-layers";
 import { SOGNDAL_CENTER } from "@/config/sogndal";
+import { clampPitch, normalizeBearing } from "@/lib/map/terrain-3d";
+
+export type FeatureLayerId = "stations";
+
+export const FEATURE_LAYER_ORDER: readonly FeatureLayerId[] = ["stations"];
+
+export function isFeatureLayerId(value: string): value is FeatureLayerId {
+  return value === "stations";
+}
 
 export interface MapViewState {
   readonly lat: number;
@@ -15,8 +24,12 @@ export interface MapViewState {
   readonly zoom: number;
   readonly basemap: BasemapId;
   readonly layers: readonly OverlayLayerId[];
+  readonly featureLayers: readonly FeatureLayerId[];
   readonly steepnessOpacity: number;
   readonly runoutOpacity: number;
+  readonly terrain3d: boolean;
+  readonly pitch: number;
+  readonly bearing: number;
 }
 
 export const DEFAULT_MAP_VIEW_STATE: MapViewState = {
@@ -25,8 +38,12 @@ export const DEFAULT_MAP_VIEW_STATE: MapViewState = {
   zoom: SOGNDAL_CENTER.zoom,
   basemap: DEFAULT_BASEMAP,
   layers: [],
+  featureLayers: [],
   steepnessOpacity: DEFAULT_OVERLAY_OPACITY,
   runoutOpacity: DEFAULT_OVERLAY_OPACITY,
+  terrain3d: false,
+  pitch: 0,
+  bearing: 0,
 };
 
 function clampNumber(value: number, min: number, max: number): number {
@@ -73,18 +90,37 @@ export function parseMapStateFromSearchParams(
 
   const rawLayers = params.get("layers");
   const layerSet = new Set<OverlayLayerId>();
+  const featureLayerSet = new Set<FeatureLayerId>();
   if (rawLayers) {
     for (const part of rawLayers.split(",")) {
       const trimmed = part.trim();
       if (isOverlayLayerId(trimmed)) {
         layerSet.add(trimmed);
+      } else if (isFeatureLayerId(trimmed)) {
+        featureLayerSet.add(trimmed);
       }
     }
   }
   const layers = OVERLAY_ORDER.filter((id) => layerSet.has(id));
+  const featureLayers = FEATURE_LAYER_ORDER.filter((id) => featureLayerSet.has(id));
 
   const steepnessOpacity = parseOpacity(params.get("so"));
   const runoutOpacity = parseOpacity(params.get("ro"));
+
+  const raw3d = params.get("3d");
+  const terrain3d = raw3d === "1" || raw3d === "true";
+
+  const rawPitch = params.get("p");
+  const parsedPitch = rawPitch !== null ? Number.parseFloat(rawPitch) : Number.NaN;
+  const pitch = Number.isFinite(parsedPitch)
+    ? clampPitch(parsedPitch)
+    : DEFAULT_MAP_VIEW_STATE.pitch;
+
+  const rawBearing = params.get("b");
+  const parsedBearing = rawBearing !== null ? Number.parseFloat(rawBearing) : Number.NaN;
+  const bearing = Number.isFinite(parsedBearing)
+    ? normalizeBearing(parsedBearing)
+    : DEFAULT_MAP_VIEW_STATE.bearing;
 
   return {
     lat,
@@ -92,8 +128,12 @@ export function parseMapStateFromSearchParams(
     zoom,
     basemap,
     layers,
+    featureLayers,
     steepnessOpacity,
     runoutOpacity,
+    terrain3d,
+    pitch,
+    bearing,
   };
 }
 
@@ -116,17 +156,35 @@ export function serializeMapStateToSearchParams(state: MapViewState): URLSearchP
   if (state.basemap !== DEFAULT_MAP_VIEW_STATE.basemap) {
     params.set("base", state.basemap);
   }
-  if (state.layers.length > 0) {
-    const ordered = OVERLAY_ORDER.filter((id) => state.layers.includes(id));
-    if (ordered.length > 0) {
-      params.set("layers", ordered.join(","));
-    }
+
+  const orderedOverlays = OVERLAY_ORDER.filter((id) => state.layers.includes(id));
+  const orderedFeatures = FEATURE_LAYER_ORDER.filter((id) =>
+    state.featureLayers.includes(id),
+  );
+  const combinedLayers = [...orderedOverlays, ...orderedFeatures];
+  if (combinedLayers.length > 0) {
+    params.set("layers", combinedLayers.join(","));
   }
+
   if (Math.round(state.steepnessOpacity) !== DEFAULT_OVERLAY_OPACITY) {
     params.set("so", String(Math.round(clampNumber(state.steepnessOpacity, 0, 100))));
   }
   if (Math.round(state.runoutOpacity) !== DEFAULT_OVERLAY_OPACITY) {
     params.set("ro", String(Math.round(clampNumber(state.runoutOpacity, 0, 100))));
+  }
+
+  if (state.terrain3d) {
+    params.set("3d", "1");
+  }
+
+  const roundedPitch = Math.round(clampPitch(state.pitch));
+  if (roundedPitch > 0) {
+    params.set("p", String(roundedPitch));
+  }
+
+  const roundedBearing = normalizeBearing(Math.round(normalizeBearing(state.bearing)));
+  if (roundedBearing !== 0) {
+    params.set("b", String(roundedBearing));
   }
 
   return params;

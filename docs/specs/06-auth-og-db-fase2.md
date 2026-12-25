@@ -1,6 +1,6 @@
 # Spec 06: Autentisering, testbrukere og database-grunnmur (Fase 2)
 
-**Status:** In Progress  
+**Status:** Partially Implemented (`task-007` Done, `task-011` To Do)  
 **Fase:** 2  
 **Backlog:** `task-007` (grunnmur), `task-011` (favorittsteder med PostGIS)
 
@@ -47,9 +47,9 @@ Etablere en sikker, gratis-først grunnmur for brukerkontoer og geografisk datab
 
 ## Akseptansekriterier (`task-007`)
 - [x] Spec 06 oppdatert med konkrete API-kontrakter, DB-skjema og guardrails
-- [ ] Drizzle ORM + PostGIS-migrering (`postgis`-extension + `users`-tabell) på plass og verifisert
-- [ ] Server-side JWT-verifisering (`firebase-admin`) og `GET /api/auth/me` implementert
-- [ ] Isolert seed-script for testbrukere med harde prod-guardrails
-- [ ] Enkel innloggingskomponent i UI (Google Sign-In + emulator-støtte)
-- [ ] Enhets- og integrasjonstester (Vitest) dekker JWT-verifisering, `/api/auth/me` (401/200/503) og seed-guardrails
-- [ ] E2E-test i `e2e/` og CI-oppsett med PostGIS-container verifisert
+- [x] Drizzle ORM + PostGIS-migrering (`postgis`-extension + `users`-tabell) på plass og verifisert
+- [x] Server-side JWT-verifisering (`firebase-admin`) og `GET /api/auth/me` implementert
+- [x] Isolert seed-script for testbrukere med harde prod-guardrails
+- [x] Enkel innloggingskomponent i UI (Google Sign-In + emulator-støtte)
+- [x] Enhets- og integrasjonstester (Vitest) dekker JWT-verifisering, `/api/auth/me` (401/200/503) og seed-guardrails
+- [x] E2E-test i `e2e/` og CI-oppsett med PostGIS-container verifisert

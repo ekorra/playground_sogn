@@ -286,6 +286,7 @@ export function useTerrain3D({
     orbitPlayingRef.current = true;
     isContinuousCameraMotionRef.current = true;
     orbitLastTimestampRef.current = null;
+    const commitCamera = commitCameraRef.current;
 
     const step = (timestamp: number) => {
       if (!orbitPlayingRef.current) return;
@@ -312,7 +313,7 @@ export function useTerrain3D({
       if (orbitPlayingRef.current) {
         orbitPlayingRef.current = false;
         isContinuousCameraMotionRef.current = false;
-        commitCameraRef.current(map);
+        commitCamera(map);
       }
     };
   }, [mapRef, orbitPlaying, terrain3d, commitCameraRef]);

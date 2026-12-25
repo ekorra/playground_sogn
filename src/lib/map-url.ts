@@ -12,7 +12,7 @@ import { clampPitch, normalizeBearing } from "@/lib/map/terrain-3d";
 
 export type MapThemeId = "avalanche" | "snow" | "weather" | "cameras";
 
-export const DEFAULT_MAP_THEME: MapThemeId = "avalanche";
+export const DEFAULT_MAP_THEME = "avalanche" as const;
 
 const THEME_TO_URL_PARAM: Readonly<Record<Exclude<MapThemeId, "avalanche">, string>> = {
   snow: "sno",
@@ -32,7 +32,7 @@ export function parseThemeParam(raw: string | null): MapThemeId {
 }
 
 export function serializeThemeParam(theme: MapThemeId | undefined): string | null {
-  if (!theme || theme === DEFAULT_MAP_THEME) return null;
+  if (!theme || theme === "avalanche") return null;
   return THEME_TO_URL_PARAM[theme];
 }
 

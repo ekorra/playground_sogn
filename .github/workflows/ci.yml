@@ -154,3 +154,325 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report/
           retention-days: 7
+
+  capture-screenshots:
+    name: Capture live implemented screenshots
+    if: github.event_name == 'pull_request' && github.head_ref == 'docs/implemented-screenshots'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+
+      - name: Check if screenshots are missing
+        id: check
+        shell: bash
+        run: |
+          MISSING=0
+          for f in \
+            desktop-skred.png \
+            desktop-sno.png \
+            desktop-vaer.png \
+            desktop-kamera.png \
+            desktop-punktkort.png \
+            mobile-skred.png \
+            mobile-punktkort.png \
+            mobile-kamera.png; do
+            if [ ! -s "docs/specs/assets/implemented/$f" ]; then
+              MISSING=1
+              echo "Missing or empty: $f"
+            fi
+          done
+          echo "missing=$MISSING" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        if: steps.check.outputs.missing == '1'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        if: steps.check.outputs.missing == '1'
+        run: npm ci || npm install
+
+      - name: Install Playwright Chromium
+        if: steps.check.outputs.missing == '1'
+        run: npx playwright install --with-deps chromium
+
+      - name: Capture live production screenshots
+        if: steps.check.outputs.missing == '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'EOF'
+          import fs from "node:fs";
+          import path from "node:path";
+          import { chromium, devices } from "@playwright/test";
+
+          const BASE_URL = "https://playground-sogn-ma4i6ivj4a-nw.a.run.app";
+          const EXPECTED_SHA = "37af97540a8c1cdc66a8e137b464b490b9fb5fbd";
+          const OUT_DIR = path.resolve("docs/specs/assets/implemented");
+          fs.mkdirSync(OUT_DIR, { recursive: true });
+
+          const healthRes = await fetch(`${BASE_URL}/api/health`);
+          if (!healthRes.ok) {
+            throw new Error(`GET /api/health returned HTTP ${healthRes.status}`);
+          }
+          const health = await healthRes.json();
+          console.log("LIVE_HEALTH:", JSON.stringify(health));
+          if (health.commitSha !== EXPECTED_SHA) {
+            console.warn(`Warning: expected commitSha ${EXPECTED_SHA}, got ${health.commitSha}`);
+          }
+
+          async function waitNetworkQuiet(page, timeoutMs = 12000) {
+            try {
+              await page.waitForLoadState("networkidle", { timeout: timeoutMs });
+            } catch {
+              // Live external map tiles/webcams may keep polling; continue gracefully.
+            }
+          }
+
+          async function waitImagesSettled(page, maxWaitMs = 9000) {
+            await page.evaluate(async (timeout) => {
+              const imgs = Array.from(document.querySelectorAll("img"));
+              const pending = imgs.filter((img) => !img.complete);
+              if (pending.length === 0) return;
+              await Promise.race([
+                Promise.all(
+                  pending.map(
+                    (img) =>
+                      new Promise((resolve) => {
+                        img.addEventListener("load", resolve, { once: true });
+                        img.addEventListener("error", resolve, { once: true });
+                      }),
+                  ),
+                ),
+                new Promise((resolve) => setTimeout(resolve, timeout)),
+              ]);
+            }, maxWaitMs);
+          }
+
+          async function waitForSelectorSafe(locator, timeoutMs = 20000) {
+            try {
+              await locator.waitFor({ state: "visible", timeout: timeoutMs });
+              return true;
+            } catch (err) {
+              console.warn(`Selector wait timed out: ${err.message}`);
+              return false;
+            }
+          }
+
+          async function saveShot(page, name) {
+            const outPath = path.join(OUT_DIR, name);
+            await page.screenshot({ path: outPath, fullPage: false, animations: "allow" });
+            const stat = fs.statSync(outPath);
+            console.log(`CAPTURED ${name} (${stat.size} bytes)`);
+            if (stat.size < 10000) {
+              throw new Error(`Screenshot ${name} unexpectedly small (${stat.size} bytes)`);
+            }
+            return { name, size: stat.size };
+          }
+
+          const warnings = [];
+          function attachDiagnostics(page, label) {
+            page.on("pageerror", (err) => {
+              warnings.push(`[${label}] pageerror: ${err.message}`);
+            });
+            page.on("requestfailed", (req) => {
+              const url = req.url();
+              if (!url.includes("favicon")) {
+                warnings.push(`[${label}] requestfailed: ${url} (${req.failure()?.errorText ?? "unknown"})`);
+              }
+            });
+          }
+
+          const browser = await chromium.launch({ headless: true });
+          const captured = [];
+
+          try {
+            // --- DESKTOP 1440x900 ---
+            const desktopCtx = await browser.newContext({
+              viewport: { width: 1440, height: 900 },
+              deviceScaleFactor: 1,
+              locale: "nb-NO",
+              timezoneId: "Europe/Oslo",
+            });
+            const page = await desktopCtx.newPage();
+            attachDiagnostics(page, "desktop");
+
+            await page.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
+            await waitForSelectorSafe(page.getByRole("heading", { name: "Playground Sogn" }), 25000);
+            await waitForSelectorSafe(page.getByRole("group", { name: "Velg dag" }), 20000);
+            await waitForSelectorSafe(page.locator('[aria-label^="Faregrad "]').first(), 25000);
+            await waitForSelectorSafe(page.locator('[data-testid="map-container"] canvas'), 20000);
+            await waitNetworkQuiet(page, 15000);
+            await page.waitForTimeout(3500);
+            captured.push(await saveShot(page, "desktop-skred.png"));
+
+            // Vær theme
+            const desktopNav = page.getByRole("navigation", { name: "Temaer" });
+            await desktopNav.getByRole("button", { name: "Vær", exact: true }).click();
+            await waitForSelectorSafe(
+              page.getByRole("region", { name: "Hurtigvalg for skisteder og topper" }),
+              15000,
+            );
+            await waitNetworkQuiet(page, 15000);
+            await page.waitForTimeout(2500);
+            captured.push(await saveShot(page, "desktop-vaer.png"));
+
+            // Kamera theme
+            await desktopNav.getByRole("button", { name: "Kamera", exact: true }).click();
+            await waitForSelectorSafe(
+              page.getByRole("region", { name: "Kameraer og vegvær" }),
+              15000,
+            );
+            await waitForSelectorSafe(
+              page.getByRole("list", { name: "Liste over kameraer" }),
+              20000,
+            );
+            await waitImagesSettled(page, 12000);
+            await page.waitForTimeout(2000);
+            captured.push(await saveShot(page, "desktop-kamera.png"));
+
+            // Punktkort via PlaceSearch ("Togga") on Skred theme
+            await desktopNav.getByRole("button", { name: "Skred", exact: true }).click();
+            await waitForSelectorSafe(page.locator('[aria-label^="Faregrad "]').first(), 15000);
+            const combobox = page.getByRole("combobox", { name: "Søk etter topp eller sted" });
+            await combobox.click();
+            await combobox.fill("Togga");
+            const toggaOption = page
+              .getByRole("listbox", { name: "Søketreff" })
+              .getByRole("option", { name: /Togga/ })
+              .first();
+            await toggaOption.waitFor({ state: "visible", timeout: 15000 });
+            await toggaOption.click();
+
+            const pointCard = page.getByTestId("point-card");
+            await pointCard.waitFor({ state: "visible", timeout: 15000 });
+            await waitForSelectorSafe(
+              pointCard.getByRole("region", { name: "Værdetaljer" }),
+              20000,
+            );
+            await waitNetworkQuiet(page, 15000);
+            await page.waitForTimeout(3500);
+            captured.push(await saveShot(page, "desktop-punktkort.png"));
+
+            // Snø theme (with Togga selected so SnowBars & headline depth + seNorge snow layer render)
+            await desktopNav.getByRole("button", { name: "Snø", exact: true }).click();
+            await waitForSelectorSafe(page.getByTestId("snow-theme"), 15000);
+            await waitForSelectorSafe(page.getByTestId("snow-bars"), 20000);
+            await waitNetworkQuiet(page, 15000);
+            await page.waitForTimeout(4000);
+            captured.push(await saveShot(page, "desktop-sno.png"));
+
+            await desktopCtx.close();
+
+            // --- MOBILE 390x844 (Pixel 7 profile) ---
+            const pixel7 = devices["Pixel 7"];
+            const mobileCtx = await browser.newContext({
+              ...pixel7,
+              viewport: { width: 390, height: 844 },
+              deviceScaleFactor: 2,
+              isMobile: true,
+              hasTouch: true,
+              locale: "nb-NO",
+              timezoneId: "Europe/Oslo",
+            });
+            const mPage = await mobileCtx.newPage();
+            attachDiagnostics(mPage, "mobile");
+
+            await mPage.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
+            await waitForSelectorSafe(mPage.getByTestId("mobile-sheet"), 25000);
+            await waitForSelectorSafe(mPage.getByRole("group", { name: "Velg dag" }), 20000);
+            await waitForSelectorSafe(mPage.locator('[aria-label^="Faregrad "]').first(), 25000);
+            await waitForSelectorSafe(mPage.locator('[data-testid="map-container"] canvas'), 20000);
+            await waitNetworkQuiet(mPage, 15000);
+            await mPage.waitForTimeout(3500);
+            captured.push(await saveShot(mPage, "mobile-skred.png"));
+
+            // Mobile PointCard via searching Togga
+            await mPage.getByRole("button", { name: "Søk etter topp eller sted" }).click();
+            const searchDialog = mPage.getByRole("dialog", { name: "Stedssøk" });
+            await searchDialog.waitFor({ state: "visible", timeout: 15000 });
+            const mInput = searchDialog.getByRole("combobox");
+            await mInput.fill("Togga");
+            const mOption = searchDialog.getByRole("option", { name: /Togga/ }).first();
+            await mOption.waitFor({ state: "visible", timeout: 15000 });
+            await mOption.click();
+            const mPointCard = mPage.getByTestId("point-card");
+            await mPointCard.waitFor({ state: "visible", timeout: 15000 });
+            await waitForSelectorSafe(
+              mPointCard.getByRole("region", { name: "Værdetaljer" }),
+              20000,
+            );
+            await waitNetworkQuiet(mPage, 15000);
+            await mPage.waitForTimeout(3500);
+            captured.push(await saveShot(mPage, "mobile-punktkort.png"));
+
+            // Close PointCard and switch to Kamera theme
+            await mPointCard.getByRole("button", { name: "Lukk valgt punkt" }).click();
+            await mPointCard.waitFor({ state: "hidden", timeout: 10000 });
+            const mobileNav = mPage.getByRole("navigation", { name: "Temaer" });
+            await mobileNav.getByRole("button", { name: "Kamera", exact: true }).click();
+            await waitForSelectorSafe(
+              mPage.getByRole("region", { name: "Kameraer og vegvær" }),
+              15000,
+            );
+            // Ensure BottomSheet is at least half height so camera cards are visible
+            const sheetSnap = await mPage.getByTestId("mobile-sheet").getAttribute("data-sheet-snap");
+            if (sheetSnap === "low") {
+              await mPage.getByTestId("sheet-handle").click();
+              await mPage.waitForTimeout(400);
+            }
+            await waitForSelectorSafe(
+              mPage.getByRole("list", { name: "Liste over kameraer" }),
+              20000,
+            );
+            await waitImagesSettled(mPage, 12000);
+            await mPage.waitForTimeout(2000);
+            captured.push(await saveShot(mPage, "mobile-kamera.png"));
+
+            await mobileCtx.close();
+          } finally {
+            await browser.close();
+          }
+
+          const summaryLines = [
+            "### Captured live screenshots",
+            `- Live URL: ${BASE_URL}`,
+            `- Live commitSha: \`${health.commitSha}\` (revision \`${health.revision}\`)`,
+            "",
+            "| File | Size (bytes) |",
+            "| :--- | ---: |",
+            ...captured.map((c) => `| \`${c.name}\` | ${c.size} |`),
+          ];
+          if (warnings.length > 0) {
+            summaryLines.push("", "### Non-fatal warnings", ...warnings.slice(0, 25).map((w) => `- ${w}`));
+          }
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryLines.join("\n") + "\n");
+          }
+          console.log(summaryLines.join("\n"));
+          EOF
+
+      - name: Commit and push captured screenshots
+        if: steps.check.outputs.missing == '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/specs/assets/implemented/*.png
+          if git diff --cached --quiet; then
+            echo "No new screenshots to commit."
+            exit 0
+          fi
+          ls -lh docs/specs/assets/implemented/*.png
+          SIZES=$(ls -l docs/specs/assets/implemented/*.png | awk '{print "- " $9 ": " $5 " bytes"}')
+          git commit -m "docs(assets): legg til skjermbilder av implementert app" -m "$SIZES"
+          git push origin HEAD:docs/implemented-screenshots
+

@@ -1,7 +1,7 @@
 ---
 id: task-027
 title: API – flerdagers værvarsel og samlet vær for alle steder
-status: To Do
+status: Done
 priority: medium
 labels:
   - weather
@@ -41,12 +41,12 @@ Fixture for testen: 3 timesteg med 0,5 mm hver, fulgt av to 6-timerssteg med 4 m
 - `tests/integration/weather-api.test.ts`: eksisterende forventninger er uendret.
 
 ## Acceptance Criteria
-- [ ] `hourly`, `current` og feilsvar er uendret
-- [ ] `days` starter med i dag i norsk tid og har høyst 10 dager
-- [ ] Nedbør stemmer med fasit i overgangen fra time- til 6-timerssteg
-- [ ] Manglende verdier er `null`, aldri `0`
-- [ ] `/api/weather/spots` tåler at enkeltsteder feiler
-- [ ] Høyst sju kall til MET per 30 minutter fra listen
-- [ ] Svaret fra `/api/weather` er under 60 kB før komprimering
-- [ ] Spec 02 viser til Spec 13 for de nye feltene
-- [ ] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`
+- [x] `hourly`, `current` og feilsvar er uendret
+- [x] `days` starter med i dag i norsk tid og har høyst 10 dager
+- [x] Nedbør stemmer med fasit i overgangen fra time- til 6-timerssteg
+- [x] Manglende verdier er `null`, aldri `0`
+- [x] `/api/weather/spots` tåler at enkeltsteder feiler
+- [x] Høyst sju kall til MET per 30 minutter fra listen
+- [x] Svaret fra `/api/weather` er under 60 kB før komprimering
+- [x] Spec 02 viser til Spec 13 for de nye feltene
+- [x] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`

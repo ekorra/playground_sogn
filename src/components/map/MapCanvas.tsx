@@ -126,7 +126,16 @@ export function MapCanvas(props: MapCanvasProps) {
       lastAppliedPaddingRef.current = initialPadding;
       suppressPaddingMoveEndRef.current = true;
       try {
-        map.setPadding(initialPadding);
+        map.jumpTo(
+          {
+            center: [initial.lng, initial.lat],
+            zoom: initial.zoom,
+            pitch: initial.pitch,
+            bearing: initial.bearing,
+            padding: initialPadding,
+          },
+          { paddingOnly: true },
+        );
       } finally {
         suppressPaddingMoveEndRef.current = false;
       }
@@ -192,9 +201,11 @@ export function MapCanvas(props: MapCanvasProps) {
       latestRef.current.onMoveAngles(nextPitch, nextBearing);
     };
 
-    const handleMoveEnd = () => {
+    const handleMoveEnd = (event: maplibregl.MapLibreEvent) => {
+      const ev = event as maplibregl.MapLibreEvent & { paddingOnly?: boolean };
       const current = latestRef.current;
       if (
+        ev?.paddingOnly ||
         suppressPaddingMoveEndRef.current ||
         current.terrainRefs.isContinuousCameraMotionRef.current
       ) {
@@ -342,10 +353,24 @@ export function MapCanvas(props: MapCanvasProps) {
       return;
     }
 
+    const prevCenter = map.getCenter();
+    const prevZoom = map.getZoom();
+    const prevPitch = map.getPitch();
+    const prevBearing = map.getBearing();
+
     lastAppliedPaddingRef.current = nextPadding;
     suppressPaddingMoveEndRef.current = true;
     try {
-      map.setPadding(nextPadding);
+      map.jumpTo(
+        {
+          center: [prevCenter.lng, prevCenter.lat],
+          zoom: prevZoom,
+          pitch: prevPitch,
+          bearing: prevBearing,
+          padding: nextPadding,
+        },
+        { paddingOnly: true },
+      );
     } finally {
       suppressPaddingMoveEndRef.current = false;
     }

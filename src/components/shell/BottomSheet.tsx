@@ -78,6 +78,7 @@ export function BottomSheet({
     startHeight: number;
     lastHeight: number;
     moved: boolean;
+    captured: boolean;
     samples: VelocitySample[];
   } | null>(null);
 
@@ -276,15 +277,6 @@ export function BottomSheet({
     const sheetEl = sheetRef.current;
     if (!sheetEl) return;
 
-    const currentTarget = event.currentTarget;
-    if (typeof currentTarget.setPointerCapture === "function") {
-      try {
-        currentTarget.setPointerCapture(event.pointerId);
-      } catch {
-        // Ignorer dersom nettleseren avviser pointer capture.
-      }
-    }
-
     const startHeight = heightsRef.current[snapRef.current];
     dragStateRef.current = {
       pointerId: event.pointerId,
@@ -292,9 +284,9 @@ export function BottomSheet({
       startHeight,
       lastHeight: startHeight,
       moved: false,
+      captured: false,
       samples: [{ height: startHeight, time: performance.now() }],
     };
-    sheetEl.style.transition = "none";
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLElement>) => {
@@ -303,8 +295,21 @@ export function BottomSheet({
     if (!drag || drag.pointerId !== event.pointerId || !sheetEl) return;
 
     const deltaY = event.clientY - drag.startY;
-    if (Math.abs(deltaY) > CLICK_DRAG_THRESHOLD_PX) {
+    if (!drag.moved && Math.abs(deltaY) <= CLICK_DRAG_THRESHOLD_PX) {
+      return;
+    }
+    if (!drag.captured) {
       drag.moved = true;
+      drag.captured = true;
+      sheetEl.style.transition = "none";
+      const currentTarget = event.currentTarget;
+      if (typeof currentTarget.setPointerCapture === "function") {
+        try {
+          currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignorer dersom nettleseren avviser pointer capture.
+        }
+      }
     }
     const nextHeight = clampSheetHeight(drag.startHeight - deltaY, heightsRef.current);
     drag.lastHeight = nextHeight;
@@ -322,15 +327,17 @@ export function BottomSheet({
     const sheetEl = sheetRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
 
-    const currentTarget = event.currentTarget;
-    if (
-      typeof currentTarget.hasPointerCapture === "function" &&
-      currentTarget.hasPointerCapture(event.pointerId)
-    ) {
-      try {
-        currentTarget.releasePointerCapture(event.pointerId);
-      } catch {
-        // Ignorer hvis pointer allerede er frigjort.
+    if (drag.captured) {
+      const currentTarget = event.currentTarget;
+      if (
+        typeof currentTarget.hasPointerCapture === "function" &&
+        currentTarget.hasPointerCapture(event.pointerId)
+      ) {
+        try {
+          currentTarget.releasePointerCapture(event.pointerId);
+        } catch {
+          // Ignorer hvis pointer allerede er frigjort.
+        }
       }
     }
 

@@ -44,4 +44,5 @@ npm run dev
 - `main` er beskyttet av GitHub Ruleset (**Protect main**): ingen direkte push, sletting eller force-push.
 - Lag feature-branch → push → opprett PR → `gh pr merge --auto --squash`.
 - Auto-merge skjer automatisk når `Lint, Typecheck, Tests & Build` og `E2E Smoke Tests (Playwright)` er grønne, og branchen slettes etter merge.
+- Agenter skal automatisk overvåke PR-en til den er merget (rette CI-feil, kjøre om hengende runnere og løse merge-konflikter mot `main` — se [AGENTS.md](./AGENTS.md)).
 - **Versjonssjekk i prod:** Se den diskrete `v<version> · <shortSha>`-taggen ved siden av **Playground Sogn** (med full SHA/Cloud Run-revisjon i tooltip) eller kall `GET /api/health`.

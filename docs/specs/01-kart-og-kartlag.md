@@ -1,6 +1,6 @@
 # Spec 01: Kart og kartlag (Kartverket + NVE)
 
-**Status:** Implemented  
+**Status:** Implemented (PR #4, `eb2a8e2`)  
 **Fase:** 1 (MVP)  
 **Backlog:** `task-002`
 
@@ -20,7 +20,7 @@ Vise et raskt, mobilvennlig topografisk kart sentrert over **Sogndal** med mulig
    - Proxy-rute: `GET /api/tiles/nve-runout/{z}/{x}/{y}.png`
    - Oppstrøms kilde: `https://gis3.nve.no/arcgis/rest/services/wmts/Bratthet_med_utlop_2024/MapServer/export` med `layers=show:2,3,4` (`bboxSR=3857`, `imageSR=3857`, `size=256,256`, `format=png32`, `transparent=true`, `f=image`).
    - Viser korte (`α = 32°`), middels (`α = 27°`) og lange (`α = 23°`) utløpssoner uavhengig av bratthetslaget.
-   - Proxy-ruten validerer `z`/`x`/`y` (`5 <= z <= 16`), cacher gyldige PNG-fliser i minne (`TtlCache`, 24 t) og returnerer `Cache-Control: public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800`.
+   - Proxy-ruten validerer `z`/`x`/`y` (`5 <= z <= 16`), cacher gyldige PNG-fliser i minne (`MemoryCache` i `src/lib/tile-cache.ts`, maks 500 fliser, 24 t TTL) og returnerer `Cache-Control: public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800`.
 
 ## Funksjonelle krav
 - Kartet starter sentrert over Sogndal (`lng: 7.097`, `lat: 61.229`, `zoom: 10.5`) med `topo` bakgrunnskart, **bratthetskart av** og **utløpssoner av** som standard.

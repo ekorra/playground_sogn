@@ -14,6 +14,13 @@ Denne filen beskriver reglene alle utviklingsagenter (og utviklere) skal følge 
 - **Commit fortløpende** i små, logiske steg med tydelige commit-meldinger (Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `ci:`).
 - **Spør alltid brukeren før du kjører `git push`** til GitHub (med mindre brukeren allerede har bedt om det i oppgaven).
 - **PR-flyt:** Opprett PR med `gh pr create` og aktiver auto-merge med `gh pr merge --auto --squash` (`allow_auto_merge` og `delete_branch_on_merge` er aktivert på repoet).
+- **Automatisk PR-overvåking og feilretting:** Etter at en PR er opprettet (og auto-merge er aktivert), skal agenten automatisk følge opp PR-en til den enten er **merget** eller stoppet av noe som krever brukerens beslutning:
+  - Overvåk `gh pr view <pr> --json state,mergedAt,mergeStateStatus,statusCheckRollup` til begge CI-sjekkene er ferdige.
+  - Dersom en sjekk feiler: hent feildetaljer (f.eks. via `gh run view --log-failed` eller `gh api repos/<owner>/<repo>/check-runs/<job_id>/annotations`), rett årsaken i samme branch, commit og push på nytt — og fortsett overvåkingen.
+  - Dersom en job henger urimelig lenge (f.eks. treg/låst runner): avbryt og kjør kun den aktuelle jobben på nytt.
+  - Dersom `mergeStateStatus` blir `DIRTY` (konflikt mot `main`): hent `origin/main`, merge/løs konflikten ryddig, push og overvåk ny CI-kjøring.
+  - Hold `e2e/`-regelen (seksjon 1): be alltid om tillatelse før endringer i `e2e/` dersom brukeren ikke allerede har godkjent det for oppgaven.
+  - Når PR-en er merget, oppdater lokal `main` (`git checkout main && git pull --ff-only origin main`).
 - **Påkrevde CI-sjekker (uten krav til manuell godkjenning):**
   - `Lint, Typecheck, Tests & Build`
   - `E2E Smoke Tests (Playwright)`
@@ -42,7 +49,8 @@ Denne filen beskriver reglene alle utviklingsagenter (og utviklere) skal følge 
 - Unngå å innføre betalte tjenester (som Cloud SQL) uten å avklare med brukeren først.
 
 ## 6. God skikk mot eksterne API-er og hemmeligheter
-- Bruk alltid server-side proxy/API-lag i Next.js med caching (`Cache-Control` / in-memory cache) slik at nettleseren ikke hamrer mot offentlige API-er.
+- Bruk alltid server-side proxy/API-lag i Next.js med caching (`Cache-Control` / in-memory cache) for JSON-API-er og dynamiske WMS/export-tjenester (f.eks. `/api/tiles/nve-runout`), slik at nettleseren ikke hamrer mot offentlige API-er.
+- **Unntak for statiske, ferdigcachede WMTS-fliser:** Kartverket og NVE `Bratthet_2024` hentes direkte i nettleseren for å spare Cloud Run-trafikk på gratisnivået.
 - **Unntak for lokale webkameraer (v1):** Kuraterte lokale kamerabilder (`src/config/local-cameras.ts`) lastes direkte i nettleser (`<img>` med `object-contain`, `referrerPolicy="no-referrer"` og tydelig attribusjon/kildelenke) uten server-side bildeproxy, for 0 kr båndbredde og for å unngå uautorisert redistribusjon. Bruk `embedAllowed: false` eller automatisk `onError`-fallback til `"link-only"` ved behov.
 - **Stillbilder & origin-allowlist (Statens vegvesen):** Begrens eksterne paginerings- og bilde-URL-er med eksplisitt origin-allowlist (`https://ogckart-sn1.atlas.vegvesen.no` for OGC `next`-lenker og `https://kamera.atlas.vegvesen.no/api/images/{cameraId}` for vegkamera-stillbilder). Stillbilder fra Statens vegvesen leverer ikke `ETag`/`Last-Modified`, og lastes derfor direkte i nettleser (`referrerPolicy="no-referrer"`) med monotont `?cacheBuster=` (`Math.max(Date.now(), prev + 1)`) ved manuell oppdatering for 0 kr bilde-egress over Cloud Run.
 - Send alltid en beskrivende `User-Agent`-header til **MET Norway / Yr** (påkrevd i deres vilkår), **Statens vegvesen** og andre offentlige API-er. `MET_USER_AGENT` krever ingen registrering og har trygg innebygd fallback (`playground-sogn/0.1 (https://github.com/ekorra/playground_sogn)`).

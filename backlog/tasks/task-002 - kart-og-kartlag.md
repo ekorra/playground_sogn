@@ -29,4 +29,4 @@ Se spesifikasjon: `docs/specs/01-kart-og-kartlag.md`.
 - [x] URL-parametere (`lat`, `lng`, `z`, `base`, `layers`, `so`, `ro`) gjenspeiler posisjon og aktive lag
 - [x] Tegnforklaring vises for aktive overleggslag med kildekreditering og `varsom.no`-lenke
 - [x] Server-side tile-proxy `/api/tiles/nve-runout/[z]/[x]/[y]` validerer og cacher KAST-utløpsfliser
-- [x] Enhets-, integrasjons- og E2E-tester er skrevet og passerer
+- [x] Enhets-, integrasjons- og E2E-tester er skrevet og passerer (PR #4 merget til `main`, `eb2a8e2`)

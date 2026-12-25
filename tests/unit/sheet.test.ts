@@ -208,6 +208,12 @@ describe("sheet geometry and snap physics", () => {
     expect(
       roundMapPadding({ top: 72.2, right: 0, bottom: 468.8, left: 0.1 }),
     ).toEqual(half);
+    expect(roundMapPadding({ bottom: 468.6 })).toEqual({
+      top: 0,
+      right: 0,
+      bottom: 469,
+      left: 0,
+    });
 
     // Moving: always defer even if interpolated padding transiently matches target
     expect(resolvePaddingUpdateAction(true, half, half)).toBe("defer");

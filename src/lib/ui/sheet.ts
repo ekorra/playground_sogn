@@ -275,12 +275,12 @@ export function areMapPaddingsEqual(a: MapPadding, b: MapPadding): boolean {
   );
 }
 
-export function roundMapPadding(padding: MapPadding): MapPadding {
+export function roundMapPadding(padding: Partial<MapPadding>): MapPadding {
   return {
-    top: Math.round(padding.top),
-    right: Math.round(padding.right),
-    bottom: Math.round(padding.bottom),
-    left: Math.round(padding.left),
+    top: Math.round(padding.top ?? 0),
+    right: Math.round(padding.right ?? 0),
+    bottom: Math.round(padding.bottom ?? 0),
+    left: Math.round(padding.left ?? 0),
   };
 }
 
@@ -291,7 +291,7 @@ export function roundMapPadding(padding: MapPadding): MapPadding {
  */
 export function resolvePaddingUpdateAction(
   isMoving: boolean,
-  currentPadding: MapPadding,
+  currentPadding: Partial<MapPadding>,
   nextPadding: MapPadding,
 ): "skip" | "defer" | "apply" {
   if (isMoving) {

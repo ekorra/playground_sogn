@@ -12,7 +12,7 @@ import {
   overlayLayerId,
   syncOverlayLayer,
 } from "@/lib/map/layer-order";
-import { SNOW_POINT_HALO_LAYER_ID, SNOW_RASTER_LAYER_ID } from "@/lib/snow/snow-map-layer";
+import { SNOW_RASTER_LAYER_ID } from "@/lib/snow/snow-map-layer";
 import { VEGVESEN_CAMERAS_POINT_LAYER_ID } from "@/lib/vegvesen/vegvesen-map-layer";
 
 function createFakeMap(initialLayers: string[] = []) {
@@ -67,7 +67,6 @@ describe("map layer-order helpers", () => {
       TERRAIN_HILLSHADE_LAYER_ID,
       SNOW_RASTER_LAYER_ID,
       overlayLayerId("steepness"),
-      SNOW_POINT_HALO_LAYER_ID,
       REGOBS_CLUSTER_LAYER_ID,
       REGOBS_POINT_LAYER_ID,
       VEGVESEN_CAMERAS_POINT_LAYER_ID,
@@ -101,7 +100,7 @@ describe("map layer-order helpers", () => {
   });
 
   it("keeps runout below steepness and both below point layers while updating opacity and visibility", () => {
-    const fake = createFakeMap([basemapLayerId("topo"), SNOW_POINT_HALO_LAYER_ID]);
+    const fake = createFakeMap([basemapLayerId("topo"), REGOBS_POINT_LAYER_ID]);
 
     syncOverlayLayer(fake.map, "steepness", true, 70);
     syncOverlayLayer(fake.map, "runout", true, 50);
@@ -110,7 +109,7 @@ describe("map layer-order helpers", () => {
       basemapLayerId("topo"),
       overlayLayerId("runout"),
       overlayLayerId("steepness"),
-      SNOW_POINT_HALO_LAYER_ID,
+      REGOBS_POINT_LAYER_ID,
     ]);
 
     syncOverlayLayer(fake.map, "runout", true, 35);

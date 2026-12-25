@@ -107,7 +107,11 @@ export function useMobileShellState({
   const handleSelectMobileTheme = useCallback(
     (targetTheme: MapThemeId) => {
       setKartvalgOpen(false);
-      if (selection.kind !== "none" && selection.kind !== "camera") {
+      if (
+        selection.kind !== "none" &&
+        selection.kind !== "camera" &&
+        selection.kind !== "point"
+      ) {
         clearSelection();
       }
       if (mobileViewport.layoutMode === "landscape") {

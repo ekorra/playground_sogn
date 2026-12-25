@@ -21,7 +21,7 @@ import type { MapThemeId } from "@/config/themes";
 import type { UseAvalancheForecastResult } from "@/hooks/useAvalancheForecast";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
 import type { useCameras } from "@/hooks/useCameras";
-import type { usePointForecast } from "@/hooks/usePointForecast";
+import type { usePointDetails } from "@/hooks/usePointDetails";
 import type { useRegobs } from "@/hooks/useRegobs";
 import type { useRoadWeather } from "@/hooks/useRoadWeather";
 import type { useSnowLayer } from "@/hooks/useSnowLayer";
@@ -76,13 +76,15 @@ export function buildPanelGroups(params: {
   readonly roadWeather: ReturnType<typeof useRoadWeather>;
   readonly cameras: ReturnType<typeof useCameras>;
   readonly terrain: ReturnType<typeof useTerrain3D>;
-  readonly pointForecast: ReturnType<typeof usePointForecast>;
-  readonly snowEnabled: boolean;
+  readonly pointDetails: ReturnType<typeof usePointDetails>;
+  readonly avalancheForecast: UseAvalancheForecastResult;
   readonly selectedDay: string;
   readonly todayOslo: string;
   readonly onClearObservationSelection: () => void;
-  readonly onClearWeather: () => void;
+  readonly onClearStation: () => void;
+  readonly onClearPoint: () => void;
   readonly onClearRoadStationSelection: () => void;
+  readonly onOpenAvalancheTheme: () => void;
 }): PanelGroups {
   const {
     stations,
@@ -91,13 +93,15 @@ export function buildPanelGroups(params: {
     roadWeather,
     cameras,
     terrain,
-    pointForecast,
-    snowEnabled,
+    pointDetails,
+    avalancheForecast,
     selectedDay,
     todayOslo,
     onClearObservationSelection,
-    onClearWeather,
+    onClearStation,
+    onClearPoint,
     onClearRoadStationSelection,
+    onOpenAvalancheTheme,
   } = params;
 
   return {
@@ -205,27 +209,29 @@ export function buildPanelGroups(params: {
       selectedObservation: regobs.selectedObservation,
       onCloseObservation: onClearObservationSelection,
       selectedStation: stations.selectedStation,
-      weatherForecast: pointForecast.weatherForecast,
-      forecastLoading: pointForecast.forecastLoading,
-      forecastError: pointForecast.forecastError,
-      onRequestStationForecast: pointForecast.handleRequestStationForecast,
-      onCloseWeather: onClearWeather,
-      selectedDay,
-      todayOslo,
+      onRequestStationForecast: pointDetails.handleRequestStationForecast,
+      onCloseStation: onClearStation,
       selectedWeatherStation: roadWeather.selectedWeatherStation,
       roadWeatherLoading: roadWeather.weatherLoading,
       onRefreshRoadWeather: roadWeather.handleRefreshWeather,
       onCloseRoadWeather: onClearRoadStationSelection,
-      snowEnabled,
-      selectedSnowCoords: snow.selectedSnowCoords,
-      snowSelectedDate: selectedDay,
-      snowPointData: snow.snowPointData,
-      snowPointLoading: snow.snowPointLoading,
-      snowPointError: snow.snowPointError,
-      snowPointRetryable: snow.snowPointRetryable,
-      onSelectSnowDate: snow.handleSelectSnowDate,
-      onRetrySnowPoint: snow.handleRetrySnowPoint,
-      onCloseSnowPoint: snow.handleCloseSnowPanel,
+      pointSelection: pointDetails.pointSelection,
+      weatherForecast: pointDetails.weatherForecast,
+      weatherLoading: pointDetails.weatherLoading,
+      weatherError: pointDetails.weatherError,
+      onRetryWeather: pointDetails.retryWeather,
+      snowData: pointDetails.snowData,
+      snowLoading: pointDetails.snowLoading,
+      snowError: pointDetails.snowError,
+      snowRetryable: pointDetails.snowRetryable,
+      onRetrySnow: pointDetails.retrySnow,
+      avalancheForecast,
+      selectedDay,
+      todayOslo,
+      onSelectDay: snow.handleSelectSnowDate,
+      onOpenAvalancheTheme,
+      onClosePoint: onClearPoint,
+      registerPointCardElement: pointDetails.registerCardElement,
     },
   };
 }
@@ -270,6 +276,13 @@ export function buildDesktopThemePanels(params: {
     groups,
   } = params;
 
+  const selectedPointCoords = groups.detailPanelProps.pointSelection
+    ? {
+        lat: groups.detailPanelProps.pointSelection.lat,
+        lng: groups.detailPanelProps.pointSelection.lng,
+      }
+    : null;
+
   return {
     avalanche: (
       <AvalancheTheme
@@ -291,12 +304,12 @@ export function buildDesktopThemePanels(params: {
       <SnowTheme
         enabled={snowEnabled}
         {...groups.snowControlsProps}
-        selectedCoords={groups.detailPanelProps.selectedSnowCoords}
-        pointData={groups.detailPanelProps.snowPointData}
-        pointLoading={groups.detailPanelProps.snowPointLoading}
-        pointError={groups.detailPanelProps.snowPointError}
-        pointRetryable={groups.detailPanelProps.snowPointRetryable}
-        onRetryPoint={groups.detailPanelProps.onRetrySnowPoint}
+        selectedCoords={selectedPointCoords}
+        pointData={groups.detailPanelProps.snowData}
+        pointLoading={groups.detailPanelProps.snowLoading}
+        pointError={groups.detailPanelProps.snowError}
+        pointRetryable={groups.detailPanelProps.snowRetryable}
+        onRetryPoint={groups.detailPanelProps.onRetrySnow}
       />
     ),
     weather: (

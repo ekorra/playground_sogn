@@ -15,12 +15,12 @@ import {
   ensureBasemapLayer,
   getFirstAboveHillshadeLayerId,
   getFirstAboveSnowRasterLayerId,
-  getFirstPointOverlayLayerId,
   syncOverlayLayer,
 } from "@/lib/map/layer-order";
 import { clampPitch, normalizeBearing, syncTerrain3D } from "@/lib/map/terrain-3d";
 import { parseMapStateFromSearchParams, type MapViewState } from "@/lib/map-url";
-import { syncSnowPointMarker, syncSnowRasterLayer } from "@/lib/snow/snow-map-layer";
+import { TOUCH_HITBOX_PX } from "@/lib/point-card";
+import { syncSnowRasterLayer } from "@/lib/snow/snow-map-layer";
 import {
   bindVegvesenCamerasInteractions,
   bindVegvesenWeatherInteractions,
@@ -55,8 +55,7 @@ export interface MapCanvasProps {
   readonly onCommitCamera: (map: maplibregl.Map) => void;
   readonly onMoveAngles: (pitch: number, bearing: number) => void;
   readonly onTileError: () => void;
-  readonly onSelectSnowPoint: (lat: number, lng: number) => void;
-  readonly onSelectWeatherPoint: (lat: number, lon: number) => void;
+  readonly onSelectPoint: (lat: number, lng: number) => void;
   readonly onSelectObservation: (feature: RegobsObservationFeature) => void;
   readonly onSelectCamera: (feature: CameraFeature) => void;
   readonly onSelectWeatherStation: (feature: VegvesenWeatherFeature) => void;
@@ -64,7 +63,7 @@ export interface MapCanvasProps {
 
 /**
  * Monterer MapLibre-kartet nøyaktig én gang og kobler grunnkart, lagrekkefølge,
- * interaksjoner og klikk-prioritet via ref-er til siste handlere.
+ * interaksjoner og samlet klikk-prioritet (inkl. ±16 px berøringsboks) via ref-er.
  */
 export function MapCanvas(props: MapCanvasProps) {
   const {
@@ -184,18 +183,26 @@ export function MapCanvas(props: MapCanvasProps) {
         Boolean(map.getLayer(id)),
       );
       if (activeLayers.length > 0) {
-        const hits = map.queryRenderedFeatures(event.point, { layers: activeLayers });
+        const isCoarsePointer =
+          typeof window !== "undefined" &&
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(pointer: coarse)").matches;
+        const queryGeometry: Parameters<maplibregl.Map["queryRenderedFeatures"]>[0] =
+          isCoarsePointer
+            ? [
+                [event.point.x - TOUCH_HITBOX_PX, event.point.y - TOUCH_HITBOX_PX],
+                [event.point.x + TOUCH_HITBOX_PX, event.point.y + TOUCH_HITBOX_PX],
+              ]
+            : event.point;
+        const hits = map.queryRenderedFeatures(queryGeometry, {
+          layers: activeLayers,
+        });
         if (hits.length > 0) {
           return;
         }
       }
 
-      if (current.snowRefs.snowEnabledRef.current) {
-        current.onSelectSnowPoint(event.lngLat.lat, event.lngLat.lng);
-        return;
-      }
-
-      current.onSelectWeatherPoint(event.lngLat.lat, event.lngLat.lng);
+      current.onSelectPoint(event.lngLat.lat, event.lngLat.lng);
     };
 
     const handleMove = () => {
@@ -242,12 +249,6 @@ export function MapCanvas(props: MapCanvasProps) {
           opacityPercent: latest.snowRefs.snowOpacityRef.current,
           beforeLayerId: getFirstAboveSnowRasterLayerId(map),
         });
-        syncSnowPointMarker(
-          map,
-          latest.snowRefs.selectedSnowCoordsRef.current,
-          true,
-          getFirstPointOverlayLayerId(map),
-        );
       }
       if (latest.regobsRefs.regobsEnabledRef.current) {
         syncRegobsMapLayer(

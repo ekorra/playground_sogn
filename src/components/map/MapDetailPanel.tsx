@@ -1,11 +1,13 @@
 "use client";
 
 import { RegobsDetailPanel } from "@/components/avalanche/RegobsDetailPanel";
-import { SnowPointDetailPanel } from "@/components/snow/SnowPointDetailPanel";
+import { PointCard } from "@/components/point/PointCard";
 import { VegvesenWeatherDetailPanel } from "@/components/vegvesen/VegvesenWeatherDetailPanel";
-import { WeatherDetailPanel } from "@/components/weather/WeatherDetailPanel";
+import { StationDetail } from "@/components/weather/StationDetail";
+import type { UseAvalancheForecastResult } from "@/hooks/useAvalancheForecast";
 import { joinClasses } from "@/lib/ui/primitives";
 import type { RegobsObservationFeature } from "@/types/avalanche";
+import type { PointSelection } from "@/types/selection";
 import type { SnowPointResponse } from "@/types/snow";
 import type { VegvesenWeatherFeature } from "@/types/vegvesen";
 import type {
@@ -18,74 +20,82 @@ interface MapDetailPanelProps {
   readonly selectedObservation: RegobsObservationFeature | null;
   readonly onCloseObservation: () => void;
   readonly selectedStation: WeatherStationObservation | null;
-  readonly weatherForecast: PointWeatherForecast | null;
-  readonly forecastLoading: boolean;
-  readonly forecastError: string | null;
   readonly onRequestStationForecast: (station: WeatherStationObservation) => void;
-  readonly onCloseWeather: () => void;
-  readonly selectedDay?: string;
-  readonly todayOslo?: string;
+  readonly onCloseStation: () => void;
   readonly selectedWeatherStation: VegvesenWeatherFeature | null;
   readonly roadWeatherLoading: boolean;
   readonly onRefreshRoadWeather: () => void;
   readonly onCloseRoadWeather: () => void;
-  readonly snowEnabled: boolean;
-  readonly selectedSnowCoords: { readonly lat: number; readonly lng: number } | null;
-  readonly snowSelectedDate: string;
-  readonly snowPointData: SnowPointResponse | null;
-  readonly snowPointLoading: boolean;
-  readonly snowPointError: string | null;
-  readonly snowPointRetryable: boolean;
-  readonly onSelectSnowDate: (date: string) => void;
-  readonly onRetrySnowPoint: () => void;
-  readonly onCloseSnowPoint: () => void;
+  readonly pointSelection: PointSelection | null;
+  readonly weatherForecast: PointWeatherForecast | null;
+  readonly weatherLoading: boolean;
+  readonly weatherError: string | null;
+  readonly onRetryWeather: () => void;
+  readonly snowData: SnowPointResponse | null;
+  readonly snowLoading: boolean;
+  readonly snowError: string | null;
+  readonly snowRetryable: boolean;
+  readonly onRetrySnow: () => void;
+  readonly avalancheForecast: UseAvalancheForecastResult;
+  readonly selectedDay: string;
+  readonly todayOslo: string;
+  readonly onSelectDay: (day: string) => void;
+  readonly onOpenAvalancheTheme: () => void;
+  readonly onClosePoint: () => void;
+  readonly registerPointCardElement?: (el: HTMLElement | null) => void;
 }
 
 /**
- * Nedre midt i kartflaten (eller inni bunnark på mobil): viser kun ett
- * detaljpanel om gangen (Regobs, MET/Frost, vegværstasjon eller snøpunkt).
+ * Nedre detaljvisning på kartflaten (eller inni bunnark på mobil):
+ * viser kun én detaljvisning om gangen — Regobs, Frost-stasjon, vegværstasjon
+ * eller det samlede punktkortet (`PointCard`).
  */
 export function MapDetailPanel({
   positioning = "fixed",
   selectedObservation,
   onCloseObservation,
   selectedStation,
-  weatherForecast,
-  forecastLoading,
-  forecastError,
   onRequestStationForecast,
-  onCloseWeather,
-  selectedDay,
-  todayOslo,
+  onCloseStation,
   selectedWeatherStation,
   roadWeatherLoading,
   onRefreshRoadWeather,
   onCloseRoadWeather,
-  snowEnabled,
-  selectedSnowCoords,
-  snowSelectedDate,
-  snowPointData,
-  snowPointLoading,
-  snowPointError,
-  snowPointRetryable,
-  onSelectSnowDate,
-  onRetrySnowPoint,
-  onCloseSnowPoint,
+  pointSelection,
+  weatherForecast,
+  weatherLoading,
+  weatherError,
+  onRetryWeather,
+  snowData,
+  snowLoading,
+  snowError,
+  snowRetryable,
+  onRetrySnow,
+  avalancheForecast,
+  selectedDay,
+  todayOslo,
+  onSelectDay,
+  onOpenAvalancheTheme,
+  onClosePoint,
+  registerPointCardElement,
 }: MapDetailPanelProps) {
-  const hasWeatherPanel = Boolean(
-    selectedStation || weatherForecast || forecastLoading || forecastError,
-  );
   const embedded = positioning === "embedded";
-  const wrapperClass = embedded
+  const compactWrapperClass = embedded
     ? "w-full min-w-0"
     : joinClasses(
         "pointer-events-none left-1/2 z-20 max-w-[calc(100%-2rem)] -translate-x-1/2",
         positioning === "absolute" ? "absolute bottom-10" : "fixed bottom-8 sm:bottom-10",
       );
+  const pointWrapperClass = embedded
+    ? "w-full min-w-0"
+    : joinClasses(
+        "pointer-events-none inset-x-4 z-20",
+        positioning === "absolute" ? "absolute bottom-10" : "fixed bottom-8 sm:bottom-10",
+      );
 
   if (selectedObservation) {
     return (
-      <div className={wrapperClass}>
+      <div className={compactWrapperClass}>
         <RegobsDetailPanel
           feature={selectedObservation}
           onClose={onCloseObservation}
@@ -94,18 +104,13 @@ export function MapDetailPanel({
       </div>
     );
   }
-  if (hasWeatherPanel) {
+  if (selectedStation) {
     return (
-      <div className={wrapperClass}>
-        <WeatherDetailPanel
-          forecast={weatherForecast}
-          forecastLoading={forecastLoading}
-          forecastError={forecastError}
+      <div className={compactWrapperClass}>
+        <StationDetail
           station={selectedStation}
           onRequestStationForecast={onRequestStationForecast}
-          onClose={onCloseWeather}
-          selectedDay={selectedDay}
-          todayOslo={todayOslo}
+          onClose={onCloseStation}
           embedded={embedded}
         />
       </div>
@@ -113,7 +118,7 @@ export function MapDetailPanel({
   }
   if (selectedWeatherStation) {
     return (
-      <div className={wrapperClass}>
+      <div className={compactWrapperClass}>
         <VegvesenWeatherDetailPanel
           station={selectedWeatherStation}
           refreshing={roadWeatherLoading}
@@ -124,19 +129,27 @@ export function MapDetailPanel({
       </div>
     );
   }
-  if (snowEnabled && selectedSnowCoords) {
+  if (pointSelection) {
     return (
-      <div className={wrapperClass}>
-        <SnowPointDetailPanel
-          coords={selectedSnowCoords}
-          selectedDate={snowSelectedDate}
-          data={snowPointData}
-          loading={snowPointLoading}
-          error={snowPointError}
-          retryable={snowPointRetryable}
-          onSelectDate={onSelectSnowDate}
-          onRetry={onRetrySnowPoint}
-          onClose={onCloseSnowPoint}
+      <div className={pointWrapperClass}>
+        <PointCard
+          point={pointSelection}
+          weatherForecast={weatherForecast}
+          weatherLoading={weatherLoading}
+          weatherError={weatherError}
+          onRetryWeather={onRetryWeather}
+          snowData={snowData}
+          snowLoading={snowLoading}
+          snowError={snowError}
+          snowRetryable={snowRetryable}
+          onRetrySnow={onRetrySnow}
+          avalancheForecast={avalancheForecast}
+          selectedDay={selectedDay}
+          todayOslo={todayOslo}
+          onSelectDay={onSelectDay}
+          onOpenAvalancheTheme={onOpenAvalancheTheme}
+          onClose={onClosePoint}
+          registerCardElement={embedded ? undefined : registerPointCardElement}
           embedded={embedded}
         />
       </div>

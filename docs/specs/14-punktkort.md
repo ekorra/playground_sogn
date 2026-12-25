@@ -1,6 +1,6 @@
 # Spec 14: Punktkort – vær, snø og skredvarsel for ett sted
 
-**Status:** Planned  
+**Status:** Implemented (`task-029`)  
 **Fase:** 1 / 2 (UX)  
 **Backlog:** `task-029`  
 **Forutsetter:** Spec 11, Spec 12 og Spec 13
@@ -104,8 +104,8 @@ Teksten skal beskrive hva varselet sier, aldri vurdere om stedet er trygt.
 - E2E (krever godkjenning): trykk i kartet med snølaget på og av gir samme kort. Snø feiler, vær vises.
 
 ## Akseptansekriterier
-- [ ] Trykk på åpent kart gir samme kort uansett tema og aktive lag.
-- [ ] Vær og snø lastes og feiler uavhengig av hverandre.
-- [ ] Høydevurderingen følger tabellen og er testet for alle `fill`-verdier.
-- [ ] Ingen tekst antyder at et sted er trygt.
-- [ ] Valgt punkt er synlig etter at kortet er åpnet, på 390 × 844 og 1280 × 800.
+- [x] Trykk på åpent kart gir samme kort uansett tema og aktive lag.
+- [x] Vær og snø lastes og feiler uavhengig av hverandre.
+- [x] Høydevurderingen følger tabellen og er testet for alle `fill`-verdier.
+- [x] Ingen tekst antyder at et sted er trygt.
+- [x] Valgt punkt er synlig etter at kortet er åpnet, på 390 × 844 og 1280 × 800.

@@ -1,5 +1,6 @@
 "use client";
 
+import { WeatherIcon } from "@/components/ui/WeatherIcon";
 import {
   buildYrForecastUrl,
   degreesToCompass,
@@ -267,9 +268,11 @@ export function WeatherDetailPanel({
                 {/* Nåværende vær */}
                 <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/70 p-3">
                   <div className="flex items-center gap-2.5">
-                    <span className="text-2xl" aria-hidden="true">
-                      {currentMeta.icon}
-                    </span>
+                    <WeatherIcon
+                      symbolCode={forecast.current.symbolCode}
+                      size={28}
+                      decorative
+                    />
                     <div>
                       <p
                         className={`text-lg font-bold leading-tight ${
@@ -317,7 +320,6 @@ export function WeatherDetailPanel({
                     aria-label="Timesvarsel neste 24 timer"
                   >
                     {forecast.hourly.map((hour) => {
-                      const meta = describeWeatherSymbol(hour.symbolCode);
                       const compass = degreesToCompass(hour.windDirectionDeg);
                       return (
                         <div
@@ -327,13 +329,11 @@ export function WeatherDetailPanel({
                           <span className="font-mono text-[10px] text-slate-400">
                             {formatHour(hour.time)}
                           </span>
-                          <span
-                            className="my-0.5 text-base"
-                            role="img"
-                            aria-label={meta.label}
-                          >
-                            {meta.icon}
-                          </span>
+                          <WeatherIcon
+                            symbolCode={hour.symbolCode}
+                            size={22}
+                            className="my-0.5"
+                          />
                           <span
                             className={`text-xs font-semibold ${
                               hour.temperatureC !== null && hour.temperatureC <= 0

@@ -2,35 +2,114 @@ import { describe, expect, it } from "vitest";
 import { SOGNDAL_SKI_SPOTS } from "@/config/ski-spots";
 import { isWithinBbox } from "@/config/sogndal";
 import {
+  BASE_SYMBOL_MAP,
+  WEATHER_ICON_IDS,
   buildYrForecastUrl,
   degreesToCompass,
   describeWeatherSymbol,
 } from "@/lib/weather/symbols";
 
 describe("weather symbols and helpers", () => {
-  it("translates MET symbol codes to Norwegian labels and icons", () => {
+  it("maps every BASE_SYMBOL_MAP key across _day, _night, and _polartwilight to a valid iconId", () => {
+    const validIds = new Set<string>(WEATHER_ICON_IDS);
+    const suffixes = ["_day", "_night", "_polartwilight"] as const;
+    const baseKeys = Object.keys(BASE_SYMBOL_MAP);
+
+    expect(baseKeys).toHaveLength(41);
+
+    for (const baseKey of baseKeys) {
+      for (const suffix of suffixes) {
+        const result = describeWeatherSymbol(`${baseKey}${suffix}`);
+        expect(validIds.has(result.iconId)).toBe(true);
+        expect(result.iconId).not.toBe("unknown");
+        expect(result.label).toBe(BASE_SYMBOL_MAP[baseKey].label);
+      }
+    }
+  });
+
+  it("translates MET symbol codes to Norwegian labels and SVG iconIds", () => {
     expect(describeWeatherSymbol("snowshowers_day")).toEqual({
-      icon: "❄️",
+      iconId: "snow",
       label: "Snøbyger",
     });
-    expect(describeWeatherSymbol("clearsky_night")).toEqual({
-      icon: "🌙",
-      label: "Klarvær",
+    expect(describeWeatherSymbol("heavysnow_day")).toEqual({
+      iconId: "heavy-snow",
+      label: "Kraftig snø",
+    });
+    expect(describeWeatherSymbol("lightsnow_day")).toEqual({
+      iconId: "snow",
+      label: "Lett snø",
+    });
+    expect(describeWeatherSymbol("heavyrainshowers_day")).toEqual({
+      iconId: "heavy-rain",
+      label: "Kraftige regnbyger",
+    });
+    expect(describeWeatherSymbol("lightsleetshowers_day")).toEqual({
+      iconId: "sleet",
+      label: "Lette sluddbyger",
+    });
+    expect(describeWeatherSymbol("lightsnowandthunder_day")).toEqual({
+      iconId: "thunder",
+      label: "Lett snø og torden",
+    });
+    expect(describeWeatherSymbol("fog")).toEqual({
+      iconId: "fog",
+      label: "Tåke",
     });
     expect(describeWeatherSymbol("clearsky_day")).toEqual({
-      icon: "☀️",
+      iconId: "sun",
       label: "Klarvær",
     });
-    expect(describeWeatherSymbol("partlycloudy_polartwilight")).toEqual({
-      icon: "⛅",
+    expect(describeWeatherSymbol("fair_day")).toEqual({
+      iconId: "sun-cloud",
+      label: "Lettskyet",
+    });
+    expect(describeWeatherSymbol("partlycloudy_day")).toEqual({
+      iconId: "sun-cloud",
       label: "Delvis skyet",
     });
+  });
+
+  it("uses moon variants for _night and _polartwilight on clearsky, fair, and partlycloudy", () => {
+    for (const suffix of ["_night", "_polartwilight"] as const) {
+      expect(describeWeatherSymbol(`clearsky${suffix}`)).toEqual({
+        iconId: "moon",
+        label: "Klarvær",
+      });
+      expect(describeWeatherSymbol(`fair${suffix}`)).toEqual({
+        iconId: "moon-cloud",
+        label: "Lettskyet",
+      });
+      expect(describeWeatherSymbol(`partlycloudy${suffix}`)).toEqual({
+        iconId: "moon-cloud",
+        label: "Delvis skyet",
+      });
+    }
+  });
+
+  it("falls back to unknown for invalid, empty, prototype, or nullish symbol codes", () => {
     expect(describeWeatherSymbol("unknown_code")).toEqual({
-      icon: "🌡️",
+      iconId: "unknown",
+      label: "Ukjent vær",
+    });
+    expect(describeWeatherSymbol("toString")).toEqual({
+      iconId: "unknown",
+      label: "Ukjent vær",
+    });
+    expect(describeWeatherSymbol("   ")).toEqual({
+      iconId: "unknown",
+      label: "Ukjent vær",
+    });
+    expect(describeWeatherSymbol("")).toEqual({
+      iconId: "unknown",
       label: "Ukjent vær",
     });
     expect(describeWeatherSymbol(null)).toEqual({
-      icon: "🌡️",
+      iconId: "unknown",
+      label: "Ukjent vær",
+    });
+    expect(describeWeatherSymbol(undefined)).toEqual({
+      iconId: "unknown",
       label: "Ukjent vær",
     });
   });

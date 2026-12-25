@@ -226,7 +226,7 @@ export function BottomSheet({
           type="button"
           onClick={onToggleLandscapeCollapsed}
           aria-expanded={false}
-          aria-label="Vis panel"
+          aria-label={`Vis panel: ${ariaLabel}`}
           className="ui-focus-ring pointer-events-auto absolute left-[calc(84px+env(safe-area-inset-left))] top-3 z-30 inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-button border border-line bg-surface px-3 text-sm font-bold text-ink shadow-map-control hover:bg-fill"
         >
           <span>{ariaLabel}</span>

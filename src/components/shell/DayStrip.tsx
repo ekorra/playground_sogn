@@ -170,7 +170,6 @@ export function DayStrip({
               data-danger-status={item.dangerStatus}
               tabIndex={index === rovingIndex ? 0 : -1}
               aria-pressed={isSelected}
-              aria-label={item.ariaLabel}
               onClick={() => onSelectDay(item.date)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={joinClasses(
@@ -183,7 +182,6 @@ export function DayStrip({
               {variant === "desktop" ? (
                 <span className="flex flex-col items-center leading-none">
                   <span
-                    aria-hidden="true"
                     className={joinClasses(
                       "text-xs font-medium leading-tight",
                       isSelected ? "text-on-ink-muted" : "text-muted",
@@ -192,7 +190,6 @@ export function DayStrip({
                     {item.weekdayShort}
                   </span>
                   <span
-                    aria-hidden="true"
                     className={joinClasses(
                       "text-xs font-bold leading-tight",
                       isSelected ? "text-surface" : "text-ink",
@@ -203,7 +200,6 @@ export function DayStrip({
                 </span>
               ) : (
                 <span
-                  aria-hidden="true"
                   className={joinClasses(
                     "whitespace-nowrap text-xs font-semibold leading-tight",
                     isSelected ? "text-surface" : "text-ink",
@@ -224,6 +220,7 @@ export function DayStrip({
               >
                 {freshLabel}
               </span>
+              <span className="sr-only">, {item.ariaLabel}</span>
             </button>
           );
         })}

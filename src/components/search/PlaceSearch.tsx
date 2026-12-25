@@ -626,7 +626,11 @@ export function PlaceSearch({ variant, onSelectPlace }: PlaceSearchProps) {
               setStatus("idle");
             }
           }}
-          aria-label="Søk etter topp eller sted"
+          aria-label={
+            trimmedQuery
+              ? `Søk etter topp eller sted: ${trimmedQuery}`
+              : "Søk etter topp eller sted"
+          }
           aria-haspopup="dialog"
           aria-expanded={mobileOpen}
           className="ui-focus-ring flex h-12 w-full cursor-pointer items-center gap-2.5 rounded-button border border-line bg-surface/95 px-3.5 text-left text-[15px] text-muted shadow-map-control backdrop-blur-sm hover:bg-fill"

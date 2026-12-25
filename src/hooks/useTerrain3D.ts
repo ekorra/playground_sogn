@@ -17,6 +17,7 @@ import {
   type NavigationDragMode,
   type TerrainExaggeration,
 } from "@/config/terrain";
+import { useIsCoarsePointer } from "@/hooks/useMediaQuery";
 import { mapKeyEventToCameraAction } from "@/lib/map/keyboard-3d";
 import { getFirstAboveHillshadeLayerId } from "@/lib/map/layer-order";
 import { bindOrbitDrag } from "@/lib/map/orbit-drag";
@@ -43,6 +44,8 @@ interface UseTerrain3DParams {
   readonly styleLoadedRef: RefObject<boolean>;
   readonly stateRef: RefObject<MapViewState>;
   readonly terrain3d: boolean;
+  readonly hillshadeEnabled: boolean;
+  readonly onToggleHillshade: () => void;
   readonly basemap: BasemapId;
   readonly updateState: (updater: (prev: MapViewState) => MapViewState) => void;
   readonly commitCameraRef: RefObject<(map: maplibregl.Map) => void>;
@@ -57,11 +60,13 @@ export function useTerrain3D({
   styleLoadedRef,
   stateRef,
   terrain3d,
+  hillshadeEnabled,
+  onToggleHillshade,
   basemap,
   updateState,
   commitCameraRef,
 }: UseTerrain3DParams) {
-  const [hillshadeEnabled, setHillshadeEnabled] = useState(false);
+  const isCoarsePointer = useIsCoarsePointer();
   const [terrainExaggeration, setTerrainExaggeration] = useState<TerrainExaggeration>(
     TERRAIN_DEFAULT_EXAGGERATION,
   );
@@ -72,11 +77,12 @@ export function useTerrain3D({
   const [livePitch, setLivePitch] = useState(0);
   const [liveBearing, setLiveBearing] = useState(0);
 
-  const hillshadeEnabledRef = useRef(false);
+  const hillshadeEnabledRef = useRef(hillshadeEnabled);
   const terrainExaggerationRef = useRef<TerrainExaggeration>(
     TERRAIN_DEFAULT_EXAGGERATION,
   );
   const dragModeRef = useRef<NavigationDragMode>("pan");
+  const isCoarsePointerRef = useRef(isCoarsePointer);
   const orbitPlayingRef = useRef(false);
   const orbitRafRef = useRef<number | null>(null);
   const orbitLastTimestampRef = useRef<number | null>(null);
@@ -90,7 +96,8 @@ export function useTerrain3D({
     hillshadeEnabledRef.current = hillshadeEnabled;
     terrainExaggerationRef.current = terrainExaggeration;
     dragModeRef.current = dragMode;
-  }, [hillshadeEnabled, terrainExaggeration, dragMode]);
+    isCoarsePointerRef.current = isCoarsePointer;
+  }, [hillshadeEnabled, terrainExaggeration, dragMode, isCoarsePointer]);
 
   const updateLiveAngles = useCallback((pitch: number, bearing: number) => {
     const roundedPitch = Math.round(clampPitch(pitch));
@@ -156,7 +163,7 @@ export function useTerrain3D({
         syncTerrain3D(map, {
           enabled: false,
           exaggeration: terrainExaggerationRef.current,
-          hillshadeEnabled: hillshadeEnabledRef.current,
+          hillshadeEnabled: Boolean(stateRef.current.hillshade),
           beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
         });
       }
@@ -176,7 +183,7 @@ export function useTerrain3D({
       syncTerrain3D(map, {
         enabled: true,
         exaggeration: terrainExaggerationRef.current,
-        hillshadeEnabled: hillshadeEnabledRef.current,
+        hillshadeEnabled: Boolean(stateRef.current.hillshade),
         beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
       });
     }
@@ -184,12 +191,19 @@ export function useTerrain3D({
   }, [mapRef, styleLoadedRef, stateRef, stopOrbitSweep, updateState]);
 
   const handleToggleHillshade = useCallback(() => {
-    setHillshadeEnabled((prev) => !prev);
-  }, []);
+    onToggleHillshade();
+  }, [onToggleHillshade]);
 
-  const handleChangeDragMode = useCallback((mode: NavigationDragMode) => {
-    setDragMode(mode);
-  }, []);
+  const handleChangeDragMode = useCallback(
+    (mode: NavigationDragMode) => {
+      if (isCoarsePointer && mode === "orbit") {
+        setDragMode("pan");
+        return;
+      }
+      setDragMode(mode);
+    },
+    [isCoarsePointer],
+  );
 
   const handleChangePitch = useCallback(
     (nextPitch: number) => {
@@ -323,7 +337,7 @@ export function useTerrain3D({
     const map = mapRef.current;
     if (!map) return;
 
-    const orbitActive = terrain3d && dragMode === "orbit";
+    const orbitActive = terrain3d && dragMode === "orbit" && !isCoarsePointer;
     if (!orbitActive) {
       map.dragPan.enable();
       setIsOrbitDragging(false);
@@ -349,7 +363,7 @@ export function useTerrain3D({
         commitCameraRef.current(map);
       },
     });
-  }, [mapRef, terrain3d, dragMode, commitCameraRef]);
+  }, [mapRef, terrain3d, dragMode, isCoarsePointer, commitCameraRef]);
 
   // Tastaturnavigasjon på PC (ignoreres i inputfelter; Escape propagerer alltid videre)
   useEffect(() => {
@@ -406,7 +420,7 @@ export function useTerrain3D({
           handleToggleTerrain3D();
           break;
         case "toggle-drag-mode":
-          if (stateRef.current.terrain3d) {
+          if (stateRef.current.terrain3d && !isCoarsePointerRef.current) {
             event.preventDefault();
             setDragMode((prev) => (prev === "pan" ? "orbit" : "pan"));
           }

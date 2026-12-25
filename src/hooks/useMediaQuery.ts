@@ -37,9 +37,19 @@ export function useMediaQuery(query: string, serverDefault = false): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
+export const COARSE_POINTER_MEDIA_QUERY = "(pointer: coarse)";
+
 /**
  * Spec 12: Desktop-skall fra 1024 px. Serververdien er `true` (web).
  */
 export function useIsDesktop(): boolean {
   return useMediaQuery(DESKTOP_MEDIA_QUERY, true);
+}
+
+/**
+ * Spec 12 / task-026: Sant for berøringsskjermer (`(pointer: coarse)`).
+ * Serververdien er `false` slik at web-kontroller er standard ved SSR.
+ */
+export function useIsCoarsePointer(): boolean {
+  return useMediaQuery(COARSE_POINTER_MEDIA_QUERY, false);
 }

@@ -16,6 +16,7 @@ import {
   clampPitch,
   computeNext3DEntryPitch,
   computeOrbitDragCamera,
+  isTerrainExaggerated,
   normalizeBearing,
   syncTerrain3D,
   type TerrainMapLike,
@@ -182,6 +183,14 @@ describe("terrain-3d pure helpers", () => {
       { dx: 0, dy: 200 },
     );
     expect(clampedLow.pitch).toBe(0);
+  });
+
+  it("identifies exaggerated terrain factors accurately", () => {
+    expect(isTerrainExaggerated(1.0)).toBe(false);
+    expect(isTerrainExaggerated(1.3)).toBe(true);
+    expect(isTerrainExaggerated(0.8)).toBe(false);
+    expect(isTerrainExaggerated(Number.NaN)).toBe(false);
+    expect(isTerrainExaggerated(Number.POSITIVE_INFINITY)).toBe(false);
   });
 });
 

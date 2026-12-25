@@ -108,6 +108,8 @@ export function MapCanvas(props: MapCanvasProps) {
       maxPitch: TERRAIN_MAX_PITCH,
       minZoom: 3,
       maxZoom: 18,
+      touchZoomRotate: true,
+      touchPitch: true,
       keyboard: false,
       attributionControl: false,
     });
@@ -221,11 +223,13 @@ export function MapCanvas(props: MapCanvasProps) {
       ensureBasemapLayer(map, view.basemap);
       syncOverlayLayer(map, "steepness", view.layers.includes("steepness"), view.steepnessOpacity);
       syncOverlayLayer(map, "runout", view.layers.includes("runout"), view.runoutOpacity);
-      if (view.terrain3d || latest.terrainRefs.hillshadeEnabledRef.current) {
+      const initialHillshade =
+        Boolean(view.hillshade) || latest.terrainRefs.hillshadeEnabledRef.current;
+      if (view.terrain3d || initialHillshade) {
         syncTerrain3D(map, {
           enabled: view.terrain3d,
           exaggeration: latest.terrainRefs.terrainExaggerationRef.current,
-          hillshadeEnabled: latest.terrainRefs.hillshadeEnabledRef.current,
+          hillshadeEnabled: initialHillshade,
           beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
         });
       }

@@ -3,14 +3,18 @@
 import type { ReactNode } from "react";
 import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
 import type { BasemapId } from "@/config/map-layers";
-import { BasemapSection } from "@/components/map/LayerControlsSections";
+import {
+  AllLayersSection,
+  BasemapSection,
+  type KartvalgLayersProps,
+} from "@/components/map/LayerControlsSections";
 import { Icon } from "@/components/ui/Icon";
-import { LayerSwitch } from "@/components/ui/LayerSwitch";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
 
 interface MobileKartvalgPanelProps {
   readonly basemap: BasemapId;
   readonly onChangeBasemap: (basemap: BasemapId) => void;
+  readonly layersProps: KartvalgLayersProps;
   readonly hillshadeEnabled: boolean;
   readonly onToggleHillshade: () => void;
   readonly onResetView: () => void;
@@ -25,6 +29,7 @@ interface MobileKartvalgPanelProps {
 export function MobileKartvalgPanel({
   basemap,
   onChangeBasemap,
+  layersProps,
   hillshadeEnabled,
   onToggleHillshade,
   onResetView,
@@ -55,16 +60,12 @@ export function MobileKartvalgPanel({
 
       <BasemapSection basemap={basemap} onChangeBasemap={onChangeBasemap} />
 
-      <div className="border-t border-line pt-3">
-        <LayerSwitch
-          id="mobile-kartvalg-hillshade"
-          checked={hillshadeEnabled}
-          onChange={() => onToggleHillshade()}
-          label="Terrengskygge"
-          accessibleName="Terrengskygge (relieff)"
-          description="Relieff for rygger og renner"
-        />
-      </div>
+      <AllLayersSection
+        idPrefix="mobile-kartvalg"
+        {...layersProps}
+        hillshadeEnabled={hillshadeEnabled}
+        onToggleHillshade={onToggleHillshade}
+      />
 
       <div className="border-t border-line pt-3">
         <button

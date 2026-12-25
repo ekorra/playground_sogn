@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MAP_VIEW_STATE,
   parseMapStateFromSearchParams,
+  resolveHillshade,
   serializeMapStateToSearchParams,
 } from "@/lib/map-url";
 
@@ -41,8 +42,33 @@ describe("map-url serialization", () => {
     expect(params.get("3d")).toBe("1");
     expect(params.get("p")).toBe("58");
     expect(params.get("b")).toBe("-45");
+    expect(params.get("skygge")).toBeNull();
 
     expect(parseMapStateFromSearchParams(params)).toEqual(state);
+  });
+
+  it("serializes and parses skygge=1 for hillshade without polluting default URL", () => {
+    expect(resolveHillshade(DEFAULT_MAP_VIEW_STATE)).toBe(false);
+    expect(
+      serializeMapStateToSearchParams({
+        ...DEFAULT_MAP_VIEW_STATE,
+        hillshade: false,
+      }).toString(),
+    ).toBe("");
+
+    const withHillshade = {
+      ...DEFAULT_MAP_VIEW_STATE,
+      hillshade: true,
+    };
+    const serialized = serializeMapStateToSearchParams(withHillshade);
+    expect(serialized.toString()).toBe("skygge=1");
+    expect(parseMapStateFromSearchParams(serialized)).toEqual(withHillshade);
+    expect(resolveHillshade(parseMapStateFromSearchParams("skygge=1"))).toBe(true);
+    expect(resolveHillshade(parseMapStateFromSearchParams("skygge=true"))).toBe(true);
+    expect(resolveHillshade(parseMapStateFromSearchParams("skygge=0"))).toBe(false);
+    expect(parseMapStateFromSearchParams("skygge=invalid")).toEqual(
+      DEFAULT_MAP_VIEW_STATE,
+    );
   });
 
   it("supports stations feature layer independently without affecting OverlayLayerId", () => {
@@ -82,7 +108,7 @@ describe("map-url serialization", () => {
 
   it("falls back to defaults on non-numeric and invalid 3D parameters", () => {
     const parsed = parseMapStateFromSearchParams(
-      "lat=abc&lng=def&z=ghi&so=xyz&ro=&3d=maybe&p=bad&b=nan",
+      "lat=abc&lng=def&z=ghi&so=xyz&ro=&3d=maybe&p=bad&b=nan&skygge=nope",
     );
     expect(parsed).toEqual(DEFAULT_MAP_VIEW_STATE);
   });

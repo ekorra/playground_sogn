@@ -1,7 +1,7 @@
 ---
 id: task-026
 title: Kartvalg, kompakt tegnforklaring og 3D for finger
-status: To Do
+status: Done
 priority: medium
 labels:
   - map
@@ -53,13 +53,18 @@ Se spesifikasjon: `docs/specs/12-redesign-web-og-mobil.md`, «Temaene → Kartva
 ## Bevares for `terrain-3d.spec.ts`
 Region `3D-terreng og navigasjon`, `data-testid="terrain-3d-toggle"` med `aria-pressed`, «Ser mot N · 0°», gruppene `Høydeoverdrivelse` og `Venstreklikk-modus`, alle knappenavn, og krediteringen `Mapzen / AWS Open Data` bare når terreng brukes. Kortet må ikke dekke området x 480–620, y 290–360 på 1280 × 800, der testen drar i kartet.
 
+## Notater fra gjennomføring
+- **Mobil Kartvalg-ark:** Beholder åpning i `half`-høyde (utvidbar til `full` med håndtak) for å bevare `e2e/tests/mobile-shell.spec.ts` uendret.
+- **Ytelsesmåling Android:** Fysisk mellomklasse Android-telefon er ikke tilgjengelig i VM/CI; `maxPitch: 80` beholdes inntil reell FPS-måling, og forbeholdet er dokumentert i Spec 10.
+- **Desktop `Kilder` i Kartvalg:** Bruker gjenbrukt `MapAttributionLinks` i et `<details>`-element uten å duplisere `aria-label="Kartkilder"` slik at `terrain-3d.spec.ts` treffer unikt element.
+
 ## Acceptance Criteria
-- [ ] Alle lag kan slås av og på fra ett sted, og tilstanden er lik i temaene
-- [ ] Hvert aktivt lag har tegnforklaring med av-knapp på kartet
-- [ ] Tegnforklaringen dekker høyst én rad på 390 px bredde
-- [ ] 3D kan brukes fullt ut med fingre, og hjelpen passer til enheten
-- [ ] Forsterket høyde er merket på kartet
-- [ ] Terrengskygge følger med i delte lenker
-- [ ] `terrain-3d.spec.ts` passerer uten endring
-- [ ] Spec 10 er oppdatert med mobilstyring
-- [ ] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne
+- [x] Alle lag kan slås av og på fra ett sted, og tilstanden er lik i temaene
+- [x] Hvert aktivt lag har tegnforklaring med av-knapp på kartet
+- [x] Tegnforklaringen dekker høyst én rad på 390 px bredde
+- [x] 3D kan brukes fullt ut med fingre, og hjelpen passer til enheten
+- [x] Forsterket høyde er merket på kartet
+- [x] Terrengskygge følger med i delte lenker
+- [x] `terrain-3d.spec.ts` passerer uten endring
+- [x] Spec 10 er oppdatert med mobilstyring
+- [x] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne

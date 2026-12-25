@@ -1,7 +1,7 @@
 ---
 id: task-016
 title: Vindkast i punktvarsel – bytt til MET Locationforecast complete
-status: To Do
+status: Done
 priority: high
 labels:
   - weather
@@ -27,9 +27,9 @@ Se spesifikasjon: `docs/specs/11-datakvalitet-posisjon-dato-og-vindkast.md`, del
 **Uendret:** `User-Agent`, maks 4 desimaler, minst 30 min cache og `stale`-fallback.
 
 ## Acceptance Criteria
-- [ ] `/api/weather` returnerer `windGustMs` for de nærmeste timene
-- [ ] Kast vises i værpanelet for et punkt i fjellet
-- [ ] Manglende kast vises ikke som `0`
-- [ ] Rårespons caches ikke
-- [ ] Spec 02 og tester er oppdatert
-- [ ] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`
+- [x] `/api/weather` returnerer `windGustMs` for de nærmeste timene
+- [x] Kast vises i værpanelet for et punkt i fjellet
+- [x] Manglende kast vises ikke som `0`
+- [x] Rårespons caches ikke
+- [x] Spec 02 og tester er oppdatert
+- [x] `lint`, `typecheck`, `test`, `build` og `test:e2e` er grønne uten endringer i `e2e/`

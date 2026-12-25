@@ -8,10 +8,11 @@
 Gi skikjørere i Sogndal høydekorrigert **timesvarsel fra MET Norway / Yr** — både via hurtigvalg for kjente skisteder/topper og ved fritt klikk hvor som helst i kartet — samt **live måledata** (lufttemperatur, vind/vindkast, snødybde og nedbør) fra nærliggende værstasjoner direkte i `SogndalMap`.
 
 ## Verifiserte datakilder (gratis)
-1. **MET Norway Locationforecast 2.0 (`https://api.met.no/weatherapi/locationforecast/2.0/compact`)**
+1. **MET Norway Locationforecast 2.0 (`https://api.met.no/weatherapi/locationforecast/2.0/complete`)**
    - Krever identifiserende `User-Agent`-header (`MET_USER_AGENT` fra miljøvariabel, med trygg server-fallback `playground-sogn/0.1 (https://github.com/ekorra/playground_sogn)`; generiske nettleser-/curl-strenger er ikke tillatt).
    - Krever maks 4 desimaler i `lat`/`lon` og **minimum 30 minutters caching** for nordiske koordinater (samt respekt for oppstrøms `Expires`-header dersom den angir lengre levetid).
    - Støtter heltallsparameteren `altitude` (moh.) for betydelig mer nøyaktig temperatur- og nedbørsvarsel i bratt vestlandsterreng.
+   - Bruker `complete`-varianten for å få vindkast (`wind_speed_of_gust`), som typisk dekker de første ~60 timene i Norden (deretter er `null` riktig). Kun normalisert `PointWeatherForecast` caches — ikke rårespons.
    - Lisens / kreditering: CC BY 4.0 — *Data fra MET Norway / Yr*.
 2. **Kartverket Høydedata API (`https://ws.geonorge.no/hoydedata/v1/punkt`)**
    - Åpent API uten autentisering (`?nord=<lat>&ost=<lon>&koordsys=4258`), brukt på serversiden til å slå opp eksakt terrenghøyde (`punkter[0].z` i meter NN2000, klampet til `>= 0`) når `altitude` ikke er eksplisitt oppgitt.
@@ -40,7 +41,7 @@ Hurtigvalg innenfor `SOGNDAL_BBOX` med forhåndskjent høyde (`elevationM`), sli
   - Validerer `lat` (`[-85, 85]`), `lon` (`[-180, 180]`), valgfri heltalls-`altitude` (`[0, 3000]`) og valgfri `label` (maks 80 tegn). Ugyldige parametere gir `400` med `Cache-Control: no-store`.
   - Avrunder `lat` og `lon` til **3 desimaler** (~110 m rutenett) for høy cache-treffrate og etterlevelse av METs desimalgrense.
   - Slår opp terrenghøyde fra Kartverket Høydedata (`24 timer` in-memory TTL per avrundet koordinat) når `altitude` ikke er oppgitt.
-  - Returnerer `PointWeatherForecast` med `location` (inkl. `elevationM`, `elevationSource: "provided" | "kartverket" | "met-model" | "unknown"`, `label`), `current`, de neste **24 timestegene** i `hourly` (temperatur, vind, vindretning, vindkast, nedbør 1t/6t og `symbolCode`), `updatedAt`, `fetchedAt`, `stale` og `attribution`.
+  - Returnerer `PointWeatherForecast` med `location` (inkl. `elevationM`, `elevationSource: "provided" | "kartverket" | "met-model" | "unknown"`, `label`), `current`, de neste **24 timestegene** i `hourly` (temperatur, vind, vindretning, vindkast der tilgjengelig / `null` etter ~60 t, nedbør 1t/6t og `symbolCode`), `updatedAt`, `fetchedAt`, `stale` og `attribution`.
   - Caching: minimum **30 min** in-memory TTL (`MemoryCache`, eller lengre hvis MET `Expires` tilsier det), `Cache-Control: public, max-age=300, stale-while-revalidate=1800`, `X-Cache: HIT|MISS|STALE`.
   - Stale-fallback: returnerer `200` med `stale: true` og `X-Cache: STALE` ved oppstrømsfeil dersom utløpt verdi finnes i cache; `502` med `Cache-Control: no-store` kun når cache er tom.
 - `GET /api/stations[?bbox=<minLon,minLat,maxLon,maxLat>]`

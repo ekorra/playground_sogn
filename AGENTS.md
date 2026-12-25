@@ -43,3 +43,7 @@ Denne filen beskriver reglene alle utviklingsagenter (og utviklere) skal følge 
 - Bruk alltid server-side proxy/API-lag i Next.js med caching (`Cache-Control` / in-memory cache) slik at nettleseren ikke hamrer mot offentlige API-er.
 - Send alltid en beskrivende `User-Agent`-header til **MET Norway / Yr** (påkrevd i deres vilkår).
 - Legg aldri API-nøkler (f.eks. Frost `clientId`, Firebase admin credentials) i klientkode eller Git.
+
+## 7. Antigravity remote VM (kjente begrensninger)
+- **`registry.npmjs.org`:** Remote VM har som standard ikke nettverkstilgang til `registry.npmjs.org`. `npm install` og generering av `package-lock.json` (sporet i `backlog/tasks/task-010 - chore-package-lock-og-npm-cache-i-ci.md`) må derfor kjøres lokalt (eller med eksplisitt nettverkstilgang), og lint/typecheck/test/build verifiseres via GitHub Actions CI.
+- **Backlog.md web-UI:** `backlog.md`-CLI-en er ikke installert i remote VM, og en `localhost`-server der er ikke tilgjengelig fra brukerens nettleser. For redigerbar tavle kjøres `npx backlog.md browser` lokalt (port `6420`, konfigurert i `backlog/config.yml`).

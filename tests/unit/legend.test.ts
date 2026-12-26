@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildLegendEntries } from "@/lib/map/legend";
+import {
+  buildLegendEntries,
+  getLegendContainerClassName,
+  getLegendScaleLayout,
+} from "@/lib/map/legend";
 
 describe("legend pure builder", () => {
   it("returns empty array when no raster layers are active", () => {
@@ -96,5 +100,55 @@ describe("legend pure builder", () => {
       "50",
       "100",
     ]);
+  });
+});
+
+describe("legend layout helpers", () => {
+  it("never subtracts width via calc(100%-...) on the aside container", () => {
+    const desktopClass = getLegendContainerClassName(false);
+    const mobileClass = getLegendContainerClassName(true);
+
+    expect(desktopClass).not.toContain("calc(100%-");
+    expect(mobileClass).not.toContain("calc(100%-");
+
+    expect(desktopClass).toContain("max-w-full");
+    expect(desktopClass.split(/\s+/)).toContain("w-fit");
+    expect(desktopClass.split(/\s+/)).not.toContain("w-full");
+
+    expect(mobileClass).toContain("max-w-full");
+    expect(mobileClass.split(/\s+/)).toContain("w-full");
+    expect(mobileClass.split(/\s+/)).toContain("sm:w-fit");
+  });
+
+  it("uses spacious desktop minimum widths (>=260px) and avoids rigid min-w on collapsible layout", () => {
+    const desktopRunout = getLegendScaleLayout(3, false);
+    const desktopSteepness = getLegendScaleLayout(5, false);
+    const desktopSnow = getLegendScaleLayout(8, false);
+
+    expect(desktopRunout).toEqual({
+      gridClass: "grid-cols-3",
+      barWidthClass: "lg:min-w-[276px]",
+    });
+    expect(desktopSteepness).toEqual({
+      gridClass: "grid-cols-5",
+      barWidthClass: "lg:min-w-[260px]",
+    });
+    expect(desktopSnow).toEqual({
+      gridClass: "grid-cols-8",
+      barWidthClass: "lg:min-w-[272px]",
+    });
+
+    for (const layout of [desktopRunout, desktopSteepness, desktopSnow]) {
+      const match = /lg:min-w-\[(\d+)px\]/.exec(layout.barWidthClass);
+      expect(match).not.toBeNull();
+      expect(Number(match?.[1])).toBeGreaterThanOrEqual(260);
+    }
+
+    for (const count of [3, 5, 8]) {
+      const mobileLayout = getLegendScaleLayout(count, true);
+      expect(mobileLayout.gridClass).toBe(`grid-cols-${count}`);
+      expect(mobileLayout.barWidthClass).toBe("min-w-0 flex-1");
+      expect(mobileLayout.barWidthClass).not.toContain("min-w-[");
+    }
   });
 });

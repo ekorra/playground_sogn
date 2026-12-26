@@ -14,8 +14,10 @@ import {
   getSheetHeights,
   getSheetToggleTarget,
   getSheetTranslateY,
+  resolvePaddingUpdateAction,
   resolveSnap,
   resolveThemeNavAction,
+  roundMapPadding,
 } from "@/lib/ui/sheet";
 
 describe("sheet geometry and snap physics", () => {
@@ -197,5 +199,32 @@ describe("sheet geometry and snap physics", () => {
     expect(
       clampMapPadding({ top: 72, right: 0, bottom: 900, left: 0 }, 360, 640),
     ).toEqual({ top: 72, right: 0, bottom: 528, left: 0 });
+  });
+
+  it("defers padding jumps while moving and skips when rounded padding already matches", () => {
+    const low = { top: 72, right: 0, bottom: 278, left: 0 };
+    const half = { top: 72, right: 0, bottom: 469, left: 0 };
+
+    expect(
+      roundMapPadding({ top: 72.2, right: 0, bottom: 468.8, left: 0.1 }),
+    ).toEqual(half);
+    expect(roundMapPadding({ bottom: 468.6 })).toEqual({
+      top: 0,
+      right: 0,
+      bottom: 469,
+      left: 0,
+    });
+
+    // Moving: always defer even if interpolated padding transiently matches target
+    expect(resolvePaddingUpdateAction(true, half, half)).toBe("defer");
+    expect(resolvePaddingUpdateAction(true, low, half)).toBe("defer");
+
+    // Idle with matching (after rounding) padding: skip jumpTo
+    expect(
+      resolvePaddingUpdateAction(false, { top: 72, right: 0, bottom: 468.7, left: 0 }, half),
+    ).toBe("skip");
+
+    // Idle with changed padding: apply jumpTo immediately
+    expect(resolvePaddingUpdateAction(false, low, half)).toBe("apply");
   });
 });

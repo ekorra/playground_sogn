@@ -274,3 +274,36 @@ export function areMapPaddingsEqual(a: MapPadding, b: MapPadding): boolean {
     a.left === b.left
   );
 }
+
+export function roundMapPadding(padding: Partial<MapPadding>): MapPadding {
+  return {
+    top: Math.round(padding.top ?? 0),
+    right: Math.round(padding.right ?? 0),
+    bottom: Math.round(padding.bottom ?? 0),
+    left: Math.round(padding.left ?? 0),
+  };
+}
+
+/**
+ * Avgjør om en kartpadding-endring skal utsettes (`defer`), hoppes over (`skip`)
+ * eller brukes med en gang (`apply`). Mens kartet er i bevegelse (f.eks. `flyTo`
+ * eller `easeTo`) må `jumpTo` aldri kalles fordi det avbryter animasjonen.
+ */
+export function resolvePaddingUpdateAction(
+  isMoving: boolean,
+  currentPadding: Partial<MapPadding>,
+  nextPadding: MapPadding,
+): "skip" | "defer" | "apply" {
+  if (isMoving) {
+    return "defer";
+  }
+  if (
+    areMapPaddingsEqual(
+      roundMapPadding(currentPadding),
+      roundMapPadding(nextPadding),
+    )
+  ) {
+    return "skip";
+  }
+  return "apply";
+}

@@ -393,7 +393,12 @@ test("mobile place search opens fullscreen overlay with >=16px input font, selec
   await expect(dialog).toBeHidden();
   await expect(sheet).toHaveAttribute("data-sheet-snap", "half");
 
-  // Reopen, search Skjerdingane (Luster), select it -> overlay closes & PointCard opens
+  // Collapse back to low so selecting a place also exercises the low -> half flyTo snap race
+  await page.getByTestId("sheet-handle").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(sheet).toHaveAttribute("data-sheet-snap", "low");
+
+  // Reopen, search Skjerdingane (Luster), select it -> overlay closes, PointCard opens, marker stays visible
   await mobileTrigger.click();
   await mobileInput.fill("skjerdingane");
   const option = dialog.getByRole("option", { name: /Skjerdingane/ });
@@ -403,7 +408,43 @@ test("mobile place search opens fullscreen overlay with >=16px input font, selec
   await expect(dialog).toBeHidden();
   const pointCard = page.getByTestId("point-card");
   await expect(pointCard).toBeVisible();
+  await expect(sheet).toHaveAttribute("data-sheet-snap", "half");
   await expect(pointCard.locator("header h2")).toHaveText("Skjerdingane");
   await expect(pointCard.locator("header")).toContainText("61,425°N");
   await expect(pointCard.locator("header")).toContainText("7,215°Ø");
+
+  const marker = page.getByTestId("selected-weather-point");
+  await expect(marker).toBeVisible();
+  await page.evaluate(async () => {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    const finite = document.getAnimations({ subtree: true }).filter((anim) => {
+      const endTime = anim.effect?.getComputedTiming().endTime;
+      return typeof endTime === "number" && Number.isFinite(endTime);
+    });
+    await Promise.all(finite.map((anim) => anim.finished.catch(() => undefined)));
+  });
+
+  await expect
+    .poll(
+      async () => {
+        const markerBox = await marker.boundingBox();
+        const sheetBox = await sheet.boundingBox();
+        const triggerRect = await mobileTrigger.boundingBox();
+        if (!markerBox || !sheetBox || !triggerRect) return false;
+        const centerY = markerBox.y + markerBox.height / 2;
+        const searchBottom = triggerRect.y + triggerRect.height;
+        const visibleMidY = (72 + sheetBox.y) / 2;
+        return (
+          markerBox.x >= 0 &&
+          markerBox.x + markerBox.width <= 390 &&
+          markerBox.y >= searchBottom &&
+          markerBox.y + markerBox.height <= sheetBox.y &&
+          Math.abs(centerY - visibleMidY) < 40
+        );
+      },
+      { timeout: 5000, message: "Selected marker must settle centered above the half BottomSheet" },
+    )
+    .toBe(true);
 });

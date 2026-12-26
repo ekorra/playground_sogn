@@ -301,7 +301,7 @@ test("switching day syncs avalanche, snow tile URL date, weather spots, camera b
   await expect(strip).toBeVisible();
   await expect(page.getByRole("tab")).toHaveCount(0);
   await expect(strip.getByTestId("day-strip-caption")).toContainText(
-    "Faregrad for Indre Sogn. Nysnø ved Rindabotn.",
+    "Faregrad for Indre Sogn. Nysnø ved Rindabotn (cm).",
   );
   await expect(strip.getByTestId("day-strip-caption")).toContainText(
     "kl. 07 denne dagen til kl. 07 neste dag",
@@ -315,8 +315,10 @@ test("switching day syncs avalanche, snow tile URL date, weather spots, camera b
 
   // Switch to day +2 (tendency, danger 3, 22 cm fresh snow)
   const day2Btn = strip.locator(`button[data-date="${day2}"]`);
+  await expect(day2Btn.getByTestId("day-strip-fresh-snow")).toHaveText("22");
   await expect(day2Btn).toContainText("22 cm");
   await expect(day2Btn).toHaveAccessibleName(/tendens/);
+  await expect(day2Btn).toHaveAccessibleName(/22 cm nysnø/);
   await day2Btn.click();
 
   await expect(day2Btn).toHaveAttribute("aria-pressed", "true");
@@ -455,5 +457,92 @@ test("handles Varsom error, seNorge error, historic banner + Go to today, and 36
     expect(box!.width).toBeGreaterThanOrEqual(44);
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(360.5);
+  }
+});
+
+test("keeps adjacent two-digit snowfall labels separated on desktop and 360-390px mobile", async ({
+  page,
+}) => {
+  const today = getTodayOslo();
+  const sampleFreshSnow = [12.5, 19.2, 11.9, 16.2, 8.6, 5.6, 0.7, 14.3, 18.8, 3.2];
+
+  await mockCommonRoutes(page);
+  await page.route("**/api/avalanche/forecast**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(makeForecastFixture(today)),
+    }),
+  );
+  await page.route("**/api/snow/point**", (route) => {
+    const url = new URL(route.request().url());
+    const from = url.searchParams.get("from") ?? today;
+    const to = url.searchParams.get("to") ?? addDaysIso(today, 9);
+    const dates = listDates(from, to);
+    const daily = dates.map((date, idx) => ({
+      date,
+      snowDepthCm: 60 + idx * 10,
+      freshSnowCm: sampleFreshSnow[idx] ?? 0,
+      isForecast: date > today,
+    }));
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        location: {
+          lat: Number.parseFloat(url.searchParams.get("lat") ?? "61.29176"),
+          lon: Number.parseFloat(url.searchParams.get("lon") ?? "6.9646"),
+          utm33X: 82000,
+          utm33Y: 6815000,
+          gridAltitudeM: 644,
+        },
+        period: { from, to, days: daily.length },
+        summary: {
+          startSnowDepthCm: daily[0]?.snowDepthCm ?? null,
+          endSnowDepthCm: daily[daily.length - 1]?.snowDepthCm ?? null,
+          snowDepthChangeCm: 90,
+          totalFreshSnowCm: 111,
+          forecastFreshSnowCm: 98.5,
+          maxSnowDepthCm: 150,
+        },
+        daily,
+        fetchedAt: "2026-12-25T10:00:00.000Z",
+        stale: false,
+        attribution: "Snødata: © NVE / seNorge (NLOD)",
+      }),
+    });
+  });
+
+  const viewports = [
+    { width: 1280, height: 800, label: "desktop 1280x800" },
+    { width: 390, height: 844, label: "mobile 390x844" },
+    { width: 360, height: 640, label: "mobile 360x640" },
+  ];
+
+  for (const vp of viewports) {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.goto("/");
+    const strip = page.getByTestId("day-strip");
+    await expect(strip).toBeVisible();
+    await expect(strip.getByTestId("day-strip-caption")).toContainText("(cm)");
+
+    const labels = strip.getByTestId("day-strip-fresh-snow");
+    await expect(labels.nth(0)).toHaveText("12,5");
+    await expect(labels.nth(1)).toHaveText("19,2");
+
+    const boxes: Array<{ x: number; y: number; width: number; height: number }> = [];
+    for (let i = 0; i < 7; i += 1) {
+      const box = await labels.nth(i).boundingBox();
+      expect(box, `${vp.label} day ${i} label missing bounding box`).not.toBeNull();
+      boxes.push(box!);
+    }
+
+    for (let i = 0; i < 6; i += 1) {
+      const gapPx = boxes[i + 1].x - (boxes[i].x + boxes[i].width);
+      expect(
+        gapPx,
+        `${vp.label}: snowfall labels ${i} and ${i + 1} must be separated (gap=${gapPx.toFixed(1)}px)`,
+      ).toBeGreaterThanOrEqual(6);
+    }
   }
 });

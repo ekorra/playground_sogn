@@ -76,15 +76,15 @@ describe("day-strip reference spot and captions", () => {
 
   it("includes place name and verified seNorge 07-to-next-day-07 snow-day note in caption", () => {
     const caption = buildDayStripCaption("Rindabotn");
-    expect(caption.summary).toBe("Faregrad for Indre Sogn. Nysnø ved Rindabotn.");
+    expect(caption.summary).toBe("Faregrad for Indre Sogn. Nysnø ved Rindabotn (cm).");
     expect(caption.snowDayNote).toBe(DAY_STRIP_SNOW_DAY_NOTE);
     expect(caption.snowDayNote).toContain("kl. 07 denne dagen til kl. 07 neste dag");
 
     expect(buildDayStripCaption("Hodlekve").summary).toBe(
-      "Faregrad for Indre Sogn. Nysnø ved Hodlekve.",
+      "Faregrad for Indre Sogn. Nysnø ved Hodlekve (cm).",
     );
     expect(buildDayStripCaption("   ").summary).toBe(
-      "Faregrad for Indre Sogn. Nysnø ved Rindabotn.",
+      "Faregrad for Indre Sogn. Nysnø ved Rindabotn (cm).",
     );
   });
 });
@@ -219,13 +219,15 @@ describe("buildDayStrip", () => {
 });
 
 describe("day-strip formatting, rollover, and keyboard helpers", () => {
-  it("formats compact fresh snow with en-dash for missing and avoids -0 cm", () => {
+  it("formats compact fresh snow without cm suffix, with en-dash for missing, and avoids -0", () => {
     expect(formatFreshSnowCompact(null)).toBe("–");
     expect(formatFreshSnowCompact(Number.NaN)).toBe("–");
-    expect(formatFreshSnowCompact(-0.04)).toBe("0 cm");
-    expect(formatFreshSnowCompact(0)).toBe("0 cm");
-    expect(formatFreshSnowCompact(22)).toBe("22 cm");
-    expect(formatFreshSnowCompact(2.5)).toBe("2,5 cm");
+    expect(formatFreshSnowCompact(-0.04)).toBe("0");
+    expect(formatFreshSnowCompact(0)).toBe("0");
+    expect(formatFreshSnowCompact(22)).toBe("22");
+    expect(formatFreshSnowCompact(2.5)).toBe("2,5");
+    expect(formatFreshSnowCompact(12.5)).toBe("12,5");
+    expect(formatFreshSnowCompact(19.2)).toBe("19,2");
   });
 
   it("formats historic banner text and checks strip membership", () => {

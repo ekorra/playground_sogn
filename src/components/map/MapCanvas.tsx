@@ -27,7 +27,12 @@ import {
   syncVegvesenCamerasLayer,
   syncVegvesenWeatherLayer,
 } from "@/lib/vegvesen/vegvesen-map-layer";
-import { clampMapPadding, areMapPaddingsEqual, type MapPadding } from "@/lib/ui/sheet";
+import {
+  areMapPaddingsEqual,
+  clampMapPadding,
+  resolvePaddingUpdateAction,
+  type MapPadding,
+} from "@/lib/ui/sheet";
 import type { RegobsObservationFeature } from "@/types/avalanche";
 import type { CameraFeature } from "@/types/cameras";
 import type { VegvesenWeatherFeature } from "@/types/vegvesen";
@@ -79,7 +84,7 @@ export function MapCanvas(props: MapCanvasProps) {
     mapPadding = ZERO_MAP_PADDING,
   } = props;
 
-  const lastAppliedPaddingRef = useRef<MapPadding>(ZERO_MAP_PADDING);
+  const pendingPaddingRef = useRef<MapPadding | null>(null);
   const suppressPaddingMoveEndRef = useRef(false);
 
   const latestRef = useRef(props);
@@ -125,7 +130,6 @@ export function MapCanvas(props: MapCanvasProps) {
       container.clientHeight,
     );
     if (!areMapPaddingsEqual(initialPadding, ZERO_MAP_PADDING)) {
-      lastAppliedPaddingRef.current = initialPadding;
       suppressPaddingMoveEndRef.current = true;
       try {
         map.jumpTo(
@@ -141,8 +145,6 @@ export function MapCanvas(props: MapCanvasProps) {
       } finally {
         suppressPaddingMoveEndRef.current = false;
       }
-    } else {
-      lastAppliedPaddingRef.current = ZERO_MAP_PADDING;
     }
 
     let unbindRegobs: (() => void) | null = null;
@@ -222,6 +224,32 @@ export function MapCanvas(props: MapCanvasProps) {
         return;
       }
       current.onCommitCamera(map);
+      const pendingPadding = pendingPaddingRef.current;
+      if (pendingPadding && !map.isMoving()) {
+        const action = resolvePaddingUpdateAction(false, map.getPadding(), pendingPadding);
+        pendingPaddingRef.current = null;
+        if (action === "apply") {
+          const prevCenter = map.getCenter();
+          const prevZoom = map.getZoom();
+          const prevPitch = map.getPitch();
+          const prevBearing = map.getBearing();
+          suppressPaddingMoveEndRef.current = true;
+          try {
+            map.jumpTo(
+              {
+                center: [prevCenter.lng, prevCenter.lat],
+                zoom: prevZoom,
+                pitch: prevPitch,
+                bearing: prevBearing,
+                padding: pendingPadding,
+              },
+              { paddingOnly: true },
+            );
+          } finally {
+            suppressPaddingMoveEndRef.current = false;
+          }
+        }
+      }
     };
 
     map.on("load", () => {
@@ -356,7 +384,17 @@ export function MapCanvas(props: MapCanvasProps) {
       container.clientWidth,
       container.clientHeight,
     );
-    if (areMapPaddingsEqual(lastAppliedPaddingRef.current, nextPadding)) {
+    const action = resolvePaddingUpdateAction(
+      map.isMoving(),
+      map.getPadding(),
+      nextPadding,
+    );
+    if (action === "defer") {
+      pendingPaddingRef.current = nextPadding;
+      return;
+    }
+    pendingPaddingRef.current = null;
+    if (action === "skip") {
       return;
     }
 
@@ -365,7 +403,6 @@ export function MapCanvas(props: MapCanvasProps) {
     const prevPitch = map.getPitch();
     const prevBearing = map.getBearing();
 
-    lastAppliedPaddingRef.current = nextPadding;
     suppressPaddingMoveEndRef.current = true;
     try {
       map.jumpTo(

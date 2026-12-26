@@ -16,24 +16,28 @@ Et versjonert, rent JSON-objekt (`version: 1`):
   - `steepnessOpacity`: `0..100`
   - `runoutOpacity`: `0..100`
   - `featureLayers`: `("stations")[]`
+  - `hillshadeEnabled`: `boolean` (terrengskygge / relieff, URL-parameter `skygge=1`, fungerer både i 2D og 3D)
 - **Tema & temalag:**
   - `theme`: `"avalanche" | "snow" | "weather" | "cameras"`
   - `regobsEnabled`: `boolean`
   - `snowEnabled`: `boolean`
-  - `snowMode`: `"aggregated" | "forecast"`
+  - `snowTheme`: `"sd" | "sdfsw"` (Snødybde / Nysnø — se merknad nedenfor)
   - `snowOpacity`: `0..100`
   - `camerasEnabled`: `boolean`
+  - `roadWeatherEnabled`: `boolean` (vegvær fra Statens vegvesen, URL-parameter `layers=roadweather`)
 - **3D-terreng:**
   - `terrain3d`: `boolean`
 - **Metadata:**
   - `version`: `1`
   - `updatedAt`: ISO-8601 tidsstempel
 
-*(Kartposisjon `lat`/`lng`/`zoom`, `pitch`/`bearing` og midlertidig valgt kartpunkt lagres **ikke** i preferanser, slik at en ren åpning av `/` alltid starter sentrert over Sogndal med brukerens foretrukne kartlag, mens delte lenker bruker URL-parametere.)*
+> **Merknad (`task-028`):** Tidligere felt `snowMode: "aggregated" | "forecast"` (`SnowMapMode`) er fjernet. Den felles dagvelgeren (`DayStrip`, Spec 13) styrer nå automatisk historikk vs. varsel på tvers av skred, snø og vær. Derfor lagres kun selve snøtemaet `snowTheme: "sd" | "sdfsw"` (snødybde eller nysnø).
+
+*(Kartposisjon `lat`/`lng`/`zoom`, `pitch`/`bearing`, valgt dag `dag` og midlertidig valgt kartpunkt lagres **ikke** i preferanser, slik at en ren åpning av `/` alltid starter sentrert over Sogndal med dagens dato og brukerens foretrukne kartlag, mens delte lenker bruker URL-parametere.)*
 
 ## Prioritet og synkronisering ved oppstart
 1. **Delte URL-lenker vinner alltid:**
-   - Parametere som er eksplisitt satt i URL-en (`?base=...`, `?layers=...`, `?tema=...`, `?3d=...` osv.) overstyrer lagrede preferanser for den økten.
+   - Parametere som er eksplisitt satt i URL-en (`?base=...`, `?layers=...`, `?tema=...`, `?3d=...`, `?skygge=1` osv.) overstyrer lagrede preferanser for den økten.
 2. **Ikke-innlogget bruker (kun `localStorage`):**
    - Nøkkel: `playground_sogn:preferences:v1`.
    - Ved ren åpning av `/` uten relevante URL-parametere hydreres lagene fra `localStorage`.

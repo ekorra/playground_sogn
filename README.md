@@ -11,7 +11,7 @@ Kartbasert webapplikasjon (web og mobil med fire temaer: **Skred**, **Snø**, **
 - **Planlagt fase 3:** Cloudflare R2 + Cloud Scheduler (timelapse & snapshots)
 
 ## Skjermbilder (live produksjon)
-Tatt fra live Cloud Run (`https://playground-sogn-ma4i6ivj4a-nw.a.run.app`, revisjon `playground-sogn-00031-lgn`, commit `37af975`). Alle 8 bilder ligger i [`docs/specs/assets/implemented/`](./docs/specs/assets/implemented/) (se også [Spec 12](./docs/specs/12-redesign-web-og-mobil.md#implementert-app-live-produksjon)).
+Tatt fra live Cloud Run (`https://playground-sogn-ma4i6ivj4a-nw.a.run.app`, revisjon `playground-sogn-00032-g65`, commit `e00a300`). Alle 8 bilder ligger i [`docs/specs/assets/implemented/`](./docs/specs/assets/implemented/) (se også [Spec 12](./docs/specs/12-redesign-web-og-mobil.md#implementert-app-live-produksjon)).
 
 | Web — Skred (`1440 × 900`) | Web — Punktkort (`1440 × 900`) |
 | :--- | :--- |

@@ -27,7 +27,7 @@ Bildene viser målbildet. **Tall, faregrader, skredproblemer og kamerabilder i s
 Originale designskisser er bevart uendret i `docs/specs/assets/redesign/`. Dagstripen (Spec 13, `task-028`), samlet punktkort (Spec 14, `task-029`), stedssøk (Spec 15, `task-030`) og min posisjon (Spec 15, `task-031`) er nå implementert sammen med `task-032`.
 
 ### Implementert app (live produksjon)
-Skjermbildene under er tatt med Playwright Chromium mot live Cloud Run (`https://playground-sogn-ma4i6ivj4a-nw.a.run.app`, revisjon `playground-sogn-00031-lgn`, commit `37af975`) med ekte kartfliser, Varsom, NVE seNorge, MET Norway og lokale webkameraer.
+Skjermbildene under er tatt med Playwright Chromium mot live Cloud Run (`https://playground-sogn-ma4i6ivj4a-nw.a.run.app`, revisjon `playground-sogn-00032-g65`, commit `e00a300`) med ekte kartfliser, Varsom, NVE seNorge, MET Norway og lokale webkameraer.
 
 | Web (1440 × 900) | |
 | :--- | :--- |
@@ -39,9 +39,7 @@ Skjermbildene under er tatt med Playwright Chromium mot live Cloud Run (`https:/
 | :--- | :--- | :--- |
 | ![Mobil Skred (implementert)](./assets/implemented/mobile-skred.png) | ![Mobil Punktkort – Togga (implementert)](./assets/implemented/mobile-punktkort.png) | ![Mobil Kamera (implementert)](./assets/implemented/mobile-kamera.png) |
 
-*Kjente mindre observasjoner ved live-visning (`37af975`):*
-- `DayStrip` har tett mellomrom mellom tosifrede nysnøverdier (f.eks. `12,5 cm` og `19,2 cm`).
-- På mobil (`390 × 844`) ble kartets `flyTo` til `Togga` avbrutt/forskjøvet da bunnarket åpnet seg til halv høyde, slik at `Sogndalsfjøra` vises over punktkortet i `mobile-punktkort.png`.
+*Oppdatert etter audit-fiks (PR #51, `e00a300`):* Begge observasjonene fra første live-kjøring (`37af975`) er rettet og verifisert i bildene over — `DayStrip` viser rene tall uten kollisjon (`(cm)` i bildeteksten), og på mobil (`390 × 844`) holder kartet `Togga`-markøren sentrert synlig over bunnarket (`cx=195, cy=224`, `sheetTop=375`).
 
 ## Problemer i dagens UI
 - Åtte flytende bokser i to stabler, delt etter datakilde (NVE, seNorge, Frost, Regobs, Vegvesen). Vær finnes tre steder.

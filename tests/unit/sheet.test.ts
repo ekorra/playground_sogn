@@ -22,37 +22,47 @@ import {
 
 describe("sheet geometry and snap physics", () => {
   it("computes sheet heights for 640, 844, and 932 px viewports with zero safe area", () => {
-    expect(getSheetHeights(640, { top: 0, bottom: 0 })).toEqual({
-      low: SHEET_LOW_HEIGHT_PX,
+    const h640 = getSheetHeights(640, { top: 0, bottom: 0 });
+    expect(h640).toEqual({
+      low: 259,
       half: 307,
       full: 640 - SHEET_TOP_OFFSET_PX - BOTTOM_NAV_HEIGHT_PX,
     });
+    expect(h640.low).toBeLessThanOrEqual(h640.half - 48);
 
-    expect(getSheetHeights(844, { top: 0, bottom: 0 })).toEqual({
+    const h844 = getSheetHeights(844, { top: 0, bottom: 0 });
+    expect(h844).toEqual({
       low: SHEET_LOW_HEIGHT_PX,
       half: 405,
       full: 844 - SHEET_TOP_OFFSET_PX - BOTTOM_NAV_HEIGHT_PX,
     });
+    expect(h844.low).toBeLessThanOrEqual(h844.half - 48);
 
-    expect(getSheetHeights(932, { top: 0, bottom: 0 })).toEqual({
+    const h932 = getSheetHeights(932, { top: 0, bottom: 0 });
+    expect(h932).toEqual({
       low: SHEET_LOW_HEIGHT_PX,
       half: 447,
       full: 932 - SHEET_TOP_OFFSET_PX - BOTTOM_NAV_HEIGHT_PX,
     });
+    expect(h932.low).toBeLessThanOrEqual(h932.half - 48);
   });
 
   it("accounts for safe area insets and maintains monotonic bounds on small viewports", () => {
     expect(getSheetHeights(844, { top: 47, bottom: 34 })).toEqual({
-      low: 214,
+      low: 260,
       half: 405,
       full: 844 - 47 - 74 - (64 + 34),
     });
 
     expect(getSheetHeights(640, { top: 44, bottom: 34 })).toEqual({
-      low: 214,
+      low: 259,
       half: 307,
       full: 640 - 44 - 74 - (64 + 34),
     });
+
+    const compact = getSheetHeights(400, { top: 0, bottom: 0 });
+    expect(compact.low).toBeLessThanOrEqual(compact.half);
+    expect(compact.half).toBeLessThanOrEqual(compact.full);
 
     const tiny = getSheetHeights(300, { top: 20, bottom: 20 });
     expect(tiny.full).toBe(300 - 20 - 74 - (64 + 20));
@@ -63,11 +73,11 @@ describe("sheet geometry and snap physics", () => {
   });
 
   it("resolves slow drags to the nearest snap height", () => {
-    const heights = getSheetHeights(844); // low: 214, half: 405, full: 706
+    const heights = getSheetHeights(844); // low: 260, half: 405, full: 706
 
     expect(resolveSnap({ height: 220, velocity: 0.1, heights })).toBe("low");
-    expect(resolveSnap({ height: 309, velocity: 0, heights })).toBe("low");
-    expect(resolveSnap({ height: 315, velocity: -0.2, heights })).toBe("half");
+    expect(resolveSnap({ height: 332, velocity: 0, heights })).toBe("low");
+    expect(resolveSnap({ height: 333, velocity: -0.2, heights })).toBe("half");
     expect(resolveSnap({ height: 550, velocity: 0.5, heights })).toBe("half");
     expect(resolveSnap({ height: 560, velocity: -0.5, heights })).toBe("full");
     expect(resolveSnap({ height: 900, velocity: 0, heights })).toBe("full");
@@ -75,13 +85,13 @@ describe("sheet geometry and snap physics", () => {
   });
 
   it("steps exactly one snap in flick direction when |velocity| > 0.5 px/ms", () => {
-    const heights = getSheetHeights(844); // low: 214, half: 405, full: 706
+    const heights = getSheetHeights(844); // low: 260, half: 405, full: 706
     const fastUp = SHEET_FLICK_VELOCITY + 0.1;
     const fastDown = -(SHEET_FLICK_VELOCITY + 0.1);
 
     // Upward flicks
-    expect(resolveSnap({ height: 214, velocity: fastUp, heights })).toBe("half");
     expect(resolveSnap({ height: 260, velocity: fastUp, heights })).toBe("half");
+    expect(resolveSnap({ height: 300, velocity: fastUp, heights })).toBe("half");
     expect(resolveSnap({ height: 380, velocity: fastUp, heights })).toBe("half");
     expect(resolveSnap({ height: 405, velocity: fastUp, heights })).toBe("full");
     expect(resolveSnap({ height: 500, velocity: fastUp, heights })).toBe("full");
@@ -92,7 +102,7 @@ describe("sheet geometry and snap physics", () => {
     expect(resolveSnap({ height: 500, velocity: fastDown, heights })).toBe("half");
     expect(resolveSnap({ height: 405, velocity: fastDown, heights })).toBe("low");
     expect(resolveSnap({ height: 350, velocity: fastDown, heights })).toBe("low");
-    expect(resolveSnap({ height: 214, velocity: fastDown, heights })).toBe("low");
+    expect(resolveSnap({ height: 260, velocity: fastDown, heights })).toBe("low");
   });
 
   it("computes clamped heights, translateY offsets, keyboard steps, and handle toggle cycle", () => {
@@ -163,7 +173,7 @@ describe("sheet geometry and snap physics", () => {
         viewportWidth: 390,
         viewportHeight: 844,
       }),
-    ).toEqual({ top: 72, right: 0, bottom: 214 + 64, left: 0 });
+    ).toEqual({ top: 72, right: 0, bottom: 260 + 64, left: 0 });
 
     expect(
       getMapPaddingForSheet({

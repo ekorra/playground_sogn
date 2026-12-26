@@ -501,7 +501,7 @@ export function MobileShell({
             </div>
           </div>
         ) : (
-          <div className="space-y-4 pb-4">
+          <div className="space-y-2.5 pb-4 pt-2">
             {historicBannerSlot}
 
             <h2 className="text-[20px] font-extrabold leading-tight text-ink">

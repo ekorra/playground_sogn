@@ -154,3 +154,339 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report/
           retention-days: 7
+
+  capture-screenshots:
+    name: Capture live implemented screenshots (e00a300)
+    if: github.event_name == 'pull_request' && github.head_ref == 'docs/recapture-screenshots-audit1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Recapture all 8 live screenshots
+        shell: bash
+        run: |
+          node <<'EOF'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const { chromium } = require("@playwright/test");
+
+          const BASE_URL = "https://playground-sogn-ma4i6ivj4a-nw.a.run.app";
+          const EXPECTED_SHA = "e00a30001d284258e4621aee15a8bd7656f73cd3";
+          const OUT_DIR = path.resolve("docs/specs/assets/implemented");
+          fs.mkdirSync(OUT_DIR, { recursive: true });
+
+          const LAUNCH_ARGS = [
+            "--disable-gpu-compositing",
+            "--use-gl=angle",
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+            "--ignore-gpu-blocklist",
+          ];
+
+          const warnings = [];
+          const notices = [];
+          const captured = [];
+
+          function emitNotice(title, message) {
+            const safe = String(message).replace(/[\r\n]+/g, " ");
+            notices.push(`${title}: ${safe}`);
+            console.log(`::notice title=${title}::${safe}`);
+          }
+
+          async function waitNetworkQuiet(page, timeout = 12000) {
+            try {
+              await page.waitForLoadState("networkidle", { timeout });
+            } catch {
+              // ignore slow external tiles/streams
+            }
+          }
+
+          async function waitImagesSettled(page, timeout = 12000) {
+            const start = Date.now();
+            while (Date.now() - start < timeout) {
+              const pending = await page.evaluate(() => {
+                const imgs = Array.from(document.querySelectorAll("img"));
+                return imgs.filter((img) => {
+                  const rect = img.getBoundingClientRect();
+                  return rect.width > 0 && rect.height > 0 && !img.complete;
+                }).length;
+              });
+              if (pending === 0) break;
+              await page.waitForTimeout(300);
+            }
+          }
+
+          async function saveShot(page, name) {
+            const dest = path.join(OUT_DIR, name);
+            await page.screenshot({ path: dest, fullPage: false, animations: "disabled" });
+            const size = fs.statSync(dest).size;
+            return { name, size };
+          }
+
+          async function pixelAt(page, x, y) {
+            const buf = await page.screenshot({
+              clip: { x, y, width: 1, height: 1 },
+              animations: "disabled",
+            });
+            const info = await page.evaluate(
+              async ({ b64 }) => {
+                const res = await fetch(`data:image/png;base64,${b64}`);
+                const blob = await res.blob();
+                const bmp = await createImageBitmap(blob);
+                const c = document.createElement("canvas");
+                c.width = 1;
+                c.height = 1;
+                const ctx = c.getContext("2d");
+                ctx.drawImage(bmp, 0, 0);
+                const d = ctx.getImageData(0, 0, 1, 1).data;
+                return `${d[0]},${d[1]},${d[2]}`;
+              },
+              { b64: buf.toString("base64") },
+            );
+            return info;
+          }
+
+          (async () => {
+            // Verify live health
+            const healthRes = await fetch(`${BASE_URL}/api/health`);
+            if (!healthRes.ok) {
+              throw new Error(`Health check failed: HTTP ${healthRes.status}`);
+            }
+            const health = await healthRes.json();
+            emitNotice(
+              "Live health",
+              `status=${health.status} version=${health.version} commitSha=${health.commitSha} revision=${health.revision}`,
+            );
+            if (health.commitSha !== EXPECTED_SHA) {
+              throw new Error(`Expected commitSha ${EXPECTED_SHA}, got ${health.commitSha}`);
+            }
+
+            // 1. Desktop (1440x900 @1x)
+            const dBrowser = await chromium.launch({ headless: true, args: LAUNCH_ARGS });
+            try {
+              const dCtx = await dBrowser.newContext({
+                viewport: { width: 1440, height: 900 },
+                deviceScaleFactor: 1,
+                locale: "nb-NO",
+                timezoneId: "Europe/Oslo",
+              });
+              const page = await dCtx.newPage();
+              page.on("requestfailed", (req) => {
+                warnings.push(`desktop requestfailed ${req.url()} (${req.failure()?.errorText || "unknown"})`);
+              });
+
+              await page.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
+              await page.getByRole("group", { name: "Velg dag" }).waitFor({ state: "visible", timeout: 25000 });
+              await page.locator('[aria-label^="Faregrad "]').first().waitFor({ state: "visible", timeout: 25000 });
+              await page.locator('[data-testid="map-container"] canvas').waitFor({ state: "visible", timeout: 20000 });
+              await waitNetworkQuiet(page, 15000);
+              await page.waitForTimeout(2500);
+              captured.push(await saveShot(page, "desktop-skred.png"));
+
+              const nav = page.getByRole("navigation", { name: "Temaer" });
+
+              // desktop-vaer.png
+              await nav.getByRole("button", { name: "Vær", exact: true }).click();
+              await page.getByRole("region", { name: "Hurtigvalg for skisteder og topper" }).waitFor({ state: "visible", timeout: 15000 });
+              await waitNetworkQuiet(page, 15000);
+              await page.waitForTimeout(2000);
+              captured.push(await saveShot(page, "desktop-vaer.png"));
+
+              // desktop-kamera.png
+              await nav.getByRole("button", { name: "Kamera", exact: true }).click();
+              await page.getByRole("region", { name: "Kameraer og vegvær" }).waitFor({ state: "visible", timeout: 15000 });
+              await page.getByRole("list", { name: "Liste over kameraer" }).waitFor({ state: "visible", timeout: 20000 });
+              await waitImagesSettled(page, 12000);
+              await page.waitForTimeout(2000);
+              captured.push(await saveShot(page, "desktop-kamera.png"));
+
+              // desktop-punktkort.png via PlaceSearch -> Togga
+              await nav.getByRole("button", { name: "Skred", exact: true }).click();
+              await page.waitForTimeout(500);
+              const dSearch = page.getByRole("combobox").first();
+              await dSearch.click();
+              await dSearch.fill("Togga");
+              const dOption = page.getByRole("option", { name: /Togga/ }).first();
+              await dOption.waitFor({ state: "visible", timeout: 15000 });
+              await dOption.click();
+              const dCard = page.getByTestId("point-card");
+              await dCard.waitFor({ state: "visible", timeout: 15000 });
+              await dCard.getByRole("region", { name: "Værdetaljer" }).waitFor({ state: "visible", timeout: 20000 });
+              await waitNetworkQuiet(page, 15000);
+              await page.waitForTimeout(3500);
+
+              const dPx = await pixelAt(page, 700, 200);
+              const dDiag = await page.evaluate(() => {
+                const c = document.querySelector('[data-testid="point-card"]')?.getBoundingClientRect();
+                const m = document.querySelector('[data-testid="selected-weather-point"]')?.getBoundingClientRect();
+                const el = document.elementFromPoint(700, 200);
+                return {
+                  hit: el ? `${el.tagName}.${el.className}` : null,
+                  card: c ? { x: Math.round(c.x), y: Math.round(c.y), w: Math.round(c.width), h: Math.round(c.height) } : null,
+                  marker: m ? { x: Math.round(m.x), y: Math.round(m.y) } : null,
+                };
+              });
+              emitNotice("desktop-punktkort-diag", `px(700,200)=${dPx} ${JSON.stringify(dDiag)}`);
+              captured.push(await saveShot(page, "desktop-punktkort.png"));
+
+              // desktop-sno.png (with Togga selected)
+              await nav.getByRole("button", { name: "Snø", exact: true }).click();
+              await page.waitForTimeout(1000);
+              await waitNetworkQuiet(page, 15000);
+              await page.waitForTimeout(3000);
+              const sPx = await pixelAt(page, 700, 250);
+              emitNotice("desktop-sno-diag", `px(700,250)=${sPx}`);
+              captured.push(await saveShot(page, "desktop-sno.png"));
+
+              await dCtx.close();
+            } finally {
+              await dBrowser.close();
+            }
+
+            // 2. Mobile (390x844 @2x, Pixel 7 profile)
+            const mBrowser = await chromium.launch({ headless: true, args: LAUNCH_ARGS });
+            try {
+              const mCtx = await mBrowser.newContext({
+                viewport: { width: 390, height: 844 },
+                deviceScaleFactor: 2,
+                isMobile: true,
+                hasTouch: true,
+                locale: "nb-NO",
+                timezoneId: "Europe/Oslo",
+                userAgent:
+                  "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+              });
+              const mPage = await mCtx.newPage();
+              mPage.on("requestfailed", (req) => {
+                warnings.push(`mobile requestfailed ${req.url()} (${req.failure()?.errorText || "unknown"})`);
+              });
+
+              await mPage.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
+              await mPage.getByTestId("mobile-sheet").waitFor({ state: "visible", timeout: 25000 });
+              await mPage.getByRole("group", { name: "Velg dag" }).waitFor({ state: "visible", timeout: 20000 });
+              await mPage.locator('[aria-label^="Faregrad "]').first().waitFor({ state: "visible", timeout: 25000 });
+              await mPage.locator('[data-testid="map-container"] canvas').waitFor({ state: "visible", timeout: 20000 });
+              await waitNetworkQuiet(mPage, 15000);
+              await mPage.waitForTimeout(2500);
+              captured.push(await saveShot(mPage, "mobile-skred.png"));
+
+              // Mobile PointCard via PlaceSearch -> Togga
+              await mPage.getByRole("button", { name: "Søk etter topp eller sted" }).click();
+              const searchDialog = mPage.getByRole("dialog", { name: "Stedssøk" });
+              await searchDialog.waitFor({ state: "visible", timeout: 15000 });
+              const mInput = searchDialog.getByRole("combobox");
+              await mInput.fill("Togga");
+              const mOption = searchDialog.getByRole("option", { name: /Togga/ }).first();
+              await mOption.waitFor({ state: "visible", timeout: 15000 });
+              await mOption.click();
+              const mPointCard = mPage.getByTestId("point-card");
+              await mPointCard.waitFor({ state: "visible", timeout: 15000 });
+              await mPointCard.getByRole("region", { name: "Værdetaljer" }).waitFor({ state: "visible", timeout: 20000 });
+              await waitNetworkQuiet(mPage, 15000);
+              await mPage.waitForTimeout(4500);
+
+              const mDiag = await mPage.evaluate(() => {
+                const m = document.querySelector('[data-testid="selected-weather-point"]')?.getBoundingClientRect();
+                const s = document.querySelector('[data-testid="mobile-sheet"]')?.getBoundingClientRect();
+                const cx = m ? Math.round(m.x + m.width / 2) : null;
+                const cy = m ? Math.round(m.y + m.height / 2) : null;
+                return {
+                  marker: m ? { x: Math.round(m.x), y: Math.round(m.y), cx, cy, w: Math.round(m.width), h: Math.round(m.height) } : null,
+                  sheetTop: s ? Math.round(s.y) : null,
+                };
+              });
+              emitNotice("mobile-punktkort-diag", JSON.stringify(mDiag));
+              captured.push(await saveShot(mPage, "mobile-punktkort.png"));
+
+              if (
+                !mDiag.marker ||
+                mDiag.sheetTop === null ||
+                mDiag.marker.cx <= 0 ||
+                mDiag.marker.cx >= 390 ||
+                mDiag.marker.cy <= 0 ||
+                mDiag.marker.cy >= mDiag.sheetTop
+              ) {
+                throw new Error(`Mobile Togga marker is NOT visibly above BottomSheet: ${JSON.stringify(mDiag)}`);
+              }
+
+              // Mobile Kamera at full snap
+              await mPointCard.getByRole("button", { name: "Lukk valgt punkt" }).click();
+              await mPointCard.waitFor({ state: "hidden", timeout: 10000 });
+              const mobileNav = mPage.getByRole("navigation", { name: "Temaer" });
+              await mobileNav.getByRole("button", { name: "Kamera", exact: true }).click();
+              await mPage.getByRole("region", { name: "Kameraer og vegvær" }).waitFor({ state: "visible", timeout: 15000 });
+              for (let i = 0; i < 2; i++) {
+                const snap = await mPage.getByTestId("mobile-sheet").getAttribute("data-sheet-snap");
+                if (snap !== "full") {
+                  await mPage.getByTestId("sheet-handle").click();
+                  await mPage.waitForTimeout(500);
+                }
+              }
+              await mPage.getByRole("list", { name: "Liste over kameraer" }).waitFor({ state: "visible", timeout: 20000 });
+              await waitImagesSettled(mPage, 12000);
+              await mPage.waitForTimeout(2000);
+              captured.push(await saveShot(mPage, "mobile-kamera.png"));
+
+              await mCtx.close();
+            } finally {
+              await mBrowser.close();
+            }
+
+            if (warnings.length > 0) {
+              emitNotice("capture-warnings", warnings.slice(0, 8).join(" || "));
+            }
+            const summaryLines = [
+              "### Recaptured live screenshots (e00a300)",
+              `- Live URL: ${BASE_URL}`,
+              `- Live commitSha: \`${health.commitSha}\` (revision \`${health.revision}\`)`,
+              "",
+              "| File | Size (bytes) |",
+              "| :--- | ---: |",
+              ...captured.map((c) => `| \`${c.name}\` | ${c.size} |`),
+              "",
+              "### Diagnostics",
+              ...notices,
+            ];
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryLines.join("\n") + "\n");
+            }
+            console.log(summaryLines.join("\n"));
+          })().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF
+
+      - name: Commit and push recaptured screenshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/specs/assets/implemented/*.png
+          if git diff --cached --quiet; then
+            echo "No screenshot changes to commit."
+            exit 0
+          fi
+          ls -lh docs/specs/assets/implemented/*.png
+          SIZES=$(ls -l docs/specs/assets/implemented/*.png | awk '{print "- " $9 ": " $5 " bytes"}')
+          git commit -m "docs(assets): oppdater live skjermbilder etter audit-fiks (e00a300)" -m "$SIZES"
+          git push origin HEAD:docs/recapture-screenshots-audit1
+

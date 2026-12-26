@@ -15,9 +15,16 @@ import {
   isPriorityPeakType,
 } from "@/config/places";
 import { SOGNDAL_SKI_SPOTS, type SkiSpot } from "@/config/ski-spots";
-import { SOGNDAL_BBOX, isWithinBbox, type BoundingBox } from "@/config/sogndal";
+import {
+  SOGNDAL_BBOX,
+  SOGNDAL_CENTER,
+  isWithinBbox,
+  type BoundingBox,
+} from "@/config/sogndal";
 import { MemoryCache } from "@/lib/cache";
+import { formatNumber } from "@/lib/format";
 import { distanceKm } from "@/lib/geo";
+import { formatPointCoordinates } from "@/lib/point-card";
 
 export interface PlaceResult {
   readonly id: string; // "spot:togga" eller "ssr:<stedsnummer>"
@@ -320,6 +327,7 @@ export function deduplicateCandidates(
  * 2) navn som starter med søketeksten
  * 3) fjell og topper foran andre typer
  * 4) alfabetisk på norsk (`nb`)
+ * 5) nærmest Sogndal sentrum, deretter `id`
  */
 export function rankPlaces(
   places: readonly PlaceResult[],
@@ -342,7 +350,14 @@ export function rankPlaces(
       const bIsPeak = isPriorityPeakType(b.type);
       if (aIsPeak !== bIsPeak) return aIsPeak ? -1 : 1;
 
-      return a.name.localeCompare(b.name, "nb");
+      const nameComparison = a.name.localeCompare(b.name, "nb");
+      if (nameComparison !== 0) return nameComparison;
+
+      const aDist = distanceKm(SOGNDAL_CENTER.lat, SOGNDAL_CENTER.lng, a.lat, a.lon);
+      const bDist = distanceKm(SOGNDAL_CENTER.lat, SOGNDAL_CENTER.lng, b.lat, b.lon);
+      if (aDist !== bDist) return aDist - bDist;
+
+      return a.id.localeCompare(b.id);
     })
     .slice(0, maxResults);
 }
@@ -540,4 +555,141 @@ export function splitMatchHighlight(
     parts.push({ text: text.slice(end), match: false });
   }
   return parts;
+}
+
+const COMPASS_DIRECTIONS_NB = [
+  "N",
+  "NØ",
+  "Ø",
+  "SØ",
+  "S",
+  "SV",
+  "V",
+  "NV",
+] as const;
+
+const NEAR_LANDMARK_RADIUS_KM = 0.5;
+
+interface ReferenceLandmark {
+  readonly name: string;
+  readonly lat: number;
+  readonly lon: number;
+}
+
+const SOGNDAL_CENTER_LANDMARK: ReferenceLandmark = {
+  name: "Sogndal",
+  lat: SOGNDAL_CENTER.lat,
+  lon: SOGNDAL_CENTER.lng,
+};
+
+const REFERENCE_LANDMARKS: readonly ReferenceLandmark[] = [
+  ...SOGNDAL_SKI_SPOTS.map((spot) => ({
+    name: spot.name,
+    lat: spot.lat,
+    lon: spot.lon,
+  })),
+  SOGNDAL_CENTER_LANDMARK,
+];
+
+/**
+ * Beregner 8-punkts norsk kompassretning fra `(fromLat, fromLon)` til `(toLat, toLon)`.
+ */
+export function computeCompassDirectionNb(
+  fromLat: number,
+  fromLon: number,
+  toLat: number,
+  toLon: number,
+): string {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const phi1 = toRad(fromLat);
+  const phi2 = toRad(toLat);
+  const dLon = toRad(toLon - fromLon);
+
+  const y = Math.sin(dLon) * Math.cos(phi2);
+  const x =
+    Math.cos(phi1) * Math.sin(phi2) -
+    Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLon);
+  const bearingDeg = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  const index = Math.round(bearingDeg / 45) % COMPASS_DIRECTIONS_NB.length;
+  return COMPASS_DIRECTIONS_NB[index] ?? "N";
+}
+
+/**
+ * Beskriver plassering relativt til nærmeste kjente skisted eller Sogndal sentrum.
+ */
+export function describeNearestPlaceContext(lat: number, lon: number): string {
+  let nearest: ReferenceLandmark = SOGNDAL_CENTER_LANDMARK;
+  let nearestDistanceKm = Number.POSITIVE_INFINITY;
+
+  for (const landmark of REFERENCE_LANDMARKS) {
+    const distance = distanceKm(landmark.lat, landmark.lon, lat, lon);
+    if (distance < nearestDistanceKm) {
+      nearestDistanceKm = distance;
+      nearest = landmark;
+    }
+  }
+
+  if (nearestDistanceKm < NEAR_LANDMARK_RADIUS_KM) {
+    return `ved ${nearest.name}`;
+  }
+
+  const roundedOneDecimal = Math.round(nearestDistanceKm * 10) / 10;
+  const distStr =
+    roundedOneDecimal < 10
+      ? formatNumber(roundedOneDecimal, 1)
+      : formatNumber(nearestDistanceKm, 0);
+  const direction = computeCompassDirectionNb(
+    nearest.lat,
+    nearest.lon,
+    lat,
+    lon,
+  );
+  return `${distStr} km ${direction} for ${nearest.name}`;
+}
+
+function getPlaceDisambiguationKey(place: PlaceResult): string {
+  return `${place.name.toLocaleLowerCase("nb")}|${place.type.toLocaleLowerCase("nb")}|${(place.municipality ?? "").toLocaleLowerCase("nb")}`;
+}
+
+/**
+ * Formaterer metatekst for et søketreff. Unike treff (eller duplikater med ulike
+ * kjente høyder) beholdes korte; tvetydige duplikater utvides med nærmeste
+ * landemerke, kompassretning og norske koordinater.
+ */
+export function formatPlaceOptionMeta(
+  place: PlaceResult,
+  allResults: readonly PlaceResult[],
+): string {
+  const baseParts = [
+    place.type,
+    place.municipality,
+    place.elevationM !== null ? `${Math.round(place.elevationM)} moh.` : null,
+  ].filter((part): part is string => Boolean(part));
+
+  const key = getPlaceDisambiguationKey(place);
+  const colliding = allResults.filter(
+    (candidate) => getPlaceDisambiguationKey(candidate) === key,
+  );
+
+  if (colliding.length < 2) {
+    return baseParts.join(" · ");
+  }
+
+  const knownElevations = colliding
+    .map((candidate) => candidate.elevationM)
+    .filter((elev): elev is number => elev !== null);
+  const hasDistinctKnownElevations =
+    knownElevations.length === colliding.length &&
+    new Set(knownElevations.map((elev) => Math.round(elev))).size ===
+      colliding.length;
+
+  if (hasDistinctKnownElevations) {
+    return baseParts.join(" · ");
+  }
+
+  return [
+    ...baseParts,
+    describeNearestPlaceContext(place.lat, place.lon),
+    formatPointCoordinates(place.lat, place.lon),
+  ].join(" · ");
 }

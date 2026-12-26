@@ -118,3 +118,43 @@ export function buildLegendEntries(params: {
 
   return entries;
 }
+
+const LEGEND_CONTAINER_BASE_CLASS =
+  "pointer-events-auto max-w-full rounded-control border border-line bg-surface/95 px-3 py-1.5 text-xs text-ink shadow-map-control backdrop-blur-sm";
+
+/**
+ * Returnerer CSS-klasser for `<aside>` i `MapLegend` uten `calc(100%-...)`-fratrekk:
+ * alle monteringssteder (`DesktopMapOverlays`, `MobileShell`) begrenser ytterbredden selv.
+ */
+export function getLegendContainerClassName(collapsible: boolean): string {
+  return `${LEGEND_CONTAINER_BASE_CLASS} ${collapsible ? "w-full sm:w-fit" : "w-fit"}`;
+}
+
+/**
+ * Beregner grid- og breddeklasser for fargeskalaen slik at desktop får romslige
+ * kolonner (bl.a. `0,5`, `200`, `300` og `Kort utløp`) uten fast `min-w` på mobil/landskap.
+ */
+export function getLegendScaleLayout(
+  swatchCount: number,
+  collapsible: boolean,
+): {
+  readonly gridClass: string;
+  readonly barWidthClass: string;
+} {
+  if (swatchCount === 3) {
+    return {
+      gridClass: "grid-cols-3",
+      barWidthClass: collapsible ? "min-w-0 flex-1" : "lg:min-w-[276px]",
+    };
+  }
+  if (swatchCount === 5) {
+    return {
+      gridClass: "grid-cols-5",
+      barWidthClass: collapsible ? "min-w-0 flex-1" : "lg:min-w-[260px]",
+    };
+  }
+  return {
+    gridClass: "grid-cols-8",
+    barWidthClass: collapsible ? "min-w-0 flex-1" : "lg:min-w-[272px]",
+  };
+}

@@ -277,7 +277,7 @@ Implementert i `task-025` med `src/lib/cameras/view-model.ts`, `src/components/t
 
 ### Kartvalg, tegnforklaring og 3D (`task-026`)
 - **Kartvalg** (`role="region"`, `aria-label="Kartlag og bakgrunnskart"`): bakgrunnskart, alle lagbrytere samlet, styrke per aktivt lag, terrengskygge, «Tilbake til Sogndal», kilder og versjon.
-- **Tegnforklaring** øverst på kartet: én vannrett rad per aktivt lag med navn, fargeskala og av-knapp. På mobil vises ett lag om gangen med «+ 1 til» når flere er på.
+- **Tegnforklaring** øverst på kartet: én vannrett rad per aktivt lag med navn, fargeskala og av-knapp. På mobil vises ett lag om gangen med «+ 1 til» når flere er på. (`task-034`: `MapLegend` unngår dobbel `calc(100%-...)`-subtraksjon mot krympet forelder og bruker romsligere desktop-kolonner for `sd`/`sdfsw`, uten fast `min-w` på mobil/landskap.)
 - **3D på web:** himmelretning, vinkel (Topp 0°, Skrå 55°, Horisont 75° og skyvekontroll), roter ±45°, nord opp, 360°, 1,0x/1,3x, dra-modus og hjelp.
 - **3D på mobil:** knappen slår 3D av og på. Vri og vipp gjøres med to fingre (MapLibres `touchZoomRotate` og `touchPitch`). Kortet har bare vinkel, nord opp og 360°. Hjelpen beskriver fingerbevegelser. Dra-modus og tastatursnarveier skjules når `(pointer: coarse)` gjelder.
 

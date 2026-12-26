@@ -3,7 +3,12 @@
 import { useState } from "react";
 import type { OverlayLayerId } from "@/config/map-layers";
 import { Icon } from "@/components/ui/Icon";
-import { buildLegendEntries, type LegendEntry } from "@/lib/map/legend";
+import {
+  buildLegendEntries,
+  getLegendContainerClassName,
+  getLegendScaleLayout,
+  type LegendEntry,
+} from "@/lib/map/legend";
 import { joinClasses } from "@/lib/ui/primitives";
 import type { SnowLayerTheme } from "@/types/snow";
 
@@ -17,42 +22,44 @@ interface MapLegendProps {
   readonly collapsible?: boolean;
 }
 
-function getGridClass(count: number): {
-  readonly gridClass: string;
-  readonly barWidthClass: string;
-} {
-  if (count === 3) {
-    return { gridClass: "grid-cols-3", barWidthClass: "sm:min-w-[260px]" };
-  }
-  if (count === 5) {
-    return { gridClass: "grid-cols-5", barWidthClass: "sm:min-w-[230px]" };
-  }
-  return { gridClass: "grid-cols-8", barWidthClass: "sm:min-w-[224px]" };
-}
-
 function LegendRow({
   entry,
+  collapsible,
   onRemove,
   extraControl,
 }: {
   readonly entry: LegendEntry;
+  readonly collapsible: boolean;
   readonly onRemove?: () => void;
   readonly extraControl?: React.ReactNode;
 }) {
-  const { gridClass, barWidthClass } = getGridClass(entry.swatches.length);
+  const { gridClass, barWidthClass } = getLegendScaleLayout(
+    entry.swatches.length,
+    collapsible,
+  );
 
   return (
     <div
       role="group"
       aria-label={entry.accessibleName}
-      className="flex min-w-0 items-center gap-2 py-0.5"
+      className="flex min-w-0 items-center gap-3 py-0.5"
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2.5">
+      <div
+        className={joinClasses(
+          "flex min-w-0 flex-1 flex-col gap-1",
+          !collapsible && "sm:flex-row sm:items-center sm:gap-3",
+        )}
+      >
         <span className="shrink-0 truncate text-xs font-bold leading-none text-ink">
           {entry.label}
         </span>
 
-        <div className={joinClasses("min-w-0 flex-1", barWidthClass)}>
+        <div
+          className={joinClasses(
+            collapsible ? "w-full" : "min-w-0 flex-1",
+            barWidthClass,
+          )}
+        >
           <div
             aria-hidden="true"
             className={joinClasses(
@@ -125,7 +132,7 @@ function LegendRow({
           aria-label={entry.removeLabel}
           title={entry.removeLabel}
           onClick={onRemove}
-          className="ui-focus-ring inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-control-sm text-muted transition-colors hover:bg-fill hover:text-ink lg:h-9 lg:w-9"
+          className="ui-focus-ring inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border border-transparent text-muted transition-colors hover:border-line hover:bg-fill hover:text-ink lg:h-9 lg:w-9"
         >
           <Icon name="close" size={16} />
         </button>
@@ -135,7 +142,7 @@ function LegendRow({
 }
 
 /**
- * Kompakt vannrett tegnforklaring (Spec 12, `task-026`):
+ * Kompakt vannrett tegnforklaring (Spec 12, `task-026`, `task-034`):
  * én rad per aktivt rasterlag med navn, fargeskala og av-knapp.
  * På mobil vises ett lag om gangen med «+ N til» når flere er aktive.
  */
@@ -178,13 +185,14 @@ export function MapLegend({
     <aside
       role="region"
       aria-label="Tegnforklaring"
-      className="pointer-events-auto w-full rounded-control border border-line bg-surface/95 px-2.5 py-1 text-xs text-ink shadow-map-control backdrop-blur-sm sm:w-auto sm:max-w-full lg:max-w-[calc(100%-4.5rem)]"
+      className={getLegendContainerClassName(collapsible)}
     >
       <div className="divide-y divide-line">
         {visibleEntries.map((entry, idx) => (
           <LegendRow
             key={entry.id}
             entry={entry}
+            collapsible={collapsible}
             onRemove={getRemoveHandler(entry.id)}
             extraControl={
               hasOverflow && !isExpanded && idx === 0 ? (

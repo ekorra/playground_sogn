@@ -77,8 +77,8 @@ playground_sogn/
 Ingen hemmeligheter skal committes til Git eller lagres som plain GitHub Actions Variables. Produksjonshemmeligheter lagres som **GitHub Actions Repository Secrets** og sendes til Cloud Run via `env_vars` i `.github/workflows/deploy-cloud-run.yml`. Se `.env.example` for full liste.
 - `FROST_CLIENT_ID` – gratis client ID fra `frost.met.no/auth/requestCredentials.html` (eneste API-nøkkel i fase 1; lagret som GitHub Actions Secret og injisert i Cloud Run ved deploy; gir `configured: false` hvis utelatt)
 - `MET_USER_AGENT` – valgfri overstyring av `User-Agent` til MET Norway (krever ingen registrering; har trygg innebygd fallback `playground-sogn/0.1 (https://github.com/ekorra/playground_sogn)`)
-- `APP_ENV` – `development` | `staging` | `production`
-- `APP_COMMIT_SHA` – settes automatisk i `.github/workflows/deploy-cloud-run.yml` (`env_vars`) og eksponeres sammen med Cloud Run sin `K_REVISION` i `GET /api/health` og header-badge (`src/lib/version.ts`)
+- `APP_ENV` – `development` | `staging` | `production` (`APP_ENV=production` settes i `.github/workflows/deploy-cloud-run.yml` og sperrer `/dev/ui` med `HTTP 404` i prod)
+- `APP_COMMIT_SHA` – settes automatisk i `.github/workflows/deploy-cloud-run.yml` (`env_vars`) og eksponeres sammen med Cloud Run sin `K_REVISION` i `GET /api/health` og nederst i **Kartvalg** (`data-testid="app-version"`, `src/lib/version.ts`). Deploy-workflowen verifiserer også automatisk live `/api/health` (`commitSha`), `/dev/ui` (`404`) og `/api/places`.
 - *(Fase 2)* `FIREBASE_*` og `DATABASE_URL` (Neon)
 - *(Fase 3)* `R2_*` (Cloudflare R2)
 

@@ -19,14 +19,15 @@ Lagre brukerens aktive kartlag, opasitet, bakgrunnskart, tema og 3D-valg i `loca
 Se fullstendig spesifikasjon: `docs/specs/16-lagring-av-kartlag-og-preferanser.md`.
 
 ## Implementation Notes
-- URL-parametere i delte lenker skal alltid ha prioritet over lagrede preferanser.
-- Kun kartlag/visningsvalg lagres (ikke `lat`/`lng`/`zoom`, så en ren åpning av `/` starter over Sogndal med brukerens foretrukne lag).
+- URL-parametere i delte lenker (`?base=...`, `?layers=...`, `?tema=...`, `?3d=...`, `?skygge=1` osv.) skal alltid ha prioritet over lagrede preferanser.
+- `MapPreferences` (v1) skal dekke alle gjeldende Kartvalg-innstillinger, inkludert `snowTheme: "sd" | "sdfsw"` (erstatter fjernet `snowMode` / `SnowMapMode`, som `task-028` tok bort til fordel for felles `DayStrip`), `hillshadeEnabled: boolean` (`skygge=1`) og `roadWeatherEnabled: boolean` (`layers=roadweather`).
+- Kun kartlag/visningsvalg lagres (ikke `lat`/`lng`/`zoom`, `pitch`/`bearing` eller `dag`, så en ren åpning av `/` starter over Sogndal i dag med brukerens foretrukne lag).
 - Bruk `verifyFirebaseToken` og samme `users`-mønster som `src/app/api/auth/me/route.ts` for `GET/PUT /api/preferences`.
 - **Beskyttet `e2e/`-mappe:** Ikke opprett eller endre filer i `e2e/` uten eksplisitt godkjenning fra brukeren.
 
 ## Acceptance Criteria
-- [ ] `src/lib/preferences/map-preferences.ts` med `MapPreferences` (v1), streng sanitering og trygg `localStorage`-lagring
+- [ ] `src/lib/preferences/map-preferences.ts` med `MapPreferences` (v1) inkl. `snowTheme: "sd" | "sdfsw"` (ikke fjernet `snowMode`), `hillshadeEnabled`, `roadWeatherEnabled`, streng sanitering og trygg `localStorage`-lagring
 - [ ] Drizzle-migrering for `user_preferences` med foreign key til `users.id`
 - [ ] `GET /api/preferences` og `PUT /api/preferences` med Firebase JWT-verifisering (`401` uten token, `400` ved ugyldig payload)
-- [ ] Integrert i kartets state/hooks slik at lagvalg huskes mellom økter og synkes ved innlogging
+- [ ] Integrert i kartets state/hooks slik at lagvalg (inkl. `snowTheme`, `hillshadeEnabled` og `roadWeatherEnabled`) huskes mellom økter og synkes ved innlogging uten å overstyre delte URL-parametere
 - [ ] Enhets- og integrasjonstester i `tests/` samt grønn `lint`, `typecheck`, `test`, `build` og `test:e2e`

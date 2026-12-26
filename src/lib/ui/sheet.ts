@@ -33,7 +33,7 @@ export interface ResolveSnapInput {
 
 export const SHEET_SNAP_ORDER: readonly SheetSnap[] = ["low", "half", "full"];
 
-export const SHEET_LOW_HEIGHT_PX = 214;
+export const SHEET_LOW_HEIGHT_PX = 260;
 export const SHEET_HALF_RATIO = 0.48;
 export const SHEET_TOP_OFFSET_PX = 74;
 export const BOTTOM_NAV_HEIGHT_PX = 64;
@@ -55,7 +55,7 @@ function sanitizePx(value: number | undefined): number {
 
 /**
  * Beregner hvilehøyder for arket over bunnmenyen:
- * - `low`: 214 px
+ * - `low`: 260 px (begrenset ned til `Math.max(200, half - 48)` og `half` på lave skjermer)
  * - `half`: 48 % av synlig høyde
  * - `full`: opp til 74 px under sikker topp
  * Verdiene begrenses slik at `0 <= low <= half <= full` alltid gjelder.
@@ -74,11 +74,8 @@ export function getSheetHeights(
     0,
     Math.round(height - safeTop - SHEET_TOP_OFFSET_PX - navHeight),
   );
-  const low = Math.min(SHEET_LOW_HEIGHT_PX, full);
-  const half = Math.min(
-    full,
-    Math.max(low, Math.round(height * SHEET_HALF_RATIO)),
-  );
+  const half = Math.min(full, Math.round(height * SHEET_HALF_RATIO));
+  const low = Math.min(SHEET_LOW_HEIGHT_PX, half, Math.max(200, half - 48));
 
   return { low, half, full };
 }

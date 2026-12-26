@@ -221,7 +221,7 @@ Valget gjøres med en `useMediaQuery`-hook basert på `useSyncExternalStore`, me
 
 | Høyde | Verdi | Hva brukeren ser |
 | :--- | :--- | :--- |
-| Lav | 214 px | Dagstripe og én linje med hovedsvaret |
+| Lav | 260 px | Dagstripe og hovedsvaret (`task-035`, maks `half − 48 px` på lave skjermer) |
 | Halv | 48 % av synlig høyde | Hovedinnholdet, og valgt punkt over arket |
 | Hel | Opp til 74 px under sikker topp | Alt innhold. Kartknappene skjules |
 

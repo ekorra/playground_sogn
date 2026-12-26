@@ -431,7 +431,7 @@ export function BottomSheet({
         </button>
 
         {sheetTopContent ? (
-          <div className="w-full px-3 pb-1.5">{sheetTopContent}</div>
+          <div className="w-full border-b border-line px-3 pb-2">{sheetTopContent}</div>
         ) : null}
       </div>
 

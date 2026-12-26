@@ -13,6 +13,7 @@ import { PLACES_ATTRIBUTION, PLACES_MIN_QUERY_LENGTH } from "@/config/places";
 import {
   type PlaceResult,
   type PlaceSearchResponse,
+  formatPlaceOptionMeta,
   getDefaultSkiSpotPlaces,
   searchLocalSkiSpots,
   splitMatchHighlight,
@@ -47,17 +48,6 @@ function SearchGlyph({ className }: { readonly className?: string }) {
       <path d="m16 16 4.5 4.5" />
     </svg>
   );
-}
-
-function formatPlaceMeta(place: PlaceResult): string {
-  const parts: string[] = [place.type];
-  if (place.municipality) {
-    parts.push(place.municipality);
-  }
-  if (place.elevationM !== null) {
-    parts.push(`${Math.round(place.elevationM)} moh.`);
-  }
-  return parts.join(" · ");
 }
 
 /**
@@ -538,7 +528,7 @@ export function PlaceSearch({ variant, onSelectPlace }: PlaceSearchProps) {
                       )}
                     </span>
                     <span className="text-[13px] leading-snug text-muted">
-                      {formatPlaceMeta(place)}
+                      {formatPlaceOptionMeta(place, results)}
                     </span>
                   </li>
                 );

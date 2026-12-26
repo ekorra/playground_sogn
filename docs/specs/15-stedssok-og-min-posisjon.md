@@ -58,6 +58,7 @@ export interface PlaceSearchResponse {
 - 250 ms forsinkelse, `AbortController` ved ny inntasting, ingen kall under to tegn.
 - Tomt felt med fokus viser de sju skistedene.
 - Hvert treff viser navn, type og kommune (og høyde for lokale skisteder). Treffteksten markeres med skriftvekt (`<strong>`), ikke farge.
+- **Disambiguering av duplikate stedsnavn (`task-036`):** Dedupliseringsradiusen forblir `300 m` (`PLACES_DEDUP_RADIUS_KM = 0.3`). Dersom to eller flere treff deler samme `(name, type, municipality)` (case-insensitive `nb`) uten ulike kjente høyder (`elevationM`), utvides metateksten via `formatPlaceOptionMeta` i `src/lib/places/search.ts` med nærmeste kjente landemerke/skisted eller Sogndal sentrum (`ved <navn>` under `0,5 km`, norsk desimalkomma under `10 km`, heltall fra `10 km`) og norske koordinater (`formatPointCoordinates`, f.eks. `61,425°N 7,215°Ø`). Unike treff og duplikater med ulike kjente høyder beholdes uendret. Ved ellers lik rangering i `rankPlaces` sorteres treff nærmest `SOGNDAL_CENTER` først, deretter på `id`.
 - Valg flyr kartet (`zoom` minst 12) og åpner `PointCard` via `pointDetails.selectPoint`.
 - Ingen treff: «Fant ingen steder i Sogndal-området.»
 - **Web:** felt i `DesktopShell.panelHeaderExtra` rett over `DayStrip`, liste under feltet over innholdet.

@@ -4,6 +4,7 @@ import {
   parseObservationCategory,
   parseObservationsDays,
 } from "@/lib/avalanche/regobs";
+import { logUpstreamError } from "@/lib/log";
 
 const OBSERVATIONS_CACHE_CONTROL =
   "public, max-age=300, s-maxage=420, stale-while-revalidate=1800";
@@ -29,6 +30,7 @@ export async function GET(request: Request) {
     );
   }
 
+  const startedAt = Date.now();
   try {
     const { data, cacheStatus } = await fetchRegobsObservations(days, category);
     return NextResponse.json(data, {
@@ -38,7 +40,14 @@ export async function GET(request: Request) {
         "X-Cache": cacheStatus,
       },
     });
-  } catch {
+  } catch (error) {
+    logUpstreamError({
+      route: "/api/avalanche/observations",
+      upstream: "regobs",
+      error,
+      durationMs: Date.now() - startedAt,
+      context: { days, category },
+    });
     return NextResponse.json(
       { error: "Kunne ikke hente observasjoner fra Regobs akkurat nå" },
       { status: 502, headers: { "Cache-Control": "no-store" } },

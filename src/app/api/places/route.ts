@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { PLACES_ATTRIBUTION } from "@/config/places";
+import { logUpstreamError } from "@/lib/log";
 import {
   PlacesUpstreamError,
   normalizePlaceQuery,
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
     );
   }
 
+  const startedAt = Date.now();
   try {
     const { data, cacheStatus } = await searchPlaces(
       validation.query,
@@ -36,6 +38,13 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
+    logUpstreamError({
+      route: "/api/places",
+      upstream: "kartverket_stedsnavn",
+      error,
+      durationMs: Date.now() - startedAt,
+      context: { queryLength: validation.query.length },
+    });
     if (error instanceof PlacesUpstreamError) {
       return NextResponse.json(
         {

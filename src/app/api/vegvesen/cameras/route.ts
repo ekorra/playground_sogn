@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logUpstreamError } from "@/lib/log";
 import {
   fetchVegvesenCameras,
   parseAvailableOnlyParam,
@@ -17,6 +18,7 @@ export async function GET(request: Request) {
     );
   }
 
+  const startedAt = Date.now();
   try {
     const { data, cacheStatus } = await fetchVegvesenCameras(availableOnly);
     return NextResponse.json(data, {
@@ -26,7 +28,14 @@ export async function GET(request: Request) {
         "X-Cache": cacheStatus,
       },
     });
-  } catch {
+  } catch (error) {
+    logUpstreamError({
+      route: "/api/vegvesen/cameras",
+      upstream: "vegvesen_ogc",
+      error,
+      durationMs: Date.now() - startedAt,
+      context: { availableOnly },
+    });
     return NextResponse.json(
       { error: "Kunne ikke hente vegkameraer fra Statens vegvesen akkurat nå" },
       { status: 502, headers: { "Cache-Control": "no-store" } },

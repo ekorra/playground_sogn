@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildForecastCacheControl } from "@/lib/avalanche/validity";
 import { fetchVarsomForecast, parseRegionId } from "@/lib/avalanche/varsom";
+import { logUpstreamError } from "@/lib/log";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -14,6 +15,7 @@ export async function GET(request: Request) {
   }
 
   const now = new Date();
+  const startedAt = Date.now();
   try {
     const { data, cacheStatus } = await fetchVarsomForecast(regionId, { now });
     return NextResponse.json(data, {
@@ -23,7 +25,14 @@ export async function GET(request: Request) {
         "X-Cache": cacheStatus,
       },
     });
-  } catch {
+  } catch (error) {
+    logUpstreamError({
+      route: "/api/avalanche/forecast",
+      upstream: "varsom",
+      error,
+      durationMs: Date.now() - startedAt,
+      context: { regionId },
+    });
     return NextResponse.json(
       { error: "Kunne ikke hente skredvarsel fra Varsom akkurat nå" },
       { status: 502, headers: { "Cache-Control": "no-store" } },

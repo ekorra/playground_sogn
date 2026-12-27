@@ -1,7 +1,7 @@
 ---
 id: task-043
 title: Smart lokal lagring (localStorage) av Varsom-skredvarsel
-status: To Do
+status: Done
 priority: high
 labels:
   - ux
@@ -39,7 +39,7 @@ Se fullstendig spesifikasjon: `docs/specs/20-varsom-lokal-cache.md`.
 - **Beskyttet `e2e/`-mappe:** Ikke opprett eller endre filer i `e2e/` uten eksplisitt godkjenning fra brukeren.
 
 ## Acceptance Criteria
-- [ ] `src/lib/avalanche/varsom-local-cache.ts` med trygg `localStorage` read/write, schema-validering og ren `shouldRefetchVarsomCache(entry, now)`-funksjon i `Europe/Oslo`-tid
-- [ ] Integrert i `src/hooks/useAvalancheForecast.ts` slik at gyldig lagret varsel vises umiddelbart, unødvendige kall unngås når cache er fersk, og fornyelse trigges ved `nextWarningTime`, kl. 10-vinduet, kl. 16-vinduet, datoskifte og manuell oppdatering
-- [ ] Enhetstester i `tests/unit/varsom-local-cache.test.ts` som dekker alle tidsvinduer (før kl. 10, kl. 10:05 etter tidlig henting, 10–16 stabilt, etter kl. 16 med og uten tendensvarsel, `nextWarningTime` passert, datoskifte ved midnatt Oslo, 3 t sikkerhetsgrense og korrupt JSON)
-- [ ] Grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e` (uten endringer i `e2e/`)
+- [x] `src/lib/avalanche/varsom-local-cache.ts` med trygg `localStorage` read/write, schema-validering og ren `shouldRefetchVarsomCache(entry, now)`-funksjon i `Europe/Oslo`-tid
+- [x] Integrert i `src/hooks/useAvalancheForecast.ts` slik at gyldig lagret varsel vises umiddelbart, unødvendige kall unngås når cache er fersk, og fornyelse trigges ved `nextWarningTime`, kl. 10-vinduet, kl. 16-vinduet, datoskifte og manuell oppdatering
+- [x] Enhetstester i `tests/unit/varsom-local-cache.test.ts` som dekker alle tidsvinduer (før kl. 10, kl. 10:05 etter tidlig henting, 10–16 stabilt, etter kl. 16 med og uten tendensvarsel, `nextWarningTime` passert, datoskifte ved midnatt Oslo, 3 t sikkerhetsgrense og korrupt JSON)
+- [x] Grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e` (uten endringer i `e2e/`)

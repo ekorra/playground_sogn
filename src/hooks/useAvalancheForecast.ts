@@ -7,6 +7,11 @@ import {
   type ForecastFreshness,
   getForecastFreshness,
 } from "@/lib/avalanche/validity";
+import {
+  loadVarsomCache,
+  saveVarsomCache,
+  shouldRefetchVarsomCache,
+} from "@/lib/avalanche/varsom-local-cache";
 import { findAvalancheDayForDate } from "@/lib/day-strip";
 import type {
   AvalancheDayForecast,
@@ -34,7 +39,8 @@ export interface UseAvalancheForecastResult {
  * Henter og holder skredvarsel fra `/api/avalanche/forecast` med:
  * - oppslag av `activeDay` strictly på felles `selectedDay` (`YYYY-MM-DD`)
  * - automatisk oppdatering ved datoskifte i `Europe/Oslo` (`cache: "no-store"`)
- * - oppdatering når fanen blir synlig etter > 30 min eller ved `online`
+ * - oppdatering når fanen blir synlig og lokal cache krever det (`shouldRefetchVarsomCache`) eller ved `online`
+ * - lokal lagring (`localStorage`) av sist hentede varsel som vises umiddelbart ved oppstart
  * - bevaring av sist hentede varsel (stale fallback) ved bakgrunnsfeil
  * - ferskhetsvurdering (`current` / `expired` / `future`) i `Europe/Oslo`
  */
@@ -104,6 +110,7 @@ export function useAvalancheForecast(
           lastSuccessMsRef.current = fetchedNow;
           forceNoStoreRef.current = false;
           hasDataRef.current = true;
+          saveVarsomCache(regionId, json, new Date(fetchedNow));
           setNowMs(fetchedNow);
           setData(json);
           setError(null);
@@ -141,7 +148,24 @@ export function useAvalancheForecast(
   useEffect(() => {
     const isRegionChange = lastRegionIdRef.current !== regionId;
     lastRegionIdRef.current = regionId;
-    fetchForecast({ isRegionChange });
+
+    const cached = loadVarsomCache(regionId);
+    if (cached) {
+      // Vis lagret varsel umiddelbart; hent kun på nytt når smart logikk krever det.
+      forceNoStoreRef.current = false;
+      hasDataRef.current = true;
+      lastSuccessMsRef.current = Date.parse(cached.fetchedAt);
+      setData(cached.data);
+      setLoading(false);
+      setError(null);
+      setRefreshError(null);
+      setNowMs(Date.now());
+      if (shouldRefetchVarsomCache(cached, new Date()).shouldRefetch) {
+        fetchForecast();
+      }
+    } else {
+      fetchForecast({ isRegionChange });
+    }
 
     return () => {
       abortRef.current?.abort();
@@ -167,8 +191,11 @@ export function useAvalancheForecast(
       }
       const now = Date.now();
       setNowMs(now);
+      const cached = loadVarsomCache(regionId);
       const lastSuccess = lastSuccessMsRef.current;
-      const isStale = lastSuccess === null || now - lastSuccess > STALE_REFETCH_MS;
+      const isStale = cached
+        ? shouldRefetchVarsomCache(cached, new Date(now)).shouldRefetch
+        : lastSuccess === null || now - lastSuccess > STALE_REFETCH_MS;
       if (isStale && !inFlightRef.current) {
         fetchForecast({ isRollover: forceNoStoreRef.current });
       }
@@ -192,7 +219,7 @@ export function useAvalancheForecast(
       window.removeEventListener("focus", handleFocus);
       window.removeEventListener("online", handleOnline);
     };
-  }, [fetchForecast]);
+  }, [fetchForecast, regionId]);
 
   const activeDay = useMemo(
     () => findAvalancheDayForDate(data, effectiveSelectedDay),

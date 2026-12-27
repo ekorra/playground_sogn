@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logUpstreamError } from "@/lib/log";
 import { fetchFrostStations, parseBboxParam } from "@/lib/weather/frost";
 
 const STATIONS_CACHE_CONTROL = "public, max-age=120, stale-while-revalidate=600";
@@ -14,6 +15,7 @@ export async function GET(request: Request) {
     );
   }
 
+  const startedAt = Date.now();
   try {
     const { data, cacheStatus } = await fetchFrostStations(parsedBbox.value);
     return NextResponse.json(data, {
@@ -23,7 +25,13 @@ export async function GET(request: Request) {
         "X-Cache": cacheStatus,
       },
     });
-  } catch {
+  } catch (error) {
+    logUpstreamError({
+      route: "/api/stations",
+      upstream: "met_frost",
+      error,
+      durationMs: Date.now() - startedAt,
+    });
     return NextResponse.json(
       { error: "Kunne ikke hente målestasjoner fra Frost API akkurat nå." },
       { status: 502, headers: { "Cache-Control": "no-store" } },

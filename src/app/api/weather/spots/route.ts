@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { SOGNDAL_SKI_SPOTS } from "@/config/ski-spots";
+import { logUpstreamError } from "@/lib/log";
 import { fetchPointWeatherForecast } from "@/lib/weather/met";
 import type { SpotWeather, SpotWeatherResponse } from "@/types/weather";
 
@@ -7,6 +8,7 @@ const SPOTS_WEATHER_CACHE_CONTROL = "public, max-age=300, stale-while-revalidate
 const SPOTS_ATTRIBUTION = "Data fra MET Norway / Yr";
 
 export async function GET() {
+  const startedAt = Date.now();
   const results = await Promise.allSettled(
     SOGNDAL_SKI_SPOTS.map((spot) =>
       fetchPointWeatherForecast({
@@ -28,6 +30,14 @@ export async function GET() {
         days: result.value.data.days.map((day) => day.summary),
       };
     }
+
+    logUpstreamError({
+      route: "/api/weather/spots",
+      upstream: "met_locationforecast",
+      error: result.reason,
+      durationMs: Date.now() - startedAt,
+      context: { spotId: spot.id },
+    });
 
     return {
       spotId: spot.id,

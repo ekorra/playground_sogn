@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { SNOW_NORWAY_BOUNDS } from "@/config/snow-layers";
+import { logUpstreamError } from "@/lib/log";
 import { getTodayEuropeOslo, validateSnowPeriod } from "@/lib/snow/dates";
 import {
   SnowNoGridCellError,
@@ -56,6 +57,7 @@ export async function GET(request: Request) {
     );
   }
 
+  const startedAt = Date.now();
   try {
     const { data, cacheStatus, isHistorical } = await fetchSnowPoint(
       lat,
@@ -81,6 +83,13 @@ export async function GET(request: Request) {
         { status: 404, headers: { "Cache-Control": "no-store" } },
       );
     }
+    logUpstreamError({
+      route: "/api/snow/point",
+      upstream: "nve_senorge_gts",
+      error,
+      durationMs: Date.now() - startedAt,
+      context: { from: period.from, to: period.to },
+    });
     return NextResponse.json(
       { error: "Kunne ikke hente snødata fra NVE seNorge akkurat nå." },
       { status: 502, headers: { "Cache-Control": "no-store" } },

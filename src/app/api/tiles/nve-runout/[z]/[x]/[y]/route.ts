@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logUpstreamError } from "@/lib/log";
 import {
   buildNveRunoutExportUrl,
   isValidTileCoord,
@@ -45,6 +46,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const upstreamUrl = buildNveRunoutExportUrl(z, x, y);
+  const startedAt = Date.now();
 
   try {
     const response = await fetch(upstreamUrl, {
@@ -67,10 +69,17 @@ export async function GET(_request: Request, context: RouteContext) {
     const bytes = new Uint8Array(await response.arrayBuffer());
     setCachedRunoutTile(cacheKey, bytes);
     return pngResponse(bytes, "MISS");
-  } catch {
+  } catch (error) {
     if (cached) {
       return pngResponse(cached.value, "STALE");
     }
+    logUpstreamError({
+      route: "/api/tiles/nve-runout",
+      upstream: "nve_kast",
+      error,
+      durationMs: Date.now() - startedAt,
+      context: { z, x, y },
+    });
     return NextResponse.json(
       { error: "Kunne ikke hente utløpsflis fra NVE akkurat nå" },
       { status: 502, headers: { "Cache-Control": "no-store" } },

@@ -5,6 +5,7 @@ import {
   SNOW_TILE_MIN_ZOOM,
   isSnowLayerTheme,
 } from "@/config/snow-layers";
+import { logUpstreamError } from "@/lib/log";
 import { isValidTileCoord, parseTileSegment } from "@/lib/map-tiles";
 import {
   getMaxForecastDate,
@@ -90,6 +91,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const upstreamUrl = buildSeNorgeWmsUrl(theme, date, z, x, y);
+  const startedAt = Date.now();
 
   try {
     const response = await fetch(upstreamUrl, {
@@ -113,10 +115,17 @@ export async function GET(_request: Request, context: RouteContext) {
     const bytes = new Uint8Array(await response.arrayBuffer());
     setCachedSeNorgeTile(cacheKey, bytes, ttlMs);
     return pngResponse(bytes, "MISS", cacheControl);
-  } catch {
+  } catch (error) {
     if (cached) {
       return pngResponse(cached.value, "STALE", cacheControl);
     }
+    logUpstreamError({
+      route: "/api/tiles/senorge",
+      upstream: "nve_senorge_wms",
+      error,
+      durationMs: Date.now() - startedAt,
+      context: { theme, date, z, x, y },
+    });
     return NextResponse.json(
       { error: "Kunne ikke hente snøflis fra NVE seNorge akkurat nå." },
       { status: 502, headers: { "Cache-Control": "no-store" } },

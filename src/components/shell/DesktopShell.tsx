@@ -4,11 +4,14 @@ import { type ReactNode, useId } from "react";
 import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
 import { getThemeConfig, type MapThemeId } from "@/config/themes";
 import { ThemeNav } from "@/components/shell/ThemeNav";
+import { Icon } from "@/components/ui/Icon";
 
 export interface DesktopShellProps {
   /** Når `false` rendres kun kartcontainer + `mobileOverlays` uten å montere kartet på nytt. */
   readonly isDesktop: boolean;
   readonly activeTheme: MapThemeId;
+  readonly isPanelOpen?: boolean;
+  readonly onClosePanel?: () => void;
   readonly onSelectTheme: (theme: MapThemeId) => void;
   readonly authSlot?: ReactNode;
   /** Valgfri plass for søkefelt (`task-030`) og felles dagstripe (`task-028`). */
@@ -28,13 +31,15 @@ export interface DesktopShellProps {
 }
 
 /**
- * Webskall for skjermer fra 1024 px (Spec 12):
- * 80 px temameny | 380 px sidepanel | kart (`<main>`).
+ * Webskall for skjermer fra 1024 px (Spec 12 / Spec 18):
+ * 80 px temameny | skjulbart 380 px sidepanel | kart (`<main>`).
  * Under 1024 px bevares samme `<main>`-node for å unngå remontering av MapLibre.
  */
 export function DesktopShell({
   isDesktop,
   activeTheme,
+  isPanelOpen = true,
+  onClosePanel,
   onSelectTheme,
   authSlot,
   panelHeaderExtra,
@@ -62,17 +67,31 @@ export function DesktopShell({
       {isDesktop ? (
         <ThemeNav
           activeTheme={activeTheme}
+          isPanelOpen={isPanelOpen}
           onSelectTheme={onSelectTheme}
           authSlot={authSlot}
         />
       ) : null}
 
-      {isDesktop ? (
+      {isDesktop && isPanelOpen ? (
         <aside className="z-20 flex h-full w-[380px] shrink-0 flex-col border-r border-line bg-surface text-ink">
           <header className="shrink-0 border-b border-line px-5 py-4">
-            <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-ink">
-              Playground Sogn
-            </h1>
+            <div className="flex items-center justify-between gap-2">
+              <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-ink">
+                Playground Sogn
+              </h1>
+              {onClosePanel ? (
+                <button
+                  type="button"
+                  aria-label="Skjul panel"
+                  title="Skjul panel"
+                  onClick={onClosePanel}
+                  className="ui-focus-ring inline-flex min-h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center rounded-control-sm text-muted hover:bg-fill hover:text-ink"
+                >
+                  <Icon name="chevron-left" size={20} />
+                </button>
+              ) : null}
+            </div>
             {panelHeaderExtra}
           </header>
 

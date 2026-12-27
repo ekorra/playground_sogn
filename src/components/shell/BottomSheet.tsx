@@ -101,7 +101,7 @@ export function BottomSheet({
 
   // Escape senker arket til lav når ingen modal eller popover håndterer tasten.
   useEffect(() => {
-    if (layoutMode === "landscape" || snap === "low" || escapeDisabled) {
+    if (layoutMode === "landscape" || snap === "low" || snap === "collapsed" || escapeDisabled) {
       return;
     }
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -387,11 +387,14 @@ export function BottomSheet({
 
   const handleLabel = snap === "full" ? "Gjør panelet mindre" : "Gjør panelet større";
   const scrollPaddingBottom = restTranslateY + 20;
+  const isCollapsed = snap === "collapsed";
 
   return (
     <section
       ref={sheetRef}
       aria-label={ariaLabel}
+      aria-hidden={isCollapsed || undefined}
+      inert={isCollapsed || undefined}
       data-testid="mobile-sheet"
       data-sheet-snap={snap}
       data-layout-mode={layoutMode}
@@ -400,7 +403,8 @@ export function BottomSheet({
         transform: `translate3d(0, ${restTranslateY}px, 0)`,
       }}
       className={joinClasses(
-        "pointer-events-auto absolute bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 flex flex-col bg-surface text-ink shadow-map-card transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-transform",
+        "absolute bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 flex flex-col bg-surface text-ink shadow-map-card transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-transform",
+        isCollapsed ? "pointer-events-none" : "pointer-events-auto",
         layoutMode === "tablet"
           ? "left-0 w-full max-w-[480px] rounded-tr-sheet border-r border-t border-line"
           : "inset-x-0 rounded-t-sheet border-t border-line",

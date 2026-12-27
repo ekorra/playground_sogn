@@ -3,7 +3,7 @@
  * nettleser- eller React-avhengigheter (Spec 12, `task-021`).
  */
 
-export type SheetSnap = "low" | "half" | "full";
+export type SheetSnap = "collapsed" | "low" | "half" | "full";
 export type MobileLayoutMode = "phone" | "tablet" | "landscape";
 
 export interface SheetSafeArea {
@@ -12,6 +12,7 @@ export interface SheetSafeArea {
 }
 
 export interface SheetHeights {
+  readonly collapsed: number;
   readonly low: number;
   readonly half: number;
   readonly full: number;
@@ -77,7 +78,7 @@ export function getSheetHeights(
   const half = Math.min(full, Math.round(height * SHEET_HALF_RATIO));
   const low = Math.min(SHEET_LOW_HEIGHT_PX, half, Math.max(200, half - 48));
 
-  return { low, half, full };
+  return { collapsed: 0, low, half, full };
 }
 
 /**
@@ -132,6 +133,9 @@ export function getSheetTranslateY(currentHeight: number, fullHeight: number): n
 }
 
 export function getNextSnap(current: SheetSnap, direction: "up" | "down"): SheetSnap {
+  if (current === "collapsed") {
+    return direction === "up" ? "low" : "collapsed";
+  }
   const index = SHEET_SNAP_ORDER.indexOf(current);
   if (direction === "up") {
     return SHEET_SNAP_ORDER[Math.min(SHEET_SNAP_ORDER.length - 1, index + 1)];
@@ -141,17 +145,19 @@ export function getNextSnap(current: SheetSnap, direction: "up" | "down"): Sheet
 
 /**
  * Syklisk steg for trykk/Enter/Space på arkhåndtaket:
- * lav -> halv -> hel -> lav.
+ * collapsed -> half, lav -> halv -> hel -> lav.
  */
 export function getSheetToggleTarget(current: SheetSnap): SheetSnap {
+  if (current === "collapsed") return "half";
   if (current === "low") return "half";
   if (current === "half") return "full";
   return "low";
 }
 
 /**
- * Spec 12: Trykk på et tema åpner halv hvis arket er lavt, ellers beholdes høyden.
- * Trykk på valgt tema når arket er halvt eller helt senker til lav.
+ * Spec 18: Trykk på valgt tema når arket er åpent skjuler arket helt (`collapsed`).
+ * Trykk på et tema når arket er skjult (`collapsed`) åpner `half`.
+ * Trykk på et annet tema mens arket er åpent beholder gjeldende høyde.
  */
 export function resolveThemeNavAction<TTheme extends string>(
   currentTheme: TTheme,
@@ -161,13 +167,28 @@ export function resolveThemeNavAction<TTheme extends string>(
   if (currentTheme === targetTheme) {
     return {
       theme: targetTheme,
-      snap: currentSnap === "low" ? "half" : "low",
+      snap: currentSnap === "collapsed" ? "half" : "collapsed",
     };
   }
   return {
     theme: targetTheme,
-    snap: currentSnap === "low" ? "half" : currentSnap,
+    snap: currentSnap === "collapsed" ? "half" : currentSnap,
   };
+}
+
+/**
+ * Spec 18 (web): Trykk på allerede aktiv temaknapp mens sidepanelet er åpent
+ * skjuler panelet. Trykk på en valgfri knapp mens panelet er skjult åpner det.
+ */
+export function resolveDesktopThemeNavAction<TTheme extends string>(
+  currentTheme: TTheme,
+  targetTheme: TTheme,
+  isPanelOpen: boolean,
+): { readonly theme: TTheme; readonly isPanelOpen: boolean } {
+  if (isPanelOpen && currentTheme === targetTheme) {
+    return { theme: targetTheme, isPanelOpen: false };
+  }
+  return { theme: targetTheme, isPanelOpen: true };
 }
 
 /**
@@ -230,6 +251,7 @@ export function getMapPaddingForSheet(params: {
   readonly safeBottom?: number;
   readonly safeLeft?: number;
   readonly landscapeCollapsed?: boolean;
+  readonly fullscreen?: boolean;
 }): MapPadding {
   const {
     layoutMode,
@@ -240,7 +262,12 @@ export function getMapPaddingForSheet(params: {
     safeBottom = 0,
     safeLeft = 0,
     landscapeCollapsed = false,
+    fullscreen = false,
   } = params;
+
+  if (fullscreen) {
+    return { top: 0, right: 0, bottom: 0, left: 0 };
+  }
 
   if (layoutMode === "landscape") {
     const railWidth = LANDSCAPE_RAIL_WIDTH_PX + sanitizePx(safeLeft);

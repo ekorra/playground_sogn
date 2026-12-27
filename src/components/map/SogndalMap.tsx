@@ -37,7 +37,7 @@ import {
   normalizeBearing,
 } from "@/lib/map/terrain-3d";
 import type { MapViewState } from "@/lib/map-url";
-import { BOTTOM_NAV_HEIGHT_PX } from "@/lib/ui/sheet";
+import { BOTTOM_NAV_HEIGHT_PX, resolveDesktopThemeNavAction } from "@/lib/ui/sheet";
 import { MapCanvas } from "@/components/map/MapCanvas";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
 import { PlaceSearch } from "@/components/search/PlaceSearch";
@@ -70,6 +70,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const suppressCameraUrlSyncRef = useRef(false);
 
   const isDesktop = useIsDesktop();
+  const [desktopPanelOpen, setDesktopPanelOpen] = useState(true);
   const [tileWarning, setTileWarning] = useState<string | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const buildInfo = useBuildInfo();
@@ -159,6 +160,25 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     handleSetTheme,
     markSnowToggledOff,
   } = useSnowAutoEnable({ snowEnabled, stateRef, updateState, setTheme });
+
+  const handleSelectDesktopTheme = useCallback(
+    (targetTheme: Parameters<typeof handleSetTheme>[0]) => {
+      const next = resolveDesktopThemeNavAction(
+        activeTheme,
+        targetTheme,
+        desktopPanelOpen,
+      );
+      setDesktopPanelOpen(next.isPanelOpen);
+      if (next.isPanelOpen) {
+        handleSetTheme(next.theme);
+      }
+    },
+    [activeTheme, desktopPanelOpen, handleSetTheme],
+  );
+
+  const handleCloseDesktopPanel = useCallback(() => {
+    setDesktopPanelOpen(false);
+  }, []);
 
   const onToggleSnowLayer = useCallback(() => {
     if (stateRef.current.featureLayers.includes("snow")) {
@@ -559,7 +579,9 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     <DesktopShell
       isDesktop={isDesktop}
       activeTheme={activeTheme}
-      onSelectTheme={handleSetTheme}
+      isPanelOpen={desktopPanelOpen}
+      onClosePanel={handleCloseDesktopPanel}
+      onSelectTheme={handleSelectDesktopTheme}
       authSlot={topLeftExtra}
       panelHeaderExtra={
         <>
@@ -619,6 +641,9 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           viewport={mobile.mobileViewport}
           landscapeCollapsed={mobile.landscapeCollapsed}
           onToggleLandscapeCollapsed={mobile.handleToggleLandscapeCollapsed}
+          fullscreen={mobile.mobileFullscreen}
+          onToggleFullscreen={mobile.handleToggleMobileFullscreen}
+          onExitFullscreen={mobile.handleExitMobileFullscreen}
           authSlot={topLeftExtra}
           searchSlot={
             <>

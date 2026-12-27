@@ -7,16 +7,18 @@ import { joinClasses } from "@/lib/ui/primitives";
 interface BottomNavProps {
   readonly activeTheme: MapThemeId;
   readonly onSelectTheme: (theme: MapThemeId) => void;
+  readonly collapsed?: boolean;
   readonly variant?: "bottom" | "rail";
 }
 
 /**
- * Mobil temameny (Spec 12): bunnmeny (64 px + sikker kant) på telefon/nettbrett,
+ * Mobil temameny (Spec 12 / Spec 18): bunnmeny (64 px + sikker kant) på telefon/nettbrett,
  * og smal sidemeny (72 px + sikker kant) når telefonen ligger på tvers.
  */
 export function BottomNav({
   activeTheme,
   onSelectTheme,
+  collapsed = false,
   variant = "bottom",
 }: BottomNavProps) {
   if (variant === "rail") {
@@ -27,7 +29,7 @@ export function BottomNav({
       >
         {THEME_ORDER.map((themeId) => {
           const config = THEME_CONFIGS[themeId];
-          const isActive = activeTheme === themeId;
+          const isActive = !collapsed && activeTheme === themeId;
           return (
             <button
               key={themeId}
@@ -57,7 +59,7 @@ export function BottomNav({
     >
       {THEME_ORDER.map((themeId) => {
         const config = THEME_CONFIGS[themeId];
-        const isActive = activeTheme === themeId;
+        const isActive = !collapsed && activeTheme === themeId;
         return (
           <button
             key={themeId}

@@ -9,15 +9,21 @@ import { joinClasses } from "@/lib/ui/primitives";
 
 interface ThemeNavProps {
   readonly activeTheme: MapThemeId;
+  readonly isPanelOpen?: boolean;
   readonly onSelectTheme: (theme: MapThemeId) => void;
   readonly authSlot?: ReactNode;
 }
 
 /**
- * Venstre temameny for web (Spec 12): 80 px bred `ink`-flate med de fire
+ * Venstre temameny for web (Spec 12 / Spec 18): 80 px bred `ink`-flate med de fire
  * hovedtemaene og valgfri innloggingsknapp nederst.
  */
-export function ThemeNav({ activeTheme, onSelectTheme, authSlot }: ThemeNavProps) {
+export function ThemeNav({
+  activeTheme,
+  isPanelOpen = true,
+  onSelectTheme,
+  authSlot,
+}: ThemeNavProps) {
   const showAuth = Boolean(authSlot) && isFirebaseClientConfigured();
   const [authOpen, setAuthOpen] = useState(false);
   const authContainerRef = useRef<HTMLDivElement | null>(null);
@@ -60,7 +66,7 @@ export function ThemeNav({ activeTheme, onSelectTheme, authSlot }: ThemeNavProps
       <div className="flex w-full flex-col items-center gap-1.5 px-2">
         {THEME_ORDER.map((themeId) => {
           const config = THEME_CONFIGS[themeId];
-          const isActive = activeTheme === themeId;
+          const isActive = isPanelOpen && activeTheme === themeId;
           return (
             <button
               key={themeId}

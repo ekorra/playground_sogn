@@ -50,6 +50,7 @@ npm run dev
 - [docs/testing-strategy.md](./docs/testing-strategy.md) — Teststrategi og testbrukere
 - [docs/specs/](./docs/specs/) — Detaljerte feature-spesifikasjoner
 - [backlog/](./backlog/) — Oppgaveliste i **Backlog.md**-format
+- **`/roadmap` (offentlig veikart):** Statisk generert feature-tavle bygget fra opt-in YAML-frontmatter (`roadmap: true`, `roadmap_summary`) i `backlog/tasks/*.md` — se [Spec 17](./docs/specs/17-roadmap-feature-tavle.md). Tilgjengelig fra **Veikart**-lenken nederst i **Kartvalg**.
 
 ## Utviklingsflyt (PR & CI)
 - `main` er beskyttet av GitHub Ruleset (**Protect main**): ingen direkte push, sletting eller force-push.

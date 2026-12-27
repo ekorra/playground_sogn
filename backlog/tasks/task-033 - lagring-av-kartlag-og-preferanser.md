@@ -1,7 +1,7 @@
 ---
 id: task-033
 title: Lagring av kartlag og visningsvalg i localStorage
-status: To Do
+status: Done
 priority: high
 labels:
   - ux
@@ -58,8 +58,8 @@ Se fullstendig, detaljert spesifikasjon: `docs/specs/16-lagring-av-kartlag-og-pr
 - **Beskyttet `e2e/`-mappe:** Ikke opprett eller endre filer i `e2e/` uten eksplisitt godkjenning fra brukeren.
 
 ## Acceptance Criteria
-- [ ] `src/lib/preferences/map-preferences.ts` med `MapPreferences` (v1), `DEFAULT_MAP_PREFERENCES`, streng sanitering/validering (tåler korrupt JSON og ukjente felt), trygg `localStorage` read/write (`try/catch`), samt ren funksjon `mergeUrlWithPreferences(search, prefs)` som bevarer per-felt URL-prioritet
-- [ ] Hydreringsmetoder i `useSnowLayer`, `useRegobs` og `useTerrain3D` for henholdsvis `snowTheme`/`snowOpacity`, `regobsDays`/`regobsCategory` og `terrainExaggeration`
-- [ ] Integrert i `SogndalMap` og `MapCanvas` slik at alle kartlag- og visningsvalg huskes mellom økter uten å overstyre delte URL-parametere og uten å skrive over `localStorage` ved åpning av delt lenke
-- [ ] Enhetstester i `tests/unit/map-preferences.test.ts` (defaults, streng sanitering, korrupt `localStorage`, per-felt URL-prioritet, `try/catch` ved utilgjengelig `localStorage`)
-- [ ] Grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e` (uten endringer i `e2e/`)
+- [x] `src/lib/preferences/map-preferences.ts` med `MapPreferences` (v1), `DEFAULT_MAP_PREFERENCES`, streng sanitering/validering (tåler korrupt JSON og ukjente felt), trygg `localStorage` read/write (`try/catch`), samt ren funksjon `mergeUrlWithPreferences(search, prefs)` som bevarer per-felt URL-prioritet
+- [x] Hydreringsmetoder i `useSnowLayer`, `useRegobs` og `useTerrain3D` for henholdsvis `snowTheme`/`snowOpacity`, `regobsDays`/`regobsCategory` og `terrainExaggeration`
+- [x] Integrert i `SogndalMap` og `MapCanvas` slik at alle kartlag- og visningsvalg huskes mellom økter uten å overstyre delte URL-parametere og uten å skrive over `localStorage` ved åpning av delt lenke
+- [x] Enhetstester i `tests/unit/map-preferences.test.ts` (defaults, streng sanitering, korrupt `localStorage`, per-felt URL-prioritet, `try/catch` ved utilgjengelig `localStorage`)
+- [x] Grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e` (uten endringer i `e2e/`)

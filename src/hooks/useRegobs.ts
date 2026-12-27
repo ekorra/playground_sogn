@@ -193,6 +193,15 @@ export function useRegobs({
     [onClearObservationSelection],
   );
 
+  /** Brukes ved oppstart for å hydrere lagrede preferanser. */
+  const applyRegobsPreferences = useCallback(
+    (prefs: { readonly days: number; readonly category: RegobsCategoryFilter }) => {
+      setRegobsDays(prefs.days);
+      setRegobsCategory(prefs.category);
+    },
+    [],
+  );
+
   const regobsMapRefs = useMemo<RegobsMapRefs>(
     () => ({
       regobsEnabledRef,
@@ -207,6 +216,7 @@ export function useRegobs({
     regobsDays,
     regobsCategory,
     setRegobsCategory,
+    applyRegobsPreferences,
     regobsData,
     filteredRegobsData,
     regobsLoading,

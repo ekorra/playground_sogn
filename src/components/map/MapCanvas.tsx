@@ -18,7 +18,12 @@ import {
   syncOverlayLayer,
 } from "@/lib/map/layer-order";
 import { clampPitch, normalizeBearing, syncTerrain3D } from "@/lib/map/terrain-3d";
-import { parseMapStateFromSearchParams, type MapViewState } from "@/lib/map-url";
+import {
+  loadMapPreferences,
+  mergeUrlWithPreferences,
+  type MergedMapPreferences,
+} from "@/lib/preferences/map-preferences";
+import type { MapViewState } from "@/lib/map-url";
 import { TOUCH_HITBOX_PX } from "@/lib/point-card";
 import { syncSnowRasterLayer } from "@/lib/snow/snow-map-layer";
 import {
@@ -55,7 +60,7 @@ export interface MapCanvasProps {
   readonly regobsRefs: RegobsMapRefs;
   readonly camerasRefs: CamerasMapRefs;
   readonly roadWeatherRefs: RoadWeatherMapRefs;
-  readonly onInitialState: (initial: MapViewState) => void;
+  readonly onInitialState: (initial: MergedMapPreferences) => void;
   readonly onMapLoaded?: () => void;
   readonly onCommitCamera: (map: maplibregl.Map) => void;
   readonly onMoveAngles: (pitch: number, bearing: number) => void;
@@ -93,8 +98,12 @@ export function MapCanvas(props: MapCanvasProps) {
   });
 
   useEffect(() => {
-    const initial = parseMapStateFromSearchParams(window.location.search);
-    latestRef.current.onInitialState(initial);
+    const merged = mergeUrlWithPreferences(
+      window.location.search,
+      loadMapPreferences(),
+    );
+    const initial = merged.viewState;
+    latestRef.current.onInitialState(merged);
 
     const container = containerRef.current;
     if (!container || mapRef.current) return;

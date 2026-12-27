@@ -37,6 +37,12 @@ import {
   normalizeBearing,
 } from "@/lib/map/terrain-3d";
 import type { MapViewState } from "@/lib/map-url";
+import {
+  extractMapPreferences,
+  saveMapPreferences,
+  type MergedMapPreferences,
+  serializePreferencesSnapshot,
+} from "@/lib/preferences/map-preferences";
 import { BOTTOM_NAV_HEIGHT_PX, resolveDesktopThemeNavAction } from "@/lib/ui/sheet";
 import { MapCanvas } from "@/components/map/MapCanvas";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
@@ -93,6 +99,9 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     toggleHillshade,
     resetCameraToSogndal,
   } = useMapViewState();
+
+  const [prefsHydrated, setPrefsHydrated] = useState(false);
+  const savedPrefsSnapshotRef = useRef<string | null>(null);
 
   const dayState = useSelectedDay({ onCommitDayToUrl: setSelectedDayParam });
   const {
@@ -396,15 +405,69 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     ],
   );
 
+  const { applySnowPreferences } = snow;
+  const { applyRegobsPreferences } = regobs;
+  const { applyTerrainPreferences } = terrain;
+
   const handleInitialState = useCallback(
-    (initial: MapViewState) => {
+    (merged: MergedMapPreferences) => {
+      // URL (vinner per felt) er allerede slått sammen med lagrede preferanser i MapCanvas.
+      // Hydreringen skriver verken til URL eller localStorage.
+      const initial: MapViewState = merged.viewState;
       recordInitialUrl(initial);
       applyInitialState(initial);
       applyInitialDay(initial.selectedDay);
       updateLiveAngles(initial.pitch, initial.bearing);
+      applySnowPreferences({
+        snowTheme: merged.snowTheme,
+        snowOpacity: merged.snowOpacity,
+      });
+      applyRegobsPreferences({
+        days: merged.regobsDays,
+        category: merged.regobsCategory,
+      });
+      applyTerrainPreferences({ exaggeration: merged.terrainExaggeration });
+      savedPrefsSnapshotRef.current = serializePreferencesSnapshot(
+        extractMapPreferences({
+          viewState: initial,
+          snowTheme: merged.snowTheme,
+          snowOpacity: merged.snowOpacity,
+          regobsDays: merged.regobsDays,
+          regobsCategory: merged.regobsCategory,
+          terrainExaggeration: merged.terrainExaggeration,
+        }),
+      );
+      setPrefsHydrated(true);
     },
-    [recordInitialUrl, applyInitialState, applyInitialDay, updateLiveAngles],
+    [
+      recordInitialUrl,
+      applyInitialState,
+      applyInitialDay,
+      updateLiveAngles,
+      applySnowPreferences,
+      applyRegobsPreferences,
+      applyTerrainPreferences,
+    ],
   );
+
+  // Lagre kun etter hydrering og kun når brukeren faktisk har endret et preferansefelt.
+  const currentPrefs = extractMapPreferences({
+    viewState,
+    snowTheme: snow.snowTheme,
+    snowOpacity: snow.snowOpacity,
+    regobsDays: regobs.regobsDays,
+    regobsCategory: regobs.regobsCategory,
+    terrainExaggeration: terrain.terrainExaggeration,
+  });
+  const currentPrefsSnapshot = serializePreferencesSnapshot(currentPrefs);
+  useEffect(() => {
+    if (!prefsHydrated) return;
+    if (savedPrefsSnapshotRef.current === currentPrefsSnapshot) return;
+    savedPrefsSnapshotRef.current = currentPrefsSnapshot;
+    saveMapPreferences(currentPrefs);
+    // `currentPrefs` følger `currentPrefsSnapshot`; vi vil kun skrive ved faktisk endring.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefsHydrated, currentPrefsSnapshot]);
 
   const handleMapLoaded = useCallback(() => {
     setMapLoaded(true);

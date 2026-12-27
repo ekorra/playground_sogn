@@ -99,6 +99,15 @@ export function useTerrain3D({
     isCoarsePointerRef.current = isCoarsePointer;
   }, [hillshadeEnabled, terrainExaggeration, dragMode, isCoarsePointer]);
 
+  /** Brukes ved oppstart for å hydrere lagrede preferanser (oppdaterer state og ref). */
+  const applyTerrainPreferences = useCallback(
+    (prefs: { readonly exaggeration: TerrainExaggeration }) => {
+      terrainExaggerationRef.current = prefs.exaggeration;
+      setTerrainExaggeration(prefs.exaggeration);
+    },
+    [],
+  );
+
   const updateLiveAngles = useCallback((pitch: number, bearing: number) => {
     const roundedPitch = Math.round(clampPitch(pitch));
     const roundedBearing = normalizeBearing(Math.round(normalizeBearing(bearing)));
@@ -462,6 +471,7 @@ export function useTerrain3D({
     hillshadeEnabled,
     terrainExaggeration,
     setTerrainExaggeration,
+    applyTerrainPreferences,
     dragMode,
     isOrbitDragging,
     orbitPlaying,

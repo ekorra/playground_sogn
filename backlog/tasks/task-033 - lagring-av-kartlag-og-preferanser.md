@@ -11,6 +11,10 @@ milestone: "M3: Auth & DB (Phase 2)"
 dependencies:
   - task-007
   - task-020
+roadmap: true
+roadmap_title: "Lagring av kartlag og preferanser"
+roadmap_summary: "Husk valgte kartlag, bakgrunnskart, opasitet og 3D-valg mellom økter — og synkroniser dem på tvers av PC og mobil når du logger inn."
+roadmap_order: 1
 ---
 
 ## Description

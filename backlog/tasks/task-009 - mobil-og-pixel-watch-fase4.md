@@ -6,9 +6,14 @@ priority: low
 labels:
   - phase-4
   - map
+  - mobile
 milestone: "M5: Mobile & Pixel Watch (Phase 4)"
 dependencies:
   - task-007
+roadmap: true
+roadmap_title: "Mobilapp og Pixel Watch"
+roadmap_summary: "Installer appen på mobilen og få støtte for tursporing og posisjon rett på Pixel Watch (Wear OS), også med ustabil dekning."
+roadmap_order: 4
 ---
 
 ## Description

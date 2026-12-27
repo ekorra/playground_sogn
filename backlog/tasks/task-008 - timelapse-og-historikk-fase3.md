@@ -11,6 +11,10 @@ milestone: "M4: Timelapse (Phase 3)"
 dependencies:
   - task-006
   - task-007
+roadmap: true
+roadmap_title: "Timelapse og værhistorikk"
+roadmap_summary: "Bla bakover i tid med kamerabilder og værmålinger for å følge hvordan snø og sikt har utviklet seg gjennom dagen og uken."
+roadmap_order: 3
 ---
 
 ## Description

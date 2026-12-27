@@ -99,7 +99,10 @@ test("toggles 3D terrain on and off with lazy DEM loading", async ({ page }) => 
   await expect(page).not.toHaveURL(/3d=/);
   await expect(page).not.toHaveURL(/[?&]p=/);
   await expect(page).not.toHaveURL(/[?&]b=/);
-  await expect(attribution.getByText(/Mapzen \/ AWS Open Data/)).toBeHidden();
+  await aboutBtn.click();
+  await expect(aboutDialog.getByLabel("Kartkilder").getByText(/Mapzen \/ AWS Open Data/)).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(aboutDialog).toBeHidden();
 });
 
 test("navigates in 3D with rotation buttons, pitch presets, and 360° sweep", async ({

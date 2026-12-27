@@ -216,7 +216,7 @@ roadmap_summary: "Oppsummering 2"
 });
 
 describe("repository backlog/tasks roadmap metadata", () => {
-  it("loads valid opt-in planned tasks and keeps Done empty in v1", () => {
+  it("loads valid opt-in roadmap tasks with status derived from backlog", () => {
     const items = loadRoadmapItems();
     expect(items.map((item) => item.id)).toEqual([
       "task-033",
@@ -228,9 +228,12 @@ describe("repository backlog/tasks roadmap metadata", () => {
     for (const item of items) {
       expect(item.title.length).toBeGreaterThan(0);
       expect(item.summary.length).toBeGreaterThan(10);
-      expect(item.status).toBe("planned");
+      // task-033 er levert (status: Done); resten er fortsatt planlagt.
+      expect(item.status).toBe(item.id === "task-033" ? "done" : "planned");
     }
 
-    expect(items.filter((item) => item.status === "done")).toHaveLength(0);
+    expect(items.filter((item) => item.status === "done").map((i) => i.id)).toEqual([
+      "task-033",
+    ]);
   });
 });

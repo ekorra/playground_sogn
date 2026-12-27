@@ -14,6 +14,7 @@ import {
   getSheetHeights,
   getSheetToggleTarget,
   getSheetTranslateY,
+  resolveDesktopThemeNavAction,
   resolvePaddingUpdateAction,
   resolveSnap,
   resolveThemeNavAction,
@@ -24,6 +25,7 @@ describe("sheet geometry and snap physics", () => {
   it("computes sheet heights for 640, 844, and 932 px viewports with zero safe area", () => {
     const h640 = getSheetHeights(640, { top: 0, bottom: 0 });
     expect(h640).toEqual({
+      collapsed: 0,
       low: 259,
       half: 307,
       full: 640 - SHEET_TOP_OFFSET_PX - BOTTOM_NAV_HEIGHT_PX,
@@ -32,6 +34,7 @@ describe("sheet geometry and snap physics", () => {
 
     const h844 = getSheetHeights(844, { top: 0, bottom: 0 });
     expect(h844).toEqual({
+      collapsed: 0,
       low: SHEET_LOW_HEIGHT_PX,
       half: 405,
       full: 844 - SHEET_TOP_OFFSET_PX - BOTTOM_NAV_HEIGHT_PX,
@@ -40,6 +43,7 @@ describe("sheet geometry and snap physics", () => {
 
     const h932 = getSheetHeights(932, { top: 0, bottom: 0 });
     expect(h932).toEqual({
+      collapsed: 0,
       low: SHEET_LOW_HEIGHT_PX,
       half: 447,
       full: 932 - SHEET_TOP_OFFSET_PX - BOTTOM_NAV_HEIGHT_PX,
@@ -49,12 +53,14 @@ describe("sheet geometry and snap physics", () => {
 
   it("accounts for safe area insets and maintains monotonic bounds on small viewports", () => {
     expect(getSheetHeights(844, { top: 47, bottom: 34 })).toEqual({
+      collapsed: 0,
       low: 260,
       half: 405,
       full: 844 - 47 - 74 - (64 + 34),
     });
 
     expect(getSheetHeights(640, { top: 44, bottom: 34 })).toEqual({
+      collapsed: 0,
       low: 259,
       half: 307,
       full: 640 - 44 - 74 - (64 + 34),
@@ -69,7 +75,7 @@ describe("sheet geometry and snap physics", () => {
     expect(tiny.low).toBeLessThanOrEqual(tiny.half);
     expect(tiny.half).toBeLessThanOrEqual(tiny.full);
 
-    expect(getSheetHeights(50)).toEqual({ low: 0, half: 0, full: 0 });
+    expect(getSheetHeights(50)).toEqual({ collapsed: 0, low: 0, half: 0, full: 0 });
   });
 
   it("resolves slow drags to the nearest snap height", () => {
@@ -129,7 +135,11 @@ describe("sheet geometry and snap physics", () => {
     expect(getSheetToggleTarget("full")).toBe("low");
   });
 
-  it("follows Spec 12 theme-tap rules for mobile navigation", () => {
+  it("follows Spec 18 theme-tap rules for mobile and desktop navigation", () => {
+    expect(resolveThemeNavAction("avalanche", "snow", "collapsed")).toEqual({
+      theme: "snow",
+      snap: "half",
+    });
     expect(resolveThemeNavAction("avalanche", "snow", "low")).toEqual({
       theme: "snow",
       snap: "half",
@@ -142,17 +152,38 @@ describe("sheet geometry and snap physics", () => {
       theme: "snow",
       snap: "full",
     });
-    expect(resolveThemeNavAction("avalanche", "avalanche", "low")).toEqual({
+    expect(resolveThemeNavAction("avalanche", "avalanche", "collapsed")).toEqual({
       theme: "avalanche",
       snap: "half",
     });
+    expect(resolveThemeNavAction("avalanche", "avalanche", "low")).toEqual({
+      theme: "avalanche",
+      snap: "collapsed",
+    });
     expect(resolveThemeNavAction("snow", "snow", "half")).toEqual({
       theme: "snow",
-      snap: "low",
+      snap: "collapsed",
     });
     expect(resolveThemeNavAction("snow", "snow", "full")).toEqual({
       theme: "snow",
-      snap: "low",
+      snap: "collapsed",
+    });
+
+    expect(resolveDesktopThemeNavAction("avalanche", "avalanche", true)).toEqual({
+      theme: "avalanche",
+      isPanelOpen: false,
+    });
+    expect(resolveDesktopThemeNavAction("avalanche", "avalanche", false)).toEqual({
+      theme: "avalanche",
+      isPanelOpen: true,
+    });
+    expect(resolveDesktopThemeNavAction("avalanche", "snow", true)).toEqual({
+      theme: "snow",
+      isPanelOpen: true,
+    });
+    expect(resolveDesktopThemeNavAction("avalanche", "snow", false)).toEqual({
+      theme: "snow",
+      isPanelOpen: true,
     });
   });
 
@@ -165,6 +196,27 @@ describe("sheet geometry and snap physics", () => {
     expect(getMobileLayoutMode(932, 430)).toBe("landscape");
 
     const heights = getSheetHeights(844);
+    expect(
+      getMapPaddingForSheet({
+        layoutMode: "phone",
+        snap: "collapsed",
+        heights,
+        viewportWidth: 390,
+        viewportHeight: 844,
+      }),
+    ).toEqual({ top: 72, right: 0, bottom: 64, left: 0 });
+
+    expect(
+      getMapPaddingForSheet({
+        layoutMode: "phone",
+        snap: "low",
+        heights,
+        viewportWidth: 390,
+        viewportHeight: 844,
+        fullscreen: true,
+      }),
+    ).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+
     expect(
       getMapPaddingForSheet({
         layoutMode: "phone",

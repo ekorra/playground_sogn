@@ -41,6 +41,9 @@ export interface MobileShellProps {
   readonly viewport: VisualViewportState;
   readonly landscapeCollapsed: boolean;
   readonly onToggleLandscapeCollapsed: () => void;
+  readonly fullscreen?: boolean;
+  readonly onToggleFullscreen?: () => void;
+  readonly onExitFullscreen?: () => void;
   readonly authSlot?: ReactNode;
   /** Fremtidig plass for søkefelt (`task-030`). */
   readonly searchSlot?: ReactNode;
@@ -72,9 +75,9 @@ export interface MobileShellProps {
 }
 
 /**
- * Mobilskall for `< 1024 px` (Spec 12, `task-021`):
+ * Mobilskall for `< 1024 px` (Spec 12 / Spec 18):
  * kart fyller skjermen, fire temaer i bunnmeny (eller sidemeny på tvers),
- * og innhold/Kartvalg/detaljer i et ark med tre høyder.
+ * og innhold/Kartvalg/detaljer i et ark som kan skjules helt, samt fullskjerm kart.
  */
 export function MobileShell({
   activeTheme,
@@ -85,6 +88,9 @@ export function MobileShell({
   viewport,
   landscapeCollapsed,
   onToggleLandscapeCollapsed,
+  fullscreen = false,
+  onToggleFullscreen,
+  onExitFullscreen,
   authSlot,
   searchSlot,
   sheetHeaderExtra,
@@ -117,6 +123,7 @@ export function MobileShell({
   const authButtonRef = useRef<HTMLButtonElement | null>(null);
   const lastSourcesTriggerRef = useRef<HTMLButtonElement | null>(null);
   const kartvalgButtonRef = useRef<HTMLButtonElement | null>(null);
+  const fullscreenButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const { layoutMode, safeBottom, safeLeft, height: viewportHeight } = viewport;
   const isLandscape = layoutMode === "landscape";
@@ -132,9 +139,9 @@ export function MobileShell({
         LANDSCAPE_RAIL_WIDTH_PX + safeLeft + LANDSCAPE_SHEET_WIDTH_PX,
       );
 
-  // Escape lukker åpne mobile lag (Kilder -> Konto -> Kartvalg) før arket senkes.
+  // Escape lukker åpne mobile lag (Kilder -> Konto -> Kartvalg -> Fullskjerm) før arket senkes.
   useEffect(() => {
-    if (!sourcesOpen && !authOpen && !kartvalgOpen) return;
+    if (!sourcesOpen && !authOpen && !kartvalgOpen && !fullscreen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -162,12 +169,19 @@ export function MobileShell({
         event.preventDefault();
         onCloseKartvalg();
         kartvalgButtonRef.current?.focus();
+        return;
+      }
+      if (fullscreen && onExitFullscreen) {
+        if (activeDialog) return;
+        event.preventDefault();
+        onExitFullscreen();
+        fullscreenButtonRef.current?.focus();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [sourcesOpen, authOpen, kartvalgOpen, onCloseKartvalg]);
+  }, [sourcesOpen, authOpen, kartvalgOpen, fullscreen, onCloseKartvalg, onExitFullscreen]);
 
   const handleToggleTerrainClick = () => {
     if (kartvalgOpen) {
@@ -206,6 +220,34 @@ export function MobileShell({
 
   const sheetTopContent = !kartvalgOpen && !hasDetailSelection ? sheetHeaderExtra : undefined;
   const availableMapHeight = Math.max(160, viewportHeight - sheetBottomEdge - 96);
+
+  if (fullscreen) {
+    return (
+      <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden overscroll-none">
+        <h1 className="sr-only">Playground Sogn</h1>
+        {onExitFullscreen ? (
+          <button
+            ref={fullscreenButtonRef}
+            type="button"
+            data-testid="mobile-fullscreen-exit"
+            aria-label="Avslutt fullskjerm"
+            aria-pressed="true"
+            onClick={onExitFullscreen}
+            className={joinClasses(
+              getIconButtonClassName({
+                size: 48,
+                variant: "surface",
+                pressed: true,
+              }),
+              "pointer-events-auto absolute right-3 top-[calc(12px+env(safe-area-inset-top))] z-30",
+            )}
+          >
+            <Icon name="minimize" size={22} />
+          </button>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden overscroll-none">
@@ -445,6 +487,27 @@ export function MobileShell({
               onToggle={myLocation.onToggle}
             />
           ) : null}
+
+          {onToggleFullscreen ? (
+            <button
+              ref={fullscreenButtonRef}
+              type="button"
+              data-testid="mobile-fullscreen-toggle"
+              aria-label="Fullskjerm kart"
+              aria-pressed={fullscreen}
+              onClick={onToggleFullscreen}
+              className={joinClasses(
+                getIconButtonClassName({
+                  size: 48,
+                  variant: "surface",
+                  pressed: fullscreen,
+                }),
+                "pointer-events-auto",
+              )}
+            >
+              <Icon name="maximize" size={20} />
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -536,6 +599,7 @@ export function MobileShell({
       <BottomNav
         activeTheme={activeTheme}
         onSelectTheme={onSelectTheme}
+        collapsed={isLandscape ? landscapeCollapsed : snap === "collapsed"}
         variant={isLandscape ? "rail" : "bottom"}
       />
     </div>

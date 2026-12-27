@@ -41,6 +41,9 @@ export interface UseMobileShellStateResult {
   readonly sheetHeights: SheetHeights;
   readonly landscapeCollapsed: boolean;
   readonly handleToggleLandscapeCollapsed: () => void;
+  readonly mobileFullscreen: boolean;
+  readonly handleToggleMobileFullscreen: () => void;
+  readonly handleExitMobileFullscreen: () => void;
   readonly kartvalgOpen: boolean;
   readonly handleToggleKartvalg: () => void;
   readonly handleCloseKartvalg: () => void;
@@ -53,8 +56,8 @@ export interface UseMobileShellStateResult {
 }
 
 /**
- * Styrer mobilskallets arkhøyde, Kartvalg, landskapspanelet og kartpadding
- * uten å belaste `SogndalMap.tsx` eller trigge unødvendige URL-oppdateringer.
+ * Styrer mobilskallets arkhøyde, fullskjerm kart, Kartvalg, landskapspanelet
+ * og kartpadding uten å belaste `SogndalMap.tsx` eller trigge unødvendige URL-oppdateringer.
  */
 export function useMobileShellState({
   isDesktop,
@@ -67,6 +70,7 @@ export function useMobileShellState({
   const mobileViewport = useVisualViewport(!isDesktop);
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>("low");
   const [landscapeCollapsed, setLandscapeCollapsed] = useState(false);
+  const [mobileFullscreen, setMobileFullscreen] = useState(false);
   const [kartvalgOpen, setKartvalgOpen] = useState(false);
 
   const prevKartvalgSnapRef = useRef<SheetSnap>("low");
@@ -76,37 +80,61 @@ export function useMobileShellState({
     const prevKey = prevSelectionKeyRef.current;
     prevSelectionKeyRef.current = detailSelectionKey;
     if (!isDesktop && detailSelectionKey !== null && detailSelectionKey !== prevKey) {
+      setMobileFullscreen(false);
       setKartvalgOpen(false);
       setSheetSnap("half");
       setLandscapeCollapsed(false);
     }
   }, [detailSelectionKey, isDesktop]);
 
+  const handleToggleMobileFullscreen = useCallback(() => {
+    setMobileFullscreen((prev) => {
+      const next = !prev;
+      if (next) {
+        setKartvalgOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleExitMobileFullscreen = useCallback(() => {
+    setMobileFullscreen(false);
+  }, []);
+
   const handleToggleKartvalg = useCallback(() => {
     const nextOpen = !kartvalgOpen;
     setKartvalgOpen(nextOpen);
     if (!isDesktop) {
       if (nextOpen) {
+        setMobileFullscreen(false);
         prevKartvalgSnapRef.current = sheetSnap;
-        if (sheetSnap === "low") {
+        if (sheetSnap === "low" || sheetSnap === "collapsed") {
           setSheetSnap("half");
         }
         setLandscapeCollapsed(false);
-      } else if (prevKartvalgSnapRef.current === "low") {
-        setSheetSnap("low");
+      } else if (
+        prevKartvalgSnapRef.current === "low" ||
+        prevKartvalgSnapRef.current === "collapsed"
+      ) {
+        setSheetSnap(prevKartvalgSnapRef.current);
       }
     }
   }, [isDesktop, kartvalgOpen, sheetSnap]);
 
   const handleCloseKartvalg = useCallback(() => {
     setKartvalgOpen(false);
-    if (!isDesktop && prevKartvalgSnapRef.current === "low") {
-      setSheetSnap("low");
+    if (
+      !isDesktop &&
+      (prevKartvalgSnapRef.current === "low" ||
+        prevKartvalgSnapRef.current === "collapsed")
+    ) {
+      setSheetSnap(prevKartvalgSnapRef.current);
     }
   }, [isDesktop]);
 
   const handleSelectMobileTheme = useCallback(
     (targetTheme: MapThemeId) => {
+      setMobileFullscreen(false);
       setKartvalgOpen(false);
       if (
         selection.kind !== "none" &&
@@ -164,8 +192,16 @@ export function useMobileShellState({
       safeBottom: mobileViewport.safeBottom,
       safeLeft: mobileViewport.safeLeft,
       landscapeCollapsed,
+      fullscreen: mobileFullscreen,
     });
-  }, [isDesktop, mobileViewport, sheetSnap, sheetHeights, landscapeCollapsed]);
+  }, [
+    isDesktop,
+    mobileViewport,
+    sheetSnap,
+    sheetHeights,
+    landscapeCollapsed,
+    mobileFullscreen,
+  ]);
 
   const pointMapPadding = useMemo<MapPadding>(() => {
     if (isDesktop) return ZERO_PADDING;
@@ -182,6 +218,12 @@ export function useMobileShellState({
   }, [isDesktop, mobileViewport, sheetHeights]);
 
   const mobileMainStyle = useMemo<CSSProperties>(() => {
+    if (mobileFullscreen) {
+      return {
+        "--map-ctrl-bottom": `${mobileViewport.safeBottom}px`,
+        "--map-ctrl-left": `${mobileViewport.safeLeft}px`,
+      } as CSSProperties;
+    }
     if (mobileViewport.layoutMode === "landscape") {
       const leftOffset = landscapeCollapsed
         ? LANDSCAPE_RAIL_WIDTH_PX + mobileViewport.safeLeft
@@ -197,9 +239,10 @@ export function useMobileShellState({
       "--map-ctrl-bottom": `${bottomOffset}px`,
       "--map-ctrl-left": "0px",
     } as CSSProperties;
-  }, [mobileViewport, landscapeCollapsed, sheetHeights, sheetSnap]);
+  }, [mobileViewport, landscapeCollapsed, mobileFullscreen, sheetHeights, sheetSnap]);
 
-  const hideScaleControl = mobileViewport.layoutMode === "phone" && sheetSnap === "full";
+  const hideScaleControl =
+    mobileFullscreen || (mobileViewport.layoutMode === "phone" && sheetSnap === "full");
 
   return {
     mobileViewport,
@@ -208,6 +251,9 @@ export function useMobileShellState({
     sheetHeights,
     landscapeCollapsed,
     handleToggleLandscapeCollapsed,
+    mobileFullscreen,
+    handleToggleMobileFullscreen,
+    handleExitMobileFullscreen,
     kartvalgOpen,
     handleToggleKartvalg,
     handleCloseKartvalg,

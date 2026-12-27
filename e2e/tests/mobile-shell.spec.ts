@@ -214,7 +214,7 @@ test("mobile shell at 390x844 supports bottom nav, keyboard snap states, Kartval
   await page.waitForTimeout(250);
   expect(page.url()).not.toMatch(/[?&](lat|lng)=/);
 
-  // Bottom nav theme-tap rules (Spec 12)
+  // Bottom nav theme-tap rules (Spec 12 / Spec 18)
   await nav.getByRole("button", { name: "Snø", exact: true }).click();
   await expect(page).toHaveURL(/tema=sno/);
   await expect(sheet).toHaveAttribute("data-sheet-snap", "half");
@@ -224,9 +224,9 @@ test("mobile shell at 390x844 supports bottom nav, keyboard snap states, Kartval
   await expect(sheet).toHaveAttribute("data-sheet-snap", "half");
 
   await nav.getByRole("button", { name: "Vær", exact: true }).click();
-  await expect(sheet).toHaveAttribute("data-sheet-snap", "low");
+  await expect(sheet).toHaveAttribute("data-sheet-snap", "collapsed");
 
-  // Kartvalg opens inside sheet at half height, switches basemap, Escape restores low + focus
+  // Kartvalg opens inside sheet at half height, switches basemap, Escape restores collapsed + focus
   await kartvalgBtn.click();
   await expect(sheet).toHaveAttribute("data-sheet-snap", "half");
   const kartvalgRegion = page.getByRole("region", { name: "Kartlag og bakgrunnskart" });
@@ -238,7 +238,7 @@ test("mobile shell at 390x844 supports bottom nav, keyboard snap states, Kartval
 
   await page.keyboard.press("Escape");
   await expect(kartvalgRegion).toBeHidden();
-  await expect(sheet).toHaveAttribute("data-sheet-snap", "low");
+  await expect(sheet).toHaveAttribute("data-sheet-snap", "collapsed");
   await expect(kartvalgBtn).toBeFocused();
 });
 
@@ -303,7 +303,6 @@ test("supports 360x640, tablet 768x1024, landscape 844x390, and preserves single
 
   // Enable steepness layer on mobile, resize to desktop >= 1024px and back: same mount & layer preserved
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Skred", exact: true }).click();
   const steepnessCheckbox = page.getByRole("checkbox", { name: /Bratthetskart/ });
   await steepnessCheckbox.check();
   await expect(page).toHaveURL(/layers=steepness/);

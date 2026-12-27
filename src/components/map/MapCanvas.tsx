@@ -19,6 +19,10 @@ import {
 } from "@/lib/map/layer-order";
 import { clampPitch, normalizeBearing, syncTerrain3D } from "@/lib/map/terrain-3d";
 import {
+  applyLastPositionToViewState,
+  loadLastMapPosition,
+} from "@/lib/preferences/last-position";
+import {
   loadMapPreferences,
   mergeUrlWithPreferences,
   type MergedMapPreferences,
@@ -64,6 +68,8 @@ export interface MapCanvasProps {
   readonly onMapLoaded?: () => void;
   readonly onCommitCamera: (map: maplibregl.Map) => void;
   readonly onMoveAngles: (pitch: number, bearing: number) => void;
+  /** Kalles når brukeren selv panorerer/zoomer/roterer kartet (ikke programmatiske flyTo). */
+  readonly onUserInteract?: () => void;
   readonly onTileError: () => void;
   readonly onSelectPoint: (lat: number, lng: number) => void;
   readonly onSelectObservation: (feature: RegobsObservationFeature) => void;
@@ -102,8 +108,13 @@ export function MapCanvas(props: MapCanvasProps) {
       window.location.search,
       loadMapPreferences(),
     );
-    const initial = merged.viewState;
-    latestRef.current.onInitialState(merged);
+    // Sist viste posisjon brukes kun uten eksplisitt `lat`/`lng`/`z` i URL.
+    const initial = applyLastPositionToViewState(
+      merged.viewState,
+      window.location.search,
+      loadLastMapPosition(),
+    );
+    latestRef.current.onInitialState({ ...merged, viewState: initial });
 
     const container = containerRef.current;
     if (!container || mapRef.current) return;
@@ -332,6 +343,11 @@ export function MapCanvas(props: MapCanvasProps) {
     map.on("click", handleMapClick);
     map.on("move", handleMove);
     map.on("moveend", handleMoveEnd);
+    const handleUserGestureStart = (event: { originalEvent?: unknown }) => {
+      if (event.originalEvent) latestRef.current.onUserInteract?.();
+    };
+    map.on("dragstart", handleUserGestureStart);
+    map.on("zoomstart", handleUserGestureStart);
 
     map.on("error", () => {
       latestRef.current.onTileError();
@@ -373,6 +389,8 @@ export function MapCanvas(props: MapCanvasProps) {
       map.off("click", handleMapClick);
       map.off("move", handleMove);
       map.off("moveend", handleMoveEnd);
+      map.off("dragstart", handleUserGestureStart);
+      map.off("zoomstart", handleUserGestureStart);
       unbindRegobs?.();
       unbindVegvesenCameras?.();
       unbindVegvesenWeather?.();

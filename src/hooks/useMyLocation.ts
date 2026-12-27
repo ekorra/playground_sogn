@@ -1,5 +1,6 @@
 "use client";
 
+import { setGpsGrantedFlag } from "@/lib/preferences/last-position";
 import {
   type RefObject,
   useCallback,
@@ -289,6 +290,7 @@ export function useMyLocation({
           dispatchAction({ type: "ERROR", code: "unavailable" });
           return;
         }
+        setGpsGrantedFlag(true);
         const { next } = dispatchAction({ type: "POSITION", fix, now });
         if (
           next.followIntent &&
@@ -302,6 +304,9 @@ export function useMyLocation({
       },
       (error) => {
         const code = mapGeolocationErrorCode(error.code);
+        if (error.code === 1) {
+          setGpsGrantedFlag(false);
+        }
         const { next } = dispatchAction({ type: "ERROR", code });
         if (!next.shouldWatch) {
           stopWatch();

@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SOGNDAL_SKI_SPOTS, type SkiSpot } from "@/config/ski-spots";
+import { useFavorites } from "@/hooks/useFavorites";
 import { useTodayOslo } from "@/hooks/useTodayOslo";
+import { Icon } from "@/components/ui/Icon";
 import { LayerSwitch } from "@/components/ui/LayerSwitch";
 import { StatusNote } from "@/components/ui/StatusNote";
 import { WeatherIcon } from "@/components/ui/WeatherIcon";
@@ -17,10 +18,18 @@ import {
   formatWind,
   shouldShowWindGust,
 } from "@/lib/format";
+import {
+  type FavoritePlace,
+  type FavoriteSpot,
+  favoriteToSpot,
+  isDefaultSpotId,
+  sortFavorites,
+} from "@/lib/preferences/favorites";
 import { formatNorwegianWeekdayDate } from "@/lib/snow/snow-ui";
 import { joinClasses } from "@/lib/ui/primitives";
 import { degreesToCompass, describeWeatherSymbol } from "@/lib/weather/symbols";
 import type {
+  PointWeatherForecast,
   SpotWeather,
   SpotWeatherResponse,
   WeatherDaySummary,
@@ -31,7 +40,7 @@ export interface WeatherThemeProps {
   readonly selectedDay?: string;
   readonly todayOslo?: string;
   readonly selectedSpotId: string | null;
-  readonly onSelectSpot: (spot: SkiSpot) => void;
+  readonly onSelectSpot: (spot: FavoriteSpot) => void;
   readonly stationsEnabled: boolean;
   readonly onToggleStations: () => void;
   readonly stations: readonly WeatherStationObservation[];
@@ -50,9 +59,11 @@ export interface WeatherThemeProps {
   readonly roadWeatherError: string | null;
 }
 
-const SORTED_SKI_SPOTS: readonly SkiSpot[] = [...SOGNDAL_SKI_SPOTS].sort(
-  (a, b) => b.elevationM - a.elevationM || a.name.localeCompare(b.name, "nb"),
-);
+const CUSTOM_WEATHER_CACHE = new Map<string, SpotWeather>();
+
+function buildCustomWeatherKey(fav: FavoritePlace): string {
+  return `${fav.id}:${fav.lat.toFixed(4)}:${fav.lng.toFixed(4)}`;
+}
 
 function pickSpotSummary(
   spotWeather: SpotWeather | undefined,
@@ -65,9 +76,9 @@ function pickSpotSummary(
 }
 
 /**
- * Vær-tema (Spec 12 & Spec 13, `task-024` / `task-028`): sammenlign de sju
- * toppene/skistedene (høyest først) for valgt dag fra `GET /api/weather/spots`,
- * samt lagbrytere for Frost og Vegvær og inline liste over Frost-målestasjoner.
+ * Vær-tema (Spec 12, Spec 13 & Spec 21): viser brukerens favorittsteder
+ * (høyest først) for valgt dag med vær fra `/api/weather/spots` (standardsteder)
+ * og `/api/weather` (egne favoritter), samt lagbrytere for Frost og Vegvær.
  */
 export function WeatherTheme({
   selectedDay,
@@ -91,18 +102,41 @@ export function WeatherTheme({
   roadWeatherStale,
   roadWeatherError,
 }: WeatherThemeProps) {
+  const {
+    favorites,
+    canRestoreDefaults,
+    removeFavorite,
+    resetDefaultFavorites,
+  } = useFavorites();
+  const sortedFavorites = useMemo(() => sortFavorites(favorites), [favorites]);
+  const hasDefaultFavorites = useMemo(
+    () => sortedFavorites.some((fav) => isDefaultSpotId(fav.id)),
+    [sortedFavorites],
+  );
+  const customFavorites = useMemo(
+    () => sortedFavorites.filter((fav) => !isDefaultSpotId(fav.id)),
+    [sortedFavorites],
+  );
+
   const fallbackTodayOslo = useTodayOslo();
   const effectiveTodayOslo = todayOslo ?? fallbackTodayOslo;
   const effectiveSelectedDay = selectedDay ?? effectiveTodayOslo;
   const isHistoric = effectiveSelectedDay < effectiveTodayOslo;
   const isToday = effectiveSelectedDay === effectiveTodayOslo;
   const [spotsData, setSpotsData] = useState<SpotWeatherResponse | null>(null);
-  const [spotsLoading, setSpotsLoading] = useState(true);
+  const [spotsLoading, setSpotsLoading] = useState(hasDefaultFavorites);
   const [spotsError, setSpotsError] = useState<string | null>(null);
+  const [customWeatherById, setCustomWeatherById] = useState<
+    Readonly<Record<string, SpotWeather>>
+  >({});
   const [retryTick, setRetryTick] = useState(0);
 
   // Lazy henting: WeatherTheme monteres først når Vær-temaet åpnes.
   useEffect(() => {
+    if (!hasDefaultFavorites) {
+      setSpotsLoading(false);
+      return;
+    }
     const controller = new AbortController();
     setSpotsLoading(true);
     setSpotsError(null);
@@ -131,7 +165,68 @@ export function WeatherTheme({
       });
 
     return () => controller.abort();
-  }, [retryTick]);
+  }, [hasDefaultFavorites, retryTick]);
+
+  // Hent vær for egne favoritter via /api/weather (med enkel cache per økt).
+  useEffect(() => {
+    if (customFavorites.length === 0) return;
+    const controller = new AbortController();
+
+    const cachedUpdates: Record<string, SpotWeather> = {};
+    const toFetch: FavoritePlace[] = [];
+    for (const fav of customFavorites) {
+      const key = buildCustomWeatherKey(fav);
+      const cached = CUSTOM_WEATHER_CACHE.get(key);
+      if (cached) {
+        cachedUpdates[fav.id] = cached;
+      } else {
+        toFetch.push(fav);
+      }
+    }
+    if (Object.keys(cachedUpdates).length > 0) {
+      setCustomWeatherById((prev) => ({ ...prev, ...cachedUpdates }));
+    }
+
+    for (const fav of toFetch) {
+      const key = buildCustomWeatherKey(fav);
+      const params = new URLSearchParams({
+        lat: fav.lat.toFixed(4),
+        lon: fav.lng.toFixed(4),
+      });
+      if (fav.elevationM !== null) {
+        params.set("altitude", String(Math.round(fav.elevationM)));
+      }
+      fetch(`/api/weather?${params.toString()}`, { signal: controller.signal })
+        .then(async (response) => {
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const json = (await response.json()) as PointWeatherForecast;
+          if (controller.signal.aborted) return;
+          const entry: SpotWeather = {
+            spotId: fav.id,
+            status: "ok",
+            stale: json.stale,
+            days: json.days.map((day) => day.summary),
+          };
+          CUSTOM_WEATHER_CACHE.set(key, entry);
+          setCustomWeatherById((prev) => ({ ...prev, [fav.id]: entry }));
+        })
+        .catch((err: unknown) => {
+          if (err instanceof DOMException && err.name === "AbortError") return;
+          const entry: SpotWeather = {
+            spotId: fav.id,
+            status: "error",
+            stale: false,
+            days: [],
+            error: "Ikke tilgjengelig",
+          };
+          setCustomWeatherById((prev) => ({ ...prev, [fav.id]: entry }));
+        });
+    }
+
+    return () => controller.abort();
+  }, [customFavorites]);
 
   const handleRetrySpots = useCallback(() => {
     setRetryTick((prev) => prev + 1);
@@ -142,12 +237,20 @@ export function WeatherTheme({
     for (const entry of spotsData?.spots ?? []) {
       map.set(entry.spotId, entry);
     }
+    for (const [id, entry] of Object.entries(customWeatherById)) {
+      if (!map.has(id)) {
+        map.set(id, entry);
+      }
+    }
     return map;
-  }, [spotsData]);
+  }, [spotsData, customWeatherById]);
 
   const hasAnyStaleSpot = useMemo(
-    () => (spotsData?.spots ?? []).some((spot) => spot.status === "ok" && spot.stale),
-    [spotsData],
+    () =>
+      Array.from(spotWeatherById.values()).some(
+        (spot) => spot.status === "ok" && spot.stale,
+      ),
+    [spotWeatherById],
   );
 
   return (
@@ -158,7 +261,7 @@ export function WeatherTheme({
         className="space-y-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-bold text-ink">Topper og skisteder</h3>
+          <h3 className="text-base font-bold text-ink">Favoritter</h3>
           <span className="rounded-full border border-line bg-fill px-2.5 py-0.5 text-xs font-semibold text-ink">
             Varsel fra MET
           </span>
@@ -186,163 +289,208 @@ export function WeatherTheme({
           <StatusNote tone="stale">Viser bufret værvarsel fra MET.</StatusNote>
         ) : null}
 
-        <ul
-          aria-label="Væroversikt for skisteder og topper"
-          className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface"
-        >
-          {SORTED_SKI_SPOTS.map((spot) => {
-            const isSelected = selectedSpotId === spot.id;
-            const spotWeather = spotWeatherById.get(spot.id);
-            const isSpotError = spotWeather?.status === "error";
-            const summary = pickSpotSummary(spotWeather, effectiveSelectedDay);
-            const isMissingDay = spotWeather?.status === "ok" && summary === null;
-            const symbolMeta = summary ? describeWeatherSymbol(summary.symbolCode) : null;
-            const tempValue = summary
-              ? (summary.temperatureMaxC ?? summary.temperatureMinC)
-              : null;
-            const compass = summary ? degreesToCompass(summary.windMaxDirectionDeg) : null;
-            const showGust = summary
-              ? shouldShowWindGust(summary.windMaxMs, summary.gustMaxMs)
-              : false;
+        {sortedFavorites.length === 0 ? (
+          <StatusNote tone="empty">
+            Ingen favoritter ennå. Bruk stjernen i søket eller på et punkt i kartet for å legge til.
+          </StatusNote>
+        ) : (
+          <ul
+            aria-label="Væroversikt for skisteder og topper"
+            className="divide-y divide-line overflow-hidden rounded-control border border-line bg-surface"
+          >
+            {sortedFavorites.map((fav) => {
+              const spot = favoriteToSpot(fav);
+              const isSelected = selectedSpotId === spot.id;
+              const spotWeather = spotWeatherById.get(spot.id);
+              const isSpotError = spotWeather?.status === "error";
+              const summary = pickSpotSummary(spotWeather, effectiveSelectedDay);
+              const isMissingDay = spotWeather?.status === "ok" && summary === null;
+              const symbolMeta = summary ? describeWeatherSymbol(summary.symbolCode) : null;
+              const tempValue = summary
+                ? (summary.temperatureMaxC ?? summary.temperatureMinC)
+                : null;
+              const compass = summary ? degreesToCompass(summary.windMaxDirectionDeg) : null;
+              const showGust = summary
+                ? shouldShowWindGust(summary.windMaxMs, summary.gustMaxMs)
+                : false;
 
-            const ariaLabel = isSpotError
-              ? formatSpotRowAriaLabel({
-                  name: spot.name,
-                  elevationM: spot.elevationM,
-                  unavailable: true,
-                })
-              : summary
-                ? formatSpotRowAriaLabel({
-                    name: spot.name,
-                    elevationM: spot.elevationM,
-                    weatherLabel: symbolMeta?.label,
-                    temperatureC: tempValue,
-                    windSpeedMs: summary.windMaxMs,
-                    windGustMs: summary.gustMaxMs,
-                    windDirection: compass,
-                  })
-                : `${spot.name}, ${spot.elevationM} moh., ${spotsLoading ? "laster værvarsel" : "ingen varseldata for valgt dag"}`;
+              const elevText = spot.elevationM !== null ? `${spot.elevationM} moh.` : null;
+              const headerPrefix = elevText ? `${spot.name}, ${elevText}, ` : `${spot.name}, `;
+              const ariaLabel =
+                spot.elevationM !== null && isSpotError
+                  ? formatSpotRowAriaLabel({
+                      name: spot.name,
+                      elevationM: spot.elevationM,
+                      unavailable: true,
+                    })
+                  : spot.elevationM !== null && summary
+                    ? formatSpotRowAriaLabel({
+                        name: spot.name,
+                        elevationM: spot.elevationM,
+                        weatherLabel: symbolMeta?.label,
+                        temperatureC: tempValue,
+                        windSpeedMs: summary.windMaxMs,
+                        windGustMs: summary.gustMaxMs,
+                        windDirection: compass,
+                      })
+                    : `${headerPrefix}${isSpotError ? "ikke tilgjengelig" : spotsLoading ? "laster værvarsel" : "ingen varseldata for valgt dag"}`;
 
-            return (
-              <li key={spot.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelectSpot(spot)}
-                  aria-pressed={isSelected}
-                  title={
-                    isSpotError && spotWeather?.error
-                      ? `${spot.name}: ${spotWeather.error}`
-                      : `${spot.name} (${spot.area}, ${spot.elevationM} moh.)`
-                  }
+              return (
+                <li
+                  key={spot.id}
                   className={joinClasses(
-                    "ui-focus-ring flex min-h-12 w-full cursor-pointer items-center gap-2 px-3 py-2 text-left transition-colors motion-reduce:transition-none",
-                    isSelected
-                      ? "bg-ink text-surface"
-                      : "bg-surface text-ink hover:bg-fill",
+                    "flex items-stretch transition-colors motion-reduce:transition-none",
+                    isSelected ? "bg-ink text-surface" : "bg-surface text-ink",
                   )}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-bold leading-tight">
-                      {spot.name}
-                    </span>
-                    <span
-                      className={joinClasses(
-                        "block text-[13px] leading-snug",
-                        isSelected ? "text-on-ink-muted" : "text-muted",
-                      )}
-                    >
-                      {spot.elevationM} moh.
-                    </span>
-                  </span>
-
-                  {isSpotError ? (
-                    <span
-                      className={joinClasses(
-                        "shrink-0 text-[13px] font-medium",
-                        isSelected ? "text-on-ink-muted" : "text-muted",
-                      )}
-                    >
-                      Ikke tilgjengelig
-                    </span>
-                  ) : isMissingDay ? (
-                    <span
-                      className={joinClasses(
-                        "shrink-0 text-[13px] font-medium",
-                        isSelected ? "text-on-ink-muted" : "text-muted",
-                      )}
-                    >
-                      Ingen data
-                    </span>
-                  ) : (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className={joinClasses(
-                          "flex w-6 shrink-0 items-center justify-center",
-                          isSelected ? "text-surface" : "text-ink",
-                        )}
-                      >
-                        {summary ? (
-                          <WeatherIcon
-                            symbolCode={summary.symbolCode}
-                            size={22}
-                            decorative
-                          />
-                        ) : (
-                          <span
-                            className={joinClasses(
-                              "text-[13px]",
-                              isSelected ? "text-on-ink-muted" : "text-muted",
-                            )}
-                          >
-                            {EMPTY_VALUE}
-                          </span>
-                        )}
+                  <button
+                    type="button"
+                    onClick={() => onSelectSpot(spot)}
+                    aria-pressed={isSelected}
+                    title={
+                      isSpotError && spotWeather?.error
+                        ? `${spot.name}: ${spotWeather.error}`
+                        : elevText
+                          ? `${spot.name} (${spot.area}, ${elevText})`
+                          : `${spot.name} (${spot.area})`
+                    }
+                    className={joinClasses(
+                      "ui-focus-ring flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 py-2 text-left transition-colors motion-reduce:transition-none",
+                      isSelected
+                        ? "bg-ink text-surface"
+                        : "bg-surface text-ink hover:bg-fill",
+                    )}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-bold leading-tight">
+                        {spot.name}
                       </span>
-
-                      <span
-                        aria-hidden="true"
-                        className="w-10 shrink-0 text-right text-base font-extrabold leading-none"
-                      >
-                        {summary ? formatShortTemperature(tempValue) : EMPTY_VALUE}
-                      </span>
-
-                      <span aria-hidden="true" className="w-[4.75rem] shrink-0 text-right">
+                      {elevText ? (
                         <span
                           className={joinClasses(
-                            "block text-[13px] font-semibold leading-tight",
+                            "block text-[13px] leading-snug",
+                            isSelected ? "text-on-ink-muted" : "text-muted",
+                          )}
+                        >
+                          {elevText}
+                        </span>
+                      ) : null}
+                    </span>
+
+                    {isSpotError ? (
+                      <span
+                        className={joinClasses(
+                          "shrink-0 text-[13px] font-medium",
+                          isSelected ? "text-on-ink-muted" : "text-muted",
+                        )}
+                      >
+                        Ikke tilgjengelig
+                      </span>
+                    ) : isMissingDay ? (
+                      <span
+                        className={joinClasses(
+                          "shrink-0 text-[13px] font-medium",
+                          isSelected ? "text-on-ink-muted" : "text-muted",
+                        )}
+                      >
+                        Ingen data
+                      </span>
+                    ) : (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className={joinClasses(
+                            "flex w-6 shrink-0 items-center justify-center",
                             isSelected ? "text-surface" : "text-ink",
                           )}
                         >
-                          {summary && summary.windMaxMs !== null
-                            ? `${formatNumber(summary.windMaxMs, 0, "m/s")}${compass ? ` ${compass}` : ""}`
-                            : EMPTY_VALUE}
+                          {summary ? (
+                            <WeatherIcon
+                              symbolCode={summary.symbolCode}
+                              size={22}
+                              decorative
+                            />
+                          ) : (
+                            <span
+                              className={joinClasses(
+                                "text-[13px]",
+                                isSelected ? "text-on-ink-muted" : "text-muted",
+                              )}
+                            >
+                              {EMPTY_VALUE}
+                            </span>
+                          )}
                         </span>
-                        {showGust && summary ? (
+
+                        <span
+                          aria-hidden="true"
+                          className="w-10 shrink-0 text-right text-base font-extrabold leading-none"
+                        >
+                          {summary ? formatShortTemperature(tempValue) : EMPTY_VALUE}
+                        </span>
+
+                        <span aria-hidden="true" className="w-[4.75rem] shrink-0 text-right">
                           <span
                             className={joinClasses(
-                              "block text-xs leading-tight",
-                              isSelected ? "text-on-ink-muted" : "text-muted",
+                              "block text-[13px] font-semibold leading-tight",
+                              isSelected ? "text-surface" : "text-ink",
                             )}
                           >
-                            kast {formatNumber(summary.gustMaxMs, 0)}
+                            {summary && summary.windMaxMs !== null
+                              ? `${formatNumber(summary.windMaxMs, 0, "m/s")}${compass ? ` ${compass}` : ""}`
+                              : EMPTY_VALUE}
                           </span>
-                        ) : null}
-                      </span>
-                      <span className="sr-only">
-                        , {ariaLabel.replace(`${spot.name}, ${spot.elevationM} moh., `, "")}
-                      </span>
-                    </>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                          {showGust && summary ? (
+                            <span
+                              className={joinClasses(
+                                "block text-xs leading-tight",
+                                isSelected ? "text-on-ink-muted" : "text-muted",
+                              )}
+                            >
+                              kast {formatNumber(summary.gustMaxMs, 0)}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="sr-only">
+                          , {ariaLabel.replace(headerPrefix, "")}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeFavorite(spot.id)}
+                    aria-label={`Fjern ${spot.name} fra favoritter`}
+                    title={`Fjern ${spot.name} fra favoritter`}
+                    className={joinClasses(
+                      "ui-focus-ring inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center border-l transition-colors motion-reduce:transition-none lg:min-w-9",
+                      isSelected
+                        ? "border-surface/20 text-on-ink-muted hover:text-surface"
+                        : "border-line text-muted hover:bg-fill hover:text-ink",
+                    )}
+                  >
+                    <Icon name="close" size={14} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
-        <p className="text-xs text-muted">
-          {spotsData?.attribution ?? "Data fra MET Norway / Yr"}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted">
+            {spotsData?.attribution ?? "Data fra MET Norway / Yr"}
+          </p>
+          {canRestoreDefaults ? (
+            <button
+              type="button"
+              onClick={resetDefaultFavorites}
+              className="ui-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-control-sm border border-outline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-fill lg:min-h-8"
+            >
+              Tilbakestill standardsteder
+            </button>
+          ) : null}
+        </div>
       </section>
 
       <div className="border-t border-line pt-4">

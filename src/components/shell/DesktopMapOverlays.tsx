@@ -20,7 +20,7 @@ import { CameraTheme } from "@/components/themes/CameraTheme";
 import { SnowTheme, type SnowThemeProps } from "@/components/themes/SnowTheme";
 import { WeatherTheme } from "@/components/themes/WeatherTheme";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
-import type { SkiSpot } from "@/config/ski-spots";
+import type { FavoriteSpot } from "@/lib/preferences/favorites";
 import type { MapThemeId } from "@/config/themes";
 import type { UseAvalancheForecastResult } from "@/hooks/useAvalancheForecast";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
@@ -253,7 +253,7 @@ export function buildDesktopThemePanels(params: {
   readonly camerasEnabled: boolean;
   readonly weatherEnabled: boolean;
   readonly selectedSpotId: string | null;
-  readonly onSelectSkiSpot: (spot: SkiSpot) => void;
+  readonly onSelectSkiSpot: (spot: FavoriteSpot) => void;
   readonly onToggleLayer: (layerId: OverlayLayerId) => void;
   readonly onChangeOpacity: (layerId: OverlayLayerId, opacity: number) => void;
   readonly groups: PanelGroups;

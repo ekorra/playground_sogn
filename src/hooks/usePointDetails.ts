@@ -204,7 +204,11 @@ export function usePointDetails({
   );
 
   const handleSelectSkiSpot = useCallback(
-    (spot: SkiSpot) => {
+    (
+      spot: Pick<SkiSpot, "id" | "name" | "lat" | "lon"> & {
+        readonly elevationM: number | null;
+      },
+    ) => {
       selectPoint({
         lat: spot.lat,
         lon: spot.lon,

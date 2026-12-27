@@ -1,7 +1,7 @@
 ---
 id: task-045
 title: Favorittsteder i localStorage (Favoritter-liste, stjerne i søk og kart)
-status: To Do
+status: Done
 priority: high
 labels:
   - ux
@@ -34,9 +34,9 @@ Se fullstendig spesifikasjon: `docs/specs/21-favoritter-localstorage.md`.
 - **Beskyttet `e2e/`-mappe:** Ikke opprett eller endre filer i `e2e/` uten eksplisitt godkjenning fra brukeren.
 
 ## Acceptance Criteria
-- [ ] `src/lib/preferences/favorites.ts` med `FavoritePlace`-type, konvertering fra `SOGNDAL_SKI_SPOTS`, streng validering/sanitering (maks 20 favoritter, trimmet navn 1–60 tegn, duplikatsjekk på ID/koordinat) og trygg `localStorage` read/write
-- [ ] `src/hooks/useFavorites.ts` med `favorites`, `isFavorite(...)`, `addFavorite(...)`, `removeFavorite(id)`, `toggleFavorite(...)` og `resetDefaultFavorites()`
-- [ ] `WeatherTheme.tsx` døper om overskriften til **«Favoritter»** (mens `aria-label="Hurtigvalg for skisteder og topper"` beholdes for E2E-kompatibilitet), viser brukerens favorittliste og henter vær for både standard- og egne favoritter
-- [ ] `PointCard.tsx` har stjerneknapp (`★`/`☆`) og inline-navngivning når valgt kartpunkt mangler navn
-- [ ] `PlaceSearch.tsx` har stjerneknapp på søketreff og viser brukerens favoritter ved tomt søkefelt
-- [ ] Enhetstester i `tests/unit/favorites.test.ts` samt grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e` (uten endringer i `e2e/`)
+- [x] `src/lib/preferences/favorites.ts` med `FavoritePlace`-type, konvertering fra `SOGNDAL_SKI_SPOTS`, streng validering/sanitering (maks 20 favoritter, trimmet navn 1–60 tegn, duplikatsjekk på ID/koordinat) og trygg `localStorage` read/write
+- [x] `src/hooks/useFavorites.ts` med `favorites`, `isFavorite(...)`, `addFavorite(...)`, `removeFavorite(id)`, `toggleFavorite(...)` og `resetDefaultFavorites()`
+- [x] `WeatherTheme.tsx` døper om overskriften til **«Favoritter»** (mens `aria-label="Hurtigvalg for skisteder og topper"` beholdes for E2E-kompatibilitet), viser brukerens favorittliste og henter vær for både standard- og egne favoritter
+- [x] `PointCard.tsx` har stjerneknapp (`★`/`☆`) og inline-navngivning når valgt kartpunkt mangler navn
+- [x] `PlaceSearch.tsx` har stjerneknapp på søketreff og viser brukerens favoritter ved tomt søkefelt
+- [x] Enhetstester i `tests/unit/favorites.test.ts` samt grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e` (uten endringer i `e2e/`)

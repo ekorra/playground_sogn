@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useTodayOslo } from "@/hooks/useTodayOslo";
-import { Icon } from "@/components/ui/Icon";
 import { LayerSwitch } from "@/components/ui/LayerSwitch";
 import { StatusNote } from "@/components/ui/StatusNote";
 import { WeatherIcon } from "@/components/ui/WeatherIcon";
@@ -105,7 +104,6 @@ export function WeatherTheme({
   const {
     favorites,
     canRestoreDefaults,
-    removeFavorite,
     resetDefaultFavorites,
   } = useFavorites();
   const sortedFavorites = useMemo(() => sortFavorites(favorites), [favorites]);
@@ -456,20 +454,6 @@ export function WeatherTheme({
                         </span>
                       </>
                     )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeFavorite(spot.id)}
-                    aria-label={`Fjern ${spot.name} fra favoritter`}
-                    title={`Fjern ${spot.name} fra favoritter`}
-                    className={joinClasses(
-                      "ui-focus-ring inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center border-l transition-colors motion-reduce:transition-none lg:min-w-9",
-                      isSelected
-                        ? "border-surface/20 text-on-ink-muted hover:text-surface"
-                        : "border-line text-muted hover:bg-fill hover:text-ink",
-                    )}
-                  >
-                    <Icon name="close" size={14} />
                   </button>
                 </li>
               );

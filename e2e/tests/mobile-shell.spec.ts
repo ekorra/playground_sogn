@@ -141,7 +141,7 @@ test("mobile shell at 390x844 supports bottom nav, keyboard snap states, Kartval
   const nav = page.getByRole("navigation", { name: "Temaer" });
   const kartvalgBtn = page.getByRole("button", { name: "Kartvalg" });
   const terrainBtn = page.getByTestId("terrain-3d-toggle");
-  const kilderBtn = page.getByRole("button", { name: "Kilder", exact: true }).first();
+  const omBtn = nav.getByRole("button", { name: "Om", exact: true });
 
   await expect(nav).toBeVisible();
   await expect(sheet).toHaveAttribute("data-sheet-snap", "low");
@@ -155,7 +155,7 @@ test("mobile shell at 390x844 supports bottom nav, keyboard snap states, Kartval
     handle,
     kartvalgBtn,
     terrainBtn,
-    kilderBtn,
+    omBtn,
     nav.getByRole("button", { name: "Skred", exact: true }),
     nav.getByRole("button", { name: "Snø", exact: true }),
     nav.getByRole("button", { name: "Vær", exact: true }),
@@ -191,18 +191,18 @@ test("mobile shell at 390x844 supports bottom nav, keyboard snap states, Kartval
     await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
   ).toBe(false);
 
-  // Attribution remains reachable even in full height via inline Kilder trigger
-  await sheet.getByRole("button", { name: "Kilder", exact: true }).click();
-  const sourcesDialog = page.getByRole("dialog", { name: "Kildekreditering" });
-  await expect(sourcesDialog).toBeVisible();
-  await expect(sourcesDialog.getByLabel("Kartkilder")).toBeVisible();
-  await expect(sourcesDialog.getByText("Kartverket", { exact: true })).toBeVisible();
-  await expect(sourcesDialog.getByText("Stedsnavn: © Kartverket")).toBeVisible();
-  await expect(sourcesDialog.getByText("NVE / Varsom")).toBeVisible();
+  // Attribution remains reachable even in full height via Om tab in BottomNav
+  await omBtn.click();
+  const aboutDialog = page.getByRole("dialog", { name: "Om Playground Sogn" });
+  await expect(aboutDialog).toBeVisible();
+  await expect(aboutDialog.getByLabel("Kartkilder")).toBeVisible();
+  await expect(aboutDialog.getByText("Kartverket", { exact: true })).toBeVisible();
+  await expect(aboutDialog.getByText("Stedsnavn: © Kartverket")).toBeVisible();
+  await expect(aboutDialog.getByText("NVE / Varsom")).toBeVisible();
 
-  // First Escape closes Kilder without collapsing the sheet
+  // First Escape closes Om dialog without collapsing the sheet
   await page.keyboard.press("Escape");
-  await expect(sourcesDialog).toBeHidden();
+  await expect(aboutDialog).toBeHidden();
   await expect(sheet).toHaveAttribute("data-sheet-snap", "full");
 
   // Next Escape collapses sheet to low

@@ -8,7 +8,6 @@ import {
   BasemapSection,
   type KartvalgLayersProps,
 } from "@/components/map/LayerControlsSections";
-import { MapAttributionLinks } from "@/components/map/MapAttribution";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
@@ -295,18 +294,7 @@ export function MapControls({
                 </button>
               </div>
 
-              <div className="space-y-2 border-t border-line pt-2.5 text-xs text-muted">
-                <details className="group">
-                  <summary className="ui-focus-ring cursor-pointer rounded-control-sm font-semibold text-ink hover:text-muted">
-                    Kilder
-                  </summary>
-                  <p className="mt-1.5 leading-relaxed">
-                    <MapAttributionLinks
-                      showTerrainAttribution={terrain3d || hillshadeEnabled}
-                    />
-                  </p>
-                </details>
-
+              <div className="border-t border-line pt-2.5 text-xs text-muted">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link
                     href="/roadmap"

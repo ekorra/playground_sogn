@@ -50,6 +50,7 @@ import {
 } from "@/components/shell/DesktopMapOverlays";
 import { DesktopShell } from "@/components/shell/DesktopShell";
 import type { MyLocationControlProps } from "@/components/shell/MapControls";
+import { AboutDialog } from "@/components/shell/AboutDialog";
 import { MobileShell } from "@/components/shell/MobileShell";
 import { CameraModal } from "@/components/vegvesen/CameraModal";
 
@@ -71,6 +72,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
   const isDesktop = useIsDesktop();
   const [desktopPanelOpen, setDesktopPanelOpen] = useState(true);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const aboutTriggerRef = useRef<HTMLElement | null>(null);
   const [tileWarning, setTileWarning] = useState<string | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const buildInfo = useBuildInfo();
@@ -178,6 +181,18 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
   const handleCloseDesktopPanel = useCallback(() => {
     setDesktopPanelOpen(false);
+  }, []);
+
+  const handleOpenAbout = useCallback(() => {
+    aboutTriggerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setAboutOpen(true);
+  }, []);
+
+  const handleCloseAbout = useCallback(() => {
+    setAboutOpen(false);
+    aboutTriggerRef.current?.focus();
+    aboutTriggerRef.current = null;
   }, []);
 
   const onToggleSnowLayer = useCallback(() => {
@@ -582,6 +597,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       isPanelOpen={desktopPanelOpen}
       onClosePanel={handleCloseDesktopPanel}
       onSelectTheme={handleSelectDesktopTheme}
+      aboutOpen={aboutOpen}
+      onOpenAbout={handleOpenAbout}
       authSlot={topLeftExtra}
       panelHeaderExtra={
         <>
@@ -628,7 +645,6 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
               ? { ...groups.detailPanelProps, selectedObservation: null }
               : groups.detailPanelProps
           }
-          showTerrainAttribution={showTerrainAttribution}
         />
       }
       mobileOverlays={
@@ -679,24 +695,33 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           onDismissTileWarning={handleDismissTileWarning}
           hasDetailSelection={detailSelectionKey !== null}
           detailPanelProps={groups.detailPanelProps}
-          showTerrainAttribution={showTerrainAttribution}
+          aboutOpen={aboutOpen}
+          onOpenAbout={handleOpenAbout}
           buildInfo={buildInfo}
         />
       }
       modalSlot={
-        <CameraModal
-          camera={cameras.selectedCamera}
-          siblingCameras={cameras.siblingCameras}
-          nearbyWeather={cameras.nearbyWeather}
-          refreshing={cameras.camerasLoading}
-          onSelectCamera={cameras.handleSelectCamera}
-          onShowInMap={(feature) => {
-            cameras.handleShowCameraInMap(feature);
-            mobile.collapseSheetOnMobile();
-          }}
-          onRefresh={cameras.handleRefreshCameras}
-          onClose={onClearCameraSelection}
-        />
+        <>
+          <AboutDialog
+            open={aboutOpen}
+            onClose={handleCloseAbout}
+            showTerrainAttribution={showTerrainAttribution}
+            buildInfo={buildInfo}
+          />
+          <CameraModal
+            camera={cameras.selectedCamera}
+            siblingCameras={cameras.siblingCameras}
+            nearbyWeather={cameras.nearbyWeather}
+            refreshing={cameras.camerasLoading}
+            onSelectCamera={cameras.handleSelectCamera}
+            onShowInMap={(feature) => {
+              cameras.handleShowCameraInMap(feature);
+              mobile.collapseSheetOnMobile();
+            }}
+            onRefresh={cameras.handleRefreshCameras}
+            onClose={onClearCameraSelection}
+          />
+        </>
       }
     >
       <MapCanvas

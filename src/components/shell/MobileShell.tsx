@@ -10,7 +10,7 @@ import { MapLegend } from "@/components/map/MapLegend";
 import { BottomNav } from "@/components/shell/BottomNav";
 import { BottomSheet } from "@/components/shell/BottomSheet";
 import type { PanelGroups } from "@/components/shell/DesktopMapOverlays";
-import { MobileAuthDialog, MobileSourcesDialog } from "@/components/shell/MobileDialogs";
+import { MobileAuthDialog } from "@/components/shell/MobileDialogs";
 import { MobileKartvalgPanel } from "@/components/shell/MobileKartvalgPanel";
 import {
   MyLocationButton,
@@ -70,13 +70,14 @@ export interface MobileShellProps {
   readonly onDismissTileWarning: () => void;
   readonly hasDetailSelection: boolean;
   readonly detailPanelProps: PanelGroups["detailPanelProps"];
-  readonly showTerrainAttribution: boolean;
+  readonly aboutOpen?: boolean;
+  readonly onOpenAbout?: () => void;
   readonly buildInfo: BuildInfo | null;
 }
 
 /**
- * Mobilskall for `< 1024 px` (Spec 12 / Spec 18):
- * kart fyller skjermen, fire temaer i bunnmeny (eller sidemeny på tvers),
+ * Mobilskall for `< 1024 px` (Spec 12 / Spec 18 / Spec 19):
+ * kart fyller skjermen, fire temaer + Om i bunnmeny (eller sidemeny på tvers),
  * og innhold/Kartvalg/detaljer i et ark som kan skjules helt, samt fullskjerm kart.
  */
 export function MobileShell({
@@ -114,14 +115,13 @@ export function MobileShell({
   onDismissTileWarning,
   hasDetailSelection,
   detailPanelProps,
-  showTerrainAttribution,
+  aboutOpen = false,
+  onOpenAbout,
   buildInfo,
 }: MobileShellProps) {
   const showAuth = Boolean(authSlot) && isFirebaseClientConfigured();
   const [authOpen, setAuthOpen] = useState(false);
-  const [sourcesOpen, setSourcesOpen] = useState(false);
   const authButtonRef = useRef<HTMLButtonElement | null>(null);
-  const lastSourcesTriggerRef = useRef<HTMLButtonElement | null>(null);
   const kartvalgButtonRef = useRef<HTMLButtonElement | null>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -139,22 +139,13 @@ export function MobileShell({
         LANDSCAPE_RAIL_WIDTH_PX + safeLeft + LANDSCAPE_SHEET_WIDTH_PX,
       );
 
-  // Escape lukker åpne mobile lag (Kilder -> Konto -> Kartvalg -> Fullskjerm) før arket senkes.
+  // Escape lukker åpne mobile lag (Konto -> Kartvalg -> Fullskjerm) før arket senkes.
   useEffect(() => {
-    if (!sourcesOpen && !authOpen && !kartvalgOpen && !fullscreen) return;
+    if (!authOpen && !kartvalgOpen && !fullscreen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       const activeDialog = document.querySelector('[role="dialog"][aria-modal="true"]');
-      if (sourcesOpen) {
-        if (activeDialog && activeDialog.getAttribute("aria-label") !== "Kildekreditering") {
-          return;
-        }
-        event.preventDefault();
-        setSourcesOpen(false);
-        lastSourcesTriggerRef.current?.focus();
-        return;
-      }
       if (authOpen) {
         if (activeDialog && activeDialog.getAttribute("aria-label") !== "Innlogging") {
           return;
@@ -181,7 +172,7 @@ export function MobileShell({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [sourcesOpen, authOpen, kartvalgOpen, fullscreen, onCloseKartvalg, onExitFullscreen]);
+  }, [authOpen, kartvalgOpen, fullscreen, onCloseKartvalg, onExitFullscreen]);
 
   const handleToggleTerrainClick = () => {
     if (kartvalgOpen) {
@@ -192,25 +183,6 @@ export function MobileShell({
     }
     terrainControlsProps.onToggleTerrain3D();
   };
-
-  const renderSourcesTrigger = (inline: boolean) => (
-    <button
-      type="button"
-      onClick={(event) => {
-        lastSourcesTriggerRef.current = event.currentTarget;
-        setSourcesOpen(true);
-      }}
-      aria-haspopup="dialog"
-      aria-expanded={sourcesOpen}
-      className={
-        inline
-          ? "ui-focus-ring inline-flex min-h-11 cursor-pointer items-center text-[13px] font-semibold text-ink underline decoration-outline underline-offset-2 hover:text-muted"
-          : "ui-focus-ring pointer-events-auto inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-button border border-line bg-surface/95 px-3 text-xs font-semibold text-ink shadow-map-control backdrop-blur-sm hover:bg-fill"
-      }
-    >
-      Kilder
-    </button>
-  );
 
   const sheetAriaLabel = kartvalgOpen
     ? "Kartvalg"
@@ -511,24 +483,7 @@ export function MobileShell({
         </div>
       ) : null}
 
-      {/* Kilder-knapp over arket (skjult kun i hel høyde på telefon, der den ligger i arket) */}
-      {!isPhoneFull ? (
-        <div
-          style={
-            isLandscape
-              ? undefined
-              : { bottom: `${sheetBottomEdge + 36}px` }
-          }
-          className={joinClasses(
-            "pointer-events-none absolute z-20 transition-[bottom] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            isLandscape ? "bottom-3 right-3" : "left-3",
-          )}
-        >
-          {renderSourcesTrigger(false)}
-        </div>
-      ) : null}
-
-      {/* Ark (lav / halv / hel på mobil/nettbrett, sidepanel på tvers) */}
+      {/* Ark (skjult / lav / halv / hel på mobil/nettbrett, sidepanel på tvers) */}
       <BottomSheet
         snap={snap}
         onSnapChange={onSnapChange}
@@ -537,7 +492,7 @@ export function MobileShell({
         landscapeCollapsed={landscapeCollapsed}
         onToggleLandscapeCollapsed={onToggleLandscapeCollapsed}
         ariaLabel={sheetAriaLabel}
-        escapeDisabled={sourcesOpen || authOpen || kartvalgOpen}
+        escapeDisabled={aboutOpen || authOpen || kartvalgOpen}
         sheetTopContent={sheetTopContent}
       >
         {kartvalgOpen ? (
@@ -552,16 +507,12 @@ export function MobileShell({
               onCloseKartvalg();
               kartvalgButtonRef.current?.focus();
             }}
-            sourcesTrigger={renderSourcesTrigger(true)}
             buildInfo={buildInfo}
           />
         ) : hasDetailSelection ? (
           <div className="space-y-3 pb-4">
             {historicBannerSlot}
             <MapDetailPanel positioning="embedded" {...detailPanelProps} />
-            <div className="mt-3 flex items-center justify-between border-t border-line pt-2">
-              {renderSourcesTrigger(true)}
-            </div>
           </div>
         ) : (
           <div className="space-y-2.5 pb-4 pt-2">
@@ -578,28 +529,17 @@ export function MobileShell({
                 {AVALANCHE_DISCLAIMER}
               </p>
             ) : null}
-
-            <div className="flex items-center justify-between border-t border-line pt-2">
-              {renderSourcesTrigger(true)}
-            </div>
           </div>
         )}
       </BottomSheet>
-
-      <MobileSourcesDialog
-        open={sourcesOpen}
-        onClose={() => {
-          setSourcesOpen(false);
-          lastSourcesTriggerRef.current?.focus();
-        }}
-        showTerrainAttribution={showTerrainAttribution}
-      />
 
       {/* Bunnmeny / sidemeny */}
       <BottomNav
         activeTheme={activeTheme}
         onSelectTheme={onSelectTheme}
         collapsed={isLandscape ? landscapeCollapsed : snap === "collapsed"}
+        aboutOpen={aboutOpen}
+        onOpenAbout={onOpenAbout}
         variant={isLandscape ? "rail" : "bottom"}
       />
     </div>

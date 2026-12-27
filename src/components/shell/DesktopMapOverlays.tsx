@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import type { KartvalgLayersProps } from "@/components/map/LayerControlsSections";
-import { MapAttribution } from "@/components/map/MapAttribution";
 import { MapDetailPanel } from "@/components/map/MapDetailPanel";
 import { MapLegend } from "@/components/map/MapLegend";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
@@ -352,7 +351,6 @@ export function DesktopMapOverlays({
   tileWarning,
   onDismissTileWarning,
   detailPanelProps,
-  showTerrainAttribution,
 }: {
   readonly activeLayers: readonly OverlayLayerId[];
   readonly snowEnabled: boolean;
@@ -364,7 +362,6 @@ export function DesktopMapOverlays({
   readonly tileWarning: string | null;
   readonly onDismissTileWarning: () => void;
   readonly detailPanelProps: PanelGroups["detailPanelProps"];
-  readonly showTerrainAttribution: boolean;
 }) {
   return (
     <>
@@ -416,10 +413,6 @@ export function DesktopMapOverlays({
       ) : null}
 
       <MapDetailPanel positioning="absolute" {...detailPanelProps} />
-      <MapAttribution
-        positioning="absolute"
-        showTerrainAttribution={showTerrainAttribution}
-      />
     </>
   );
 }

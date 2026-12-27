@@ -20,7 +20,7 @@ interface MobileKartvalgPanelProps {
   readonly onToggleHillshade: () => void;
   readonly onResetView: () => void;
   readonly onClose: () => void;
-  readonly sourcesTrigger: ReactNode;
+  readonly sourcesTrigger?: ReactNode;
   readonly buildInfo: BuildInfo | null;
 }
 

@@ -247,8 +247,12 @@ test("desktop place search supports default ski spots, debounce, keyboard APG na
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
-  // Attribution includes Stedsnavn: © Kartverket
-  await expect(page.getByLabel("Kartkilder")).toContainText("Stedsnavn: © Kartverket");
+  // Attribution includes Stedsnavn: © Kartverket inside the Om dialog (Spec 19)
+  await page.getByRole("navigation", { name: "Temaer" }).getByRole("button", { name: "Om", exact: true }).click();
+  const aboutDialog = page.getByRole("dialog", { name: "Om Playground Sogn" });
+  await expect(aboutDialog.getByLabel("Kartkilder")).toContainText("Stedsnavn: © Kartverket");
+  await page.keyboard.press("Escape");
+  await expect(aboutDialog).toBeHidden();
 
   const combobox = page.getByRole("combobox", { name: "Søk etter topp eller sted" });
   await combobox.click();

@@ -11,17 +11,21 @@ interface ThemeNavProps {
   readonly activeTheme: MapThemeId;
   readonly isPanelOpen?: boolean;
   readonly onSelectTheme: (theme: MapThemeId) => void;
+  readonly aboutOpen?: boolean;
+  readonly onOpenAbout?: () => void;
   readonly authSlot?: ReactNode;
 }
 
 /**
- * Venstre temameny for web (Spec 12 / Spec 18): 80 px bred `ink`-flate med de fire
- * hovedtemaene og valgfri innloggingsknapp nederst.
+ * Venstre temameny for web (Spec 12 / Spec 18 / Spec 19): 80 px bred `ink`-flate
+ * med de fire hovedtemaene, Om-knapp og valgfri innloggingsknapp nederst.
  */
 export function ThemeNav({
   activeTheme,
   isPanelOpen = true,
   onSelectTheme,
+  aboutOpen = false,
+  onOpenAbout,
   authSlot,
 }: ThemeNavProps) {
   const showAuth = Boolean(authSlot) && isFirebaseClientConfigured();
@@ -87,53 +91,73 @@ export function ThemeNav({
         })}
       </div>
 
-      {showAuth ? (
-        <div ref={authContainerRef} className="relative flex w-full justify-center px-2">
+      <div className="flex w-full flex-col items-center gap-1.5 px-2">
+        {onOpenAbout ? (
           <button
-            ref={authButtonRef}
             type="button"
-            aria-expanded={authOpen}
-            aria-controls="auth-popover-panel"
-            onClick={() => setAuthOpen((prev) => !prev)}
+            aria-haspopup="dialog"
+            aria-expanded={aboutOpen}
+            onClick={onOpenAbout}
             className={joinClasses(
               "ui-focus-ring-on-ink flex min-h-14 w-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-button px-1 py-2 text-center transition-colors motion-reduce:transition-none",
-              authOpen
+              aboutOpen
                 ? "bg-surface text-ink"
                 : "bg-transparent text-on-ink-muted hover:bg-surface/10 hover:text-surface active:bg-surface/20",
             )}
           >
-            <Icon name="user" size={20} />
-            <span className="text-xs font-medium leading-tight">Logg inn</span>
+            <Icon name="info" size={20} />
+            <span className="text-xs font-medium leading-tight">Om</span>
           </button>
+        ) : null}
 
-          {authOpen ? (
-            <div
-              id="auth-popover-panel"
-              role="region"
-              aria-label="Innlogging"
-              className="fixed bottom-4 left-[88px] z-40 w-[min(22rem,calc(100vw-6rem))]"
+        {showAuth ? (
+          <div ref={authContainerRef} className="relative flex w-full justify-center">
+            <button
+              ref={authButtonRef}
+              type="button"
+              aria-expanded={authOpen}
+              aria-controls="auth-popover-panel"
+              onClick={() => setAuthOpen((prev) => !prev)}
+              className={joinClasses(
+                "ui-focus-ring-on-ink flex min-h-14 w-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-button px-1 py-2 text-center transition-colors motion-reduce:transition-none",
+                authOpen
+                  ? "bg-surface text-ink"
+                  : "bg-transparent text-on-ink-muted hover:bg-surface/10 hover:text-surface active:bg-surface/20",
+              )}
             >
-              <Card variant="floating" padding="sm" className="border border-line">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-ink">Konto</h2>
-                  <button
-                    type="button"
-                    aria-label="Lukk innlogging"
-                    onClick={() => {
-                      setAuthOpen(false);
-                      authButtonRef.current?.focus();
-                    }}
-                    className="ui-focus-ring inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-control-sm text-muted hover:bg-fill hover:text-ink"
-                  >
-                    <Icon name="close" size={18} />
-                  </button>
-                </div>
-                {authSlot}
-              </Card>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+              <Icon name="user" size={20} />
+              <span className="text-xs font-medium leading-tight">Logg inn</span>
+            </button>
+
+            {authOpen ? (
+              <div
+                id="auth-popover-panel"
+                role="region"
+                aria-label="Innlogging"
+                className="fixed bottom-4 left-[88px] z-40 w-[min(22rem,calc(100vw-6rem))]"
+              >
+                <Card variant="floating" padding="sm" className="border border-line">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold text-ink">Konto</h2>
+                    <button
+                      type="button"
+                      aria-label="Lukk innlogging"
+                      onClick={() => {
+                        setAuthOpen(false);
+                        authButtonRef.current?.focus();
+                      }}
+                      className="ui-focus-ring inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-control-sm text-muted hover:bg-fill hover:text-ink"
+                    >
+                      <Icon name="close" size={18} />
+                    </button>
+                  </div>
+                  {authSlot}
+                </Card>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </nav>
   );
 }

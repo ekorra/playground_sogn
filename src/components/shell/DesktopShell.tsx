@@ -13,6 +13,8 @@ export interface DesktopShellProps {
   readonly isPanelOpen?: boolean;
   readonly onClosePanel?: () => void;
   readonly onSelectTheme: (theme: MapThemeId) => void;
+  readonly aboutOpen?: boolean;
+  readonly onOpenAbout?: () => void;
   readonly authSlot?: ReactNode;
   /** Valgfri plass for søkefelt (`task-030`) og felles dagstripe (`task-028`). */
   readonly panelHeaderExtra?: ReactNode;
@@ -41,6 +43,8 @@ export function DesktopShell({
   isPanelOpen = true,
   onClosePanel,
   onSelectTheme,
+  aboutOpen = false,
+  onOpenAbout,
   authSlot,
   panelHeaderExtra,
   historicBannerSlot,
@@ -69,6 +73,8 @@ export function DesktopShell({
           activeTheme={activeTheme}
           isPanelOpen={isPanelOpen}
           onSelectTheme={onSelectTheme}
+          aboutOpen={aboutOpen}
+          onOpenAbout={onOpenAbout}
           authSlot={authSlot}
         />
       ) : null}

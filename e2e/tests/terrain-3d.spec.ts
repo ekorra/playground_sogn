@@ -54,8 +54,14 @@ test("toggles 3D terrain on and off with lazy DEM loading", async ({ page }) => 
   await expect(page).not.toHaveURL(/[?&]b=/);
   expect(demRequests).toHaveLength(0);
 
-  const attribution = page.getByLabel("Kartkilder");
-  await expect(attribution.getByText(/Mapzen \/ AWS Open Data/)).toBeHidden();
+  const nav = page.getByRole("navigation", { name: "Temaer" });
+  const aboutBtn = nav.getByRole("button", { name: "Om", exact: true });
+  const aboutDialog = page.getByRole("dialog", { name: "Om Playground Sogn" });
+
+  await aboutBtn.click();
+  await expect(aboutDialog.getByLabel("Kartkilder").getByText(/Mapzen \/ AWS Open Data/)).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(aboutDialog).toBeHidden();
 
   // Activate 3D terrain
   await toggleButton.click();
@@ -66,7 +72,11 @@ test("toggles 3D terrain on and off with lazy DEM loading", async ({ page }) => 
   await expect(page).toHaveURL(/3d=1/);
   await expect(page).toHaveURL(/[?&]p=58\b/);
   await expect(toolbar.getByText("Ser mot N · 0°")).toBeVisible();
-  await expect(attribution.getByText(/Mapzen \/ AWS Open Data/)).toBeVisible();
+
+  await aboutBtn.click();
+  await expect(aboutDialog.getByLabel("Kartkilder").getByText(/Mapzen \/ AWS Open Data/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(aboutDialog).toBeHidden();
 
   // Toggle exaggeration (1.0x -> 1.3x)
   const exagGroup = toolbar.getByRole("group", { name: "Høydeoverdrivelse" });

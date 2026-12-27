@@ -14,10 +14,12 @@ import {
   type PlaceResult,
   type PlaceSearchResponse,
   formatPlaceOptionMeta,
-  getDefaultSkiSpotPlaces,
+  getPlaceSpotId,
   searchLocalSkiSpots,
   splitMatchHighlight,
 } from "@/lib/places/search";
+import { useFavorites } from "@/hooks/useFavorites";
+import { favoriteToPlaceResult, sortFavorites } from "@/lib/preferences/favorites";
 import { joinClasses } from "@/lib/ui/primitives";
 import { Icon } from "@/components/ui/Icon";
 
@@ -75,17 +77,22 @@ export function PlaceSearch({ variant, onSelectPlace }: PlaceSearchProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [visualHeight, setVisualHeight] = useState<number | null>(null);
   const [status, setStatus] = useState<SearchStatus>("idle");
-  const [results, setResults] = useState<readonly PlaceResult[]>(() =>
-    getDefaultSkiSpotPlaces(),
+  const { favorites, findFavorite, toggleFavorite } = useFavorites();
+  const defaultSpots = useMemo(
+    () => sortFavorites(favorites).map(favoriteToPlaceResult),
+    [favorites],
   );
+  const [searchResults, setResults] = useState<readonly PlaceResult[]>([]);
   const [stale, setStale] = useState(false);
   const [degraded, setDegraded] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
 
-  const defaultSpots = useMemo(() => getDefaultSkiSpotPlaces(), []);
   const isOpen = variant === "mobile" ? mobileOpen : desktopOpen;
   const trimmedQuery = query.trim();
+  // Tomt felt viser brukerens favoritter (Spec 21); ellers søketreffene.
+  const showingFavorites = trimmedQuery.length === 0 && status === "idle";
+  const results = showingFavorites ? defaultSpots : searchResults;
 
   const cancelPendingRequest = useCallback(() => {
     if (debounceTimerRef.current !== null) {
@@ -332,6 +339,29 @@ export function PlaceSearch({ variant, onSelectPlace }: PlaceSearchProps) {
     }
   };
 
+  const isFav = (place: PlaceResult): boolean =>
+    findFavorite({
+      id: getPlaceSpotId(place) ?? place.id,
+      lat: place.lat,
+      lng: place.lon,
+    }) !== null;
+
+  const handleToggleFavorite = (
+    event: { stopPropagation: () => void; preventDefault: () => void },
+    place: PlaceResult,
+  ) => {
+    event.stopPropagation();
+    event.preventDefault();
+    toggleFavorite({
+      id: getPlaceSpotId(place) ?? place.id,
+      name: place.name,
+      lat: place.lat,
+      lng: place.lon,
+      elevationM: place.elevationM,
+      source: "search",
+    });
+  };
+
   const handleSelectOption = (place: PlaceResult) => {
     cancelPendingRequest();
     requestIdRef.current += 1;
@@ -484,7 +514,7 @@ export function PlaceSearch({ variant, onSelectPlace }: PlaceSearchProps) {
           <>
             {showDefaultHeader ? (
               <p className="px-3 pb-1 pt-2.5 text-xs font-semibold text-muted">
-                Skisteder og turmål i nærheten
+                Favoritter
               </p>
             ) : null}
             <ul
@@ -510,7 +540,7 @@ export function PlaceSearch({ variant, onSelectPlace }: PlaceSearchProps) {
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => handleSelectOption(place)}
                     className={joinClasses(
-                      "flex min-h-12 cursor-pointer flex-col justify-center px-3 py-2.5 transition-colors motion-reduce:transition-none",
+                      "relative flex min-h-12 cursor-pointer flex-col justify-center px-3 py-2.5 pr-14 transition-colors motion-reduce:transition-none",
                       isActive ? "bg-fill-strong" : "bg-surface hover:bg-fill",
                     )}
                   >
@@ -529,6 +559,24 @@ export function PlaceSearch({ variant, onSelectPlace }: PlaceSearchProps) {
                     </span>
                     <span className="text-[13px] leading-snug text-muted">
                       {formatPlaceOptionMeta(place, results)}
+                    </span>
+                    {/*
+                      Stjernen er bevisst ikke fokuserbar: knapper inne i `role="option"`
+                      bryter `nested-interactive` (axe). Tastaturbrukere lagrer favoritt via
+                      stjernen i punktkortet som åpnes når treffet velges.
+                    */}
+                    <span
+                      aria-hidden="true"
+                      title={
+                        isFav(place)
+                          ? `Fjern ${place.name} fra favoritter`
+                          : `Lagre ${place.name} som favoritt`
+                      }
+                      data-testid="place-favorite-star"
+                      onClick={(event) => handleToggleFavorite(event, place)}
+                      className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-button text-[20px] leading-none text-ink hover:bg-fill-strong"
+                    >
+                      {isFav(place) ? "★" : "☆"}
                     </span>
                   </li>
                 );

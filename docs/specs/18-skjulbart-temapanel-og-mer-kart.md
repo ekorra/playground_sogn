@@ -26,7 +26,7 @@ Gjøre det enkelt å vise mest mulig av kartet på både web og mobil uten å en
   - Oppstart er fortsatt `"low"`.
   - Trykk på en temaknapp i `BottomNav` følger `resolveThemeNavAction`:
     - **Samme tema:** `"collapsed"` → `"half"`; `"low" | "half" | "full"` → `"collapsed"`.
-    - **Annet tema:** `"collapsed"` → bytt tema og åpne til `"half"`; ellers behold gjeldende høyde.
+    - **Annet tema:** `"collapsed"` eller `"low"` → bytt tema og åpne til `"half"`; ellers behold gjeldende høyde.
   - Når `snap === "collapsed"` skjules arket helt (`pointer-events-none`, `aria-hidden="true"`, `inert`), og kartknappene følger ned rett over bunnmenyen.
   - Åpning av `Kartvalg` eller valg av et objekt/punkt i kartet åpner automatisk arket fra `"collapsed"` til `"half"`.
   - `BottomNav` viser ingen knapp som aktiv (`aria-pressed={false}`) når arket er skjult (i landskap når `landscapeCollapsed === true`).

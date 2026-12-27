@@ -142,7 +142,7 @@ describe("sheet geometry and snap physics", () => {
     });
     expect(resolveThemeNavAction("avalanche", "snow", "low")).toEqual({
       theme: "snow",
-      snap: "low",
+      snap: "half",
     });
     expect(resolveThemeNavAction("avalanche", "snow", "half")).toEqual({
       theme: "snow",

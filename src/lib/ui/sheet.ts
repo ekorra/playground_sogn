@@ -172,7 +172,10 @@ export function resolveThemeNavAction<TTheme extends string>(
   }
   return {
     theme: targetTheme,
-    snap: currentSnap === "collapsed" ? "half" : currentSnap,
+    snap:
+      currentSnap === "collapsed" || currentSnap === "low"
+        ? "half"
+        : currentSnap,
   };
 }
 

@@ -303,7 +303,6 @@ test("supports 360x640, tablet 768x1024, landscape 844x390, and preserves single
 
   // Enable steepness layer on mobile, resize to desktop >= 1024px and back: same mount & layer preserved
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Skred", exact: true }).click();
   const steepnessCheckbox = page.getByRole("checkbox", { name: /Bratthetskart/ });
   await steepnessCheckbox.check();
   await expect(page).toHaveURL(/layers=steepness/);

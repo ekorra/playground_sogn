@@ -219,6 +219,17 @@ export function useSnowLayer({
     onToggleEnabled();
   }, [enabled, onToggleEnabled]);
 
+  /** Brukes ved oppstart for å hydrere lagrede preferanser (oppdaterer state og refs). */
+  const applySnowPreferences = useCallback(
+    (prefs: { readonly snowTheme: SnowLayerTheme; readonly snowOpacity: number }) => {
+      snowThemeRef.current = prefs.snowTheme;
+      snowOpacityRef.current = prefs.snowOpacity;
+      setSnowTheme(prefs.snowTheme);
+      setSnowOpacity(prefs.snowOpacity);
+    },
+    [],
+  );
+
   const handleChangeSnowTheme = useCallback((nextTheme: SnowLayerTheme) => {
     setSnowPlaying(false);
     setSnowTheme(nextTheme);
@@ -290,6 +301,7 @@ export function useSnowLayer({
     snowTheme,
     snowOpacity,
     setSnowOpacity,
+    applySnowPreferences,
     snowPeriodFrom,
     snowPeriodTo,
     snowPlaying,

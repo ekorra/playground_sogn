@@ -76,4 +76,14 @@ describe("AvalancheTheme source contracts (Spec 12, task-022)", () => {
     expect(hook).toContain("30 * 60 * 1000");
     expect(hook).toContain('"online"');
   });
+
+  it("renders exposed sectors in AspectCompass using red aspectDanger token", () => {
+    const compass = fs.readFileSync(
+      path.join(ROOT, "src/components/avalanche/AspectCompass.tsx"),
+      "utf8",
+    );
+    expect(compass).toContain("COLOR_TOKENS.aspectDanger");
+    expect(compass).toContain("COLOR_TOKENS.fillStrong");
+    expect(compass).toContain("isExposed ? COLOR_TOKENS.aspectDanger : COLOR_TOKENS.fillStrong");
+  });
 });

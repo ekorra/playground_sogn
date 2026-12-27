@@ -15,6 +15,7 @@ export const COLOR_TOKENS = {
   onInkMuted: "#C9D6DA",
   snowPast: "#2C8FBF",
   snowForecast: "#DDF1FA",
+  aspectDanger: "#DC2626",
 } as const;
 
 export type ColorTokenName = keyof typeof COLOR_TOKENS;
@@ -31,6 +32,7 @@ export const TOKEN_CSS_VARS: Record<ColorTokenName, string> = {
   onInkMuted: "--color-on-ink-muted",
   snowPast: "--color-snow-past",
   snowForecast: "--color-snow-forecast",
+  aspectDanger: "--color-aspect-danger",
 };
 
 /**
@@ -232,6 +234,22 @@ export const SPEC_CONTRAST_REQUIREMENTS: readonly ContrastRequirement[] = [
     label: "Fokusramme (surface) på mørk flate (ink)",
     foreground: COLOR_TOKENS.surface,
     background: COLOR_TOKENS.ink,
+    minRatio: WCAG_MIN_CONTROL_CONTRAST,
+    category: "control",
+  },
+  {
+    id: "aspect-danger-on-surface",
+    label: "Utsatt himmelretning (aspect-danger) på hvit flate (surface)",
+    foreground: COLOR_TOKENS.aspectDanger,
+    background: COLOR_TOKENS.surface,
+    minRatio: WCAG_MIN_CONTROL_CONTRAST,
+    category: "control",
+  },
+  {
+    id: "aspect-danger-on-fill-strong",
+    label: "Utsatt himmelretning (aspect-danger) mot ikke-utsatt sektor (fill-strong)",
+    foreground: COLOR_TOKENS.aspectDanger,
+    background: COLOR_TOKENS.fillStrong,
     minRatio: WCAG_MIN_CONTROL_CONTRAST,
     category: "control",
   },

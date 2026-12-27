@@ -53,7 +53,7 @@ export function AspectCompass({ exposed, size = 60 }: AspectCompassProps) {
           <path
             key={direction}
             d={buildWedgePath(index)}
-            fill={isExposed ? COLOR_TOKENS.ink : COLOR_TOKENS.fillStrong}
+            fill={isExposed ? COLOR_TOKENS.aspectDanger : COLOR_TOKENS.fillStrong}
             stroke={COLOR_TOKENS.surface}
             strokeWidth={1.5}
           />

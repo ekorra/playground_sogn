@@ -38,6 +38,11 @@ import {
 } from "@/lib/map/terrain-3d";
 import type { MapViewState } from "@/lib/map-url";
 import {
+  hasExplicitUrlPosition,
+  saveLastMapPosition,
+} from "@/lib/preferences/last-position";
+import { useStartupGps } from "@/hooks/useStartupGps";
+import {
   extractMapPreferences,
   saveMapPreferences,
   type MergedMapPreferences,
@@ -100,6 +105,11 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     resetCameraToSogndal,
   } = useMapViewState();
 
+  const urlHadPositionRef = useRef(false);
+  const userInteractedRef = useRef(false);
+  const handleUserInteract = useCallback(() => {
+    userInteractedRef.current = true;
+  }, []);
   const [prefsHydrated, setPrefsHydrated] = useState(false);
   const savedPrefsSnapshotRef = useRef<string | null>(null);
 
@@ -152,6 +162,15 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       updateLiveAngles(pitch, bearing);
       if (suppressCameraUrlSyncRef.current) {
         return;
+      }
+      // Lagre sist viste posisjon (ikke under GPS-følging, og ikke ved åpning av delt URL
+      // før brukeren selv har flyttet kartet).
+      if (!urlHadPositionRef.current || userInteractedRef.current) {
+        saveLastMapPosition({
+          lat: center.lat,
+          lng: center.lng,
+          zoom: map.getZoom(),
+        });
       }
       commitCamera({
         lat: center.lat,
@@ -373,6 +392,14 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   });
   const { stopFollowing } = myLocation;
 
+  useStartupGps({
+    mapRef,
+    mapLoaded,
+    urlHadPositionRef,
+    userInteractedRef,
+    onUrlSyncPauseChange: handleUrlSyncPauseChange,
+  });
+
   const dayStripSnow = useDayStripSnow({
     mapLoaded,
     todayOslo,
@@ -414,6 +441,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       // URL (vinner per felt) er allerede slått sammen med lagrede preferanser i MapCanvas.
       // Hydreringen skriver verken til URL eller localStorage.
       const initial: MapViewState = merged.viewState;
+      urlHadPositionRef.current = hasExplicitUrlPosition(window.location.search);
       recordInitialUrl(initial);
       applyInitialState(initial);
       applyInitialDay(initial.selectedDay);
@@ -807,6 +835,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         onMapLoaded={handleMapLoaded}
         onCommitCamera={commitCameraToStateAndUrl}
         onMoveAngles={updateLiveAngles}
+        onUserInteract={handleUserInteract}
         onTileError={handleTileError}
         onSelectPoint={handleSelectPointFromMap}
         onSelectObservation={regobs.handleSelectObservation}

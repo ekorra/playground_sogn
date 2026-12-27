@@ -1,7 +1,7 @@
 ---
 id: task-046
 title: Sist viste kartposisjon i localStorage og smart oppstart (PC vs. mobil)
-status: To Do
+status: Done
 priority: medium
 labels:
   - ux
@@ -32,8 +32,8 @@ Se fullstendig spesifikasjon: `docs/specs/22-siste-posisjon-og-oppstart.md`.
 - **Beskyttet `e2e/`-mappe:** Ikke opprett eller endre filer i `e2e/` uten eksplisitt godkjenning fra brukeren.
 
 ## Acceptance Criteria
-- [ ] `src/lib/preferences/last-position.ts` med `LastMapPosition`-type, streng validering (gyldige `lat`/`lng`/`zoom`-grenser), trygg `localStorage` read/write og ren `shouldFlyToStartupGps(...)`-funksjon (500 m terskel via Haversine)
-- [ ] Integrert i `MapCanvas` / `SogndalMap` slik at PC åpner i sist viste posisjon uten å overstyre delte URL-parametere (`lat`/`lng`/`z`)
-- [ ] Mobil-oppstart kjører stille engangs-GPS kun når GPS-tillatelse allerede er gitt (aldri uoppfordret popup), flytter kartet hvis avvik > 500 m, og avbrytes dersom brukeren allerede har flyttet kartet manuelt
-- [ ] Enhetstester i `tests/unit/last-position.test.ts` (validering, korrupt JSON, URL-prioritet, 500 m terskel og avbrutt GPS ved manuell panorering)
-- [ ] Grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e` (uten endringer i `e2e/`)
+- [x] `src/lib/preferences/last-position.ts` med `LastMapPosition`-type, streng validering (gyldige `lat`/`lng`/`zoom`-grenser), trygg `localStorage` read/write og ren `shouldFlyToStartupGps(...)`-funksjon (500 m terskel via Haversine)
+- [x] Integrert i `MapCanvas` / `SogndalMap` slik at PC åpner i sist viste posisjon uten å overstyre delte URL-parametere (`lat`/`lng`/`z`)
+- [x] Mobil-oppstart kjører stille engangs-GPS kun når GPS-tillatelse allerede er gitt (aldri uoppfordret popup), flytter kartet hvis avvik > 500 m, og avbrytes dersom brukeren allerede har flyttet kartet manuelt
+- [x] Enhetstester i `tests/unit/last-position.test.ts` (validering, korrupt JSON, URL-prioritet, 500 m terskel og avbrutt GPS ved manuell panorering)
+- [x] Grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e` (uten endringer i `e2e/`)

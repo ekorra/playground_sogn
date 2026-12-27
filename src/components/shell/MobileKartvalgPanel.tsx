@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
 import type { BasemapId } from "@/config/map-layers";
@@ -78,7 +79,16 @@ export function MobileKartvalgPanel({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-muted">
-        {sourcesTrigger}
+        <div className="flex flex-wrap items-center gap-3">
+          {sourcesTrigger}
+          <Link
+            href="/roadmap"
+            data-testid="roadmap-link"
+            className="ui-focus-ring rounded-control-sm font-semibold text-ink underline-offset-2 hover:underline"
+          >
+            Veikart
+          </Link>
+        </div>
         {buildInfo ? (
           <span
             data-testid="app-version"

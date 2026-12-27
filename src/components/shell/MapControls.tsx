@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type ReactNode, useEffect, useRef } from "react";
 import type { BasemapId } from "@/config/map-layers";
 import {
@@ -306,8 +307,15 @@ export function MapControls({
                   </p>
                 </details>
 
-                {buildInfo ? (
-                  <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Link
+                    href="/roadmap"
+                    data-testid="roadmap-link"
+                    className="ui-focus-ring rounded-control-sm font-semibold text-ink underline-offset-2 hover:underline"
+                  >
+                    Veikart
+                  </Link>
+                  {buildInfo ? (
                     <span
                       data-testid="app-version"
                       title={[
@@ -321,8 +329,8 @@ export function MapControls({
                       v{buildInfo.version}
                       {buildInfo.shortSha ? ` · ${buildInfo.shortSha}` : ""}
                     </span>
-                  </div>
-                ) : null}
+                  ) : null}
+                </div>
               </div>
             </Card>
           </section>

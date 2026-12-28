@@ -15,7 +15,7 @@ Vise et raskt, mobilvennlig topografisk kart sentrert over **Sogndal** med mulig
    - *Merk:* Kartverket lanserer ny Norgeskart WMTS 7. januar 2027 og vedlikeholder dagens tjeneste til 13. april 2027. URL-er samles derfor i én konfigurasjonsmodul (`src/config/map-layers.ts`).
 2. **NVE Bratthetskart (WMTS, EPSG:3857, `minzoom: 5`, `maxzoom: 16`)** — hentes direkte i nettleser:
    - `https://gis3.nve.no/arcgis/rest/services/wmts/Bratthet_2024/MapServer/tile/{z}/{y}/{x}`
-   - Viser potensielle løsneområder for snøskred i terreng over 27° (klassene 27–30°, 30–35°, 35–40°, 40–45°, >45°).
+   - Viser potensielle løsneområder for snøskred i terreng over 27° (klassene 27–30°, 30–35°, 35–40°, 40–45°, 45–50°, >50°).
 3. **NVE / Varsom Utløpsområder for snøskred – KAST (friluftsferdsel, ikke byggesak/NAKSIN)** — hentes via server-side proxy med caching:
    - Proxy-rute: `GET /api/tiles/nve-runout/{z}/{x}/{y}.png`
    - Oppstrøms kilde: `https://gis3.nve.no/arcgis/rest/services/wmts/Bratthet_med_utlop_2024/MapServer/export` med `layers=show:2,3,4` (`bboxSR=3857`, `imageSR=3857`, `size=256,256`, `format=png32`, `transparent=true`, `f=image`).
@@ -39,7 +39,7 @@ Vise et raskt, mobilvennlig topografisk kart sentrert over **Sogndal** med mulig
   - `layers` (kommaseparert: `steepness`, `runout`, utelates når ingen er aktive)
   - `so` / `ro` (opasitet `0–100` for bratthet/utløp, utelates ved default `70`)
 - **Tegnforklaring (legend)** nederst til venstre vises når bratthetskart og/eller utløpssoner er aktivert:
-  - Bratthet: `27–30°`, `30–35°`, `35–40°`, `40–45°`, `>45°`
+  - Bratthet: `27–30°`, `30–35°`, `35–40°`, `40–45°`, `45–50°`, `>50°` (samme farger som i flisene, `task-054`)
   - Utløpssoner (KAST): Kort utløp (`α = 32°`), Middels utløp (`α = 27°`), Langt utløp (`α = 23°`)
   - Diskret sikkerhetsmerknad og lenke til `varsom.no`
 - **Kildekreditering** (Kartverket, NVE) synlig nederst til høyre i kartet.

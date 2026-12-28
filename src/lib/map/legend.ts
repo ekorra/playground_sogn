@@ -17,7 +17,7 @@ export interface LegendSwatchItem {
   readonly shortLabel: string;
   /** Full etikett på brede skjermer (bevarer bl.a. «27–30°» og «Kort utløp»). */
   readonly fullLabel: string;
-  /** Skjermlesernavn når symboltegnet bør leses ut (f.eks. «mer enn 45°»). */
+  /** Skjermlesernavn når symboltegnet bør leses ut (f.eks. «mer enn 50°»). */
   readonly screenReaderLabel?: string;
 }
 
@@ -30,7 +30,7 @@ export interface LegendEntry {
   readonly unit?: string;
 }
 
-const STEEPNESS_TICKS: readonly string[] = ["27°", "30°", "35°", "40°", "45°"];
+const STEEPNESS_TICKS: readonly string[] = ["27°", "30°", "35°", "40°", "45°", "50°"];
 const RUNOUT_SHORT_LABELS: readonly string[] = ["Kort", "Middels", "Langt"];
 const SNOW_SD_TICKS: readonly string[] = [
   "0",
@@ -96,7 +96,7 @@ export function buildLegendEntries(params: {
         color: item.color,
         shortLabel: STEEPNESS_TICKS[idx] ?? item.label,
         fullLabel: item.label,
-        screenReaderLabel: item.label === ">45°" ? "mer enn 45°" : item.label,
+        screenReaderLabel: item.label === ">50°" ? "mer enn 50°" : item.label,
       })),
     });
   }
@@ -147,10 +147,10 @@ export function getLegendScaleLayout(
       barWidthClass: collapsible ? "min-w-0 flex-1" : "lg:min-w-[276px]",
     };
   }
-  if (swatchCount === 5) {
+  if (swatchCount === 6) {
     return {
-      gridClass: "grid-cols-5",
-      barWidthClass: collapsible ? "min-w-0 flex-1" : "lg:min-w-[260px]",
+      gridClass: "grid-cols-6",
+      barWidthClass: collapsible ? "min-w-0 flex-1" : "lg:min-w-[312px]",
     };
   }
   return {

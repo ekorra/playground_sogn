@@ -14,7 +14,7 @@ import type {
 export const SNOW_POINT_HISTORICAL_TTL_MS = 6 * 60 * 60 * 1000;
 export const SNOW_POINT_CURRENT_TTL_MS = 15 * 60 * 1000;
 const MAX_CACHED_POINTS = 500;
-const UPSTREAM_TIMEOUT_MS = 12_000;
+const UPSTREAM_TIMEOUT_MS = 6_000;
 const DEFAULT_NO_DATA = 65535;
 
 export interface RawGtsResponse {

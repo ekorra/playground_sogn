@@ -45,6 +45,7 @@ Vise oppdatert **skredvarsel fra Varsom** for Sogndal / **Indre Sogn (`RegionId 
 - **Lagrekkefølge (z-order):** Bakgrunnskart → Utløpssoner (KAST) → Bratthetskart → Regobs GeoJSON-punkter/clustere (`getFirstRegobsLayerId`, som inngår i felles `getFirstPointOverlayLayerId` i `SogndalMap` sammen med senere punktlag).
 - **Regobs-kartlag (`regobs-map-layer.ts`, `RegobsDetailPanel`):**
   - Togglebart GeoJSON-punktlag med clustering (`clusterMaxZoom: 12`, `clusterRadius: 42`) og kategorifarger. Cluster-tallslag legges kun til når kartstilen har `glyphs`.
+  - **Alder vises som gjennomsiktighet (`task-055`, `src/lib/avalanche/observation-age.ts`):** Fargen viser fortsatt type, mens dekkevnen avtar jevnt fra 100 % (ny) til 55 % (3 døgn) og 25 % (7 døgn eller eldre). Alderen er absolutt og uavhengig av valgt tidsrom. En klynge følger sin nyeste observasjon. Listen og detaljvisningen tones ikke ned, og en kort forklaring står under «Tidsrom».
   - Filter for tidsrom (**Siste 24t / 3 dager / 7 dager**) og observasjonstype (**Alle / Snøskredaktivitet / Faretegn / Snødekke / Vær / Generelt**), med tom-tilstand «Prøv 7 dager» når det er 0 treff.
   - Klikk på observasjon (i kartet eller direkte i listen) åpner detaljvisning med sammendrag, strukturerte detaljer, bilder (med fotograf/copyright), observatørkreditering og lenke til `https://www.regobs.no/Registration/{regId}`.
 - **Alltid synlig ansvarsfraskrivelse:** *Alltid sjekk offisielt varsel på varsom.no og gjør egne vurderinger i fjellet.*

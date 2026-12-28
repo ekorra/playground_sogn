@@ -554,6 +554,9 @@ export function AvalancheTheme({
                   }
                   fullWidth
                 />
+                <p className="text-xs text-muted">
+                  Eldre observasjoner er mer gjennomsiktige i kartet.
+                </p>
               </div>
 
               <fieldset className="space-y-1.5">

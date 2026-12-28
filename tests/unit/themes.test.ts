@@ -87,6 +87,8 @@ describe("themes config and desktop shell contracts", () => {
       "src/components/vegvesen/VegvesenWeatherDetailPanel.tsx",
       "src/components/vegvesen/CameraModal.tsx",
       "src/components/AuthStatus.tsx",
+      "src/components/auth/AuthProvider.tsx",
+      "src/components/shell/AboutDialog.tsx",
       "src/hooks/useStations.ts",
       "src/app/dev/ui/UiShowcase.tsx",
     ];

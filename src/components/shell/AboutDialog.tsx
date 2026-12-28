@@ -94,6 +94,16 @@ export function AboutDialog({
           {AVALANCHE_DISCLAIMER}
         </p>
 
+        <section className="space-y-1.5 border-t border-line pt-3" aria-label="Personvern og lagring">
+          <h3 className="text-sm font-bold text-ink">Personvern og lagring</h3>
+          <p className="text-[13px] leading-snug text-muted">
+            Uten innlogging lagres kartpreferanser, favoritter og skiruter kun
+            lokalt i nettleseren din. Logger du inn, lagres konto og
+            synkroniserte data i databasen, og du kan slette alt når som helst
+            fra konto-panelet.
+          </p>
+        </section>
+
         {hasCommunityLinks ? (
           <section className="space-y-2 border-t border-line pt-3" aria-label="Bidra og støtte">
             <h3 className="text-sm font-bold text-ink">

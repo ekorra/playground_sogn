@@ -1,6 +1,6 @@
 # Spec 19: «Om»-dialog og opprydding av kilder
 
-**Status:** Godkjent og implementert (`task-041`)
+**Status:** Godkjent og implementert (`task-041`, støttelenke i `task-059`)
 
 ## Mål
 Frigjøre mer kartflate ved å fjerne den faste `MapAttribution`-linjen nederst på kartet (web) og den flytende `Kilder`-knappen over arket (mobil), og samle kilder, ansvarsfraskrivelse, veikart/versjon og fremtidige lenker for tilbakemelding og *Buy me a coffee* i en felles **Om**-dialog.
@@ -14,7 +14,9 @@ Felles tilgjengelig modal (`role="dialog"`, `aria-modal="true"`, `aria-label="Om
 1. Kort introduksjon om Playground Sogn (`ABOUT_CONFIG.tagline`).
 2. **Kilder og kreditering:** Gjenbruker `<MapAttribution positioning="inline" showTerrainAttribution={showTerrainAttribution} />` (inkl. `Kartverket`, `Stedsnavn: © Kartverket`, `NVE / Varsom`, `seNorge`, `Regobs`, `MET Norway`, `Statens vegvesen`, og `Mapzen / AWS Open Data` når 3D eller skygge er på).
 3. **Ansvarsfraskrivelse:** `AVALANCHE_DISCLAIMER`.
-4. **Bidra & støtte (klargjort for senere):** Vises kun når gyldig `https://`-URL er konfigurert i `src/config/about.ts` (`NEXT_PUBLIC_FEEDBACK_URL` / `NEXT_PUBLIC_SUPPORT_URL`), slik at ingen døde knapper vises før URL-er er satt.
+4. **Bidra & støtte:** Styres fra `src/config/about.ts`, og kun gyldige `https://`-URL-er vises.
+   - **Buy me a coffee (`task-059`):** Lenker til `DEFAULT_SUPPORT_URL` (`https://buymeacoffee.com/ekorra`) i ny fane. Kan overstyres med `NEXT_PUBLIC_SUPPORT_URL` ved bygging, eller skjules ved å sette den tom. Kun vanlig lenke: ingen script, bilder eller sporing fra Buy Me a Coffee. Tips er frivillig og gir ingen ekstra funksjoner.
+   - **Tilbakemelding:** Vises først når `NEXT_PUBLIC_FEEDBACK_URL` er satt.
 5. **Prosjekt & versjon:** Lenke til `Veikart` (`/roadmap`) og visning av versjonsmerke (`data-testid="about-app-version"` når `buildInfo` er tilgjengelig).
 
 ## 3. Opprydding på kartet og i mobilarket

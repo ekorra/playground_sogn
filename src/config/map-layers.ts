@@ -118,23 +118,27 @@ export const OVERLAY_LAYERS: Record<OverlayLayerId, OverlayLayerConfig> = {
 export const OVERLAY_ORDER: readonly OverlayLayerId[] = ["steepness", "runout"];
 
 /**
- * Fargeklasser for bratthetskart (NVE / Varsom).
+ * Fargeklasser for bratthetskart (NVE `Bratthet_2024`).
+ * Fargene må være identiske med pikselfargene i flisene. Gradklassene er dokumentert på
+ * https://hjelp.ut.no/hc/no/articles/360011554920-Om-Bratthet-og-utløpsområdekart
  */
 export const STEEPNESS_LEGEND: readonly LegendItem[] = [
-  { label: "27–30°", detail: "Nær løsnegrense", color: "#55aa00" },
+  { label: "27–30°", detail: "Nær løsnegrense", color: "#38a800" },
   { label: "30–35°", detail: "Flakskred mulig", color: "#ffff00" },
   { label: "35–40°", detail: "Svært utsatt", color: "#ffaa00" },
-  { label: "40–45°", detail: "Ekstremt bratt", color: "#ff0000" },
-  { label: ">45°", detail: "Svært bratt / løssnø", color: "#aa00aa" },
+  { label: "40–45°", detail: "Ekstremt bratt", color: "#ff5500" },
+  { label: "45–50°", detail: "Ekstremt bratt", color: "#ff0000" },
+  { label: ">50°", detail: "Svært bratt / løssnø", color: "#730000" },
 ];
 
 /**
  * Fargeklasser for utløpsområder (NVE KAST — alfavinkelmodellen).
+ * Fargene må være identiske med pikselfargene i `Bratthet_med_utlop_2024` (lag 2, 3 og 4).
  */
 export const RUNOUT_LEGEND: readonly LegendItem[] = [
-  { label: "Kort utløp", detail: "α = 32°", color: "#3b82f6" },
-  { label: "Middels utløp", detail: "α = 27°", color: "#2563eb" },
-  { label: "Langt utløp", detail: "α = 23° (95 %)", color: "#1e3a8a" },
+  { label: "Kort utløp", detail: "α = 32°", color: "#004da8" },
+  { label: "Middels utløp", detail: "α = 27°", color: "#4c9bff" },
+  { label: "Langt utløp", detail: "α = 23° (95 %)", color: "#9ab1e6" },
 ];
 
 export function isBasemapId(value: string): value is BasemapId {

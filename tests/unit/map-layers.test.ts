@@ -39,11 +39,22 @@ describe("map-layers config", () => {
   });
 
   it("provides legends for steepness and KAST runout classes", () => {
-    expect(STEEPNESS_LEGEND.length).toBe(5);
+    expect(STEEPNESS_LEGEND.map((item) => item.color)).toEqual([
+      "#38a800",
+      "#ffff00",
+      "#ffaa00",
+      "#ff5500",
+      "#ff0000",
+      "#730000",
+    ]);
     expect(STEEPNESS_LEGEND[0].label).toBe("27–30°");
-    expect(STEEPNESS_LEGEND[4].label).toBe(">45°");
+    expect(STEEPNESS_LEGEND[5].label).toBe(">50°");
 
-    expect(RUNOUT_LEGEND.length).toBe(3);
+    expect(RUNOUT_LEGEND.map((item) => item.color)).toEqual([
+      "#004da8",
+      "#4c9bff",
+      "#9ab1e6",
+    ]);
     expect(RUNOUT_LEGEND.map((item) => item.label)).toEqual([
       "Kort utløp",
       "Middels utløp",

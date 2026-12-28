@@ -16,7 +16,7 @@ describe("legend pure builder", () => {
     ).toEqual([]);
   });
 
-  it("builds steepness scale preserving desktop intervals, mobile ticks, and >45° screen reader label", () => {
+  it("builds steepness scale preserving desktop intervals, mobile ticks, and >50° screen reader label", () => {
     const [entry] = buildLegendEntries({
       activeLayers: ["steepness"],
       snowEnabled: false,
@@ -32,15 +32,17 @@ describe("legend pure builder", () => {
       "35°",
       "40°",
       "45°",
+      "50°",
     ]);
     expect(entry.swatches.map((s) => s.fullLabel)).toEqual([
       "27–30°",
       "30–35°",
       "35–40°",
       "40–45°",
-      ">45°",
+      "45–50°",
+      ">50°",
     ]);
-    expect(entry.swatches[4]?.screenReaderLabel).toBe("mer enn 45°");
+    expect(entry.swatches[5]?.screenReaderLabel).toBe("mer enn 50°");
   });
 
   it("builds runout scale with short mobile words and full desktop labels", () => {
@@ -122,7 +124,7 @@ describe("legend layout helpers", () => {
 
   it("uses spacious desktop minimum widths (>=260px) and avoids rigid min-w on collapsible layout", () => {
     const desktopRunout = getLegendScaleLayout(3, false);
-    const desktopSteepness = getLegendScaleLayout(5, false);
+    const desktopSteepness = getLegendScaleLayout(6, false);
     const desktopSnow = getLegendScaleLayout(8, false);
 
     expect(desktopRunout).toEqual({
@@ -130,8 +132,8 @@ describe("legend layout helpers", () => {
       barWidthClass: "lg:min-w-[276px]",
     });
     expect(desktopSteepness).toEqual({
-      gridClass: "grid-cols-5",
-      barWidthClass: "lg:min-w-[260px]",
+      gridClass: "grid-cols-6",
+      barWidthClass: "lg:min-w-[312px]",
     });
     expect(desktopSnow).toEqual({
       gridClass: "grid-cols-8",
@@ -144,7 +146,7 @@ describe("legend layout helpers", () => {
       expect(Number(match?.[1])).toBeGreaterThanOrEqual(260);
     }
 
-    for (const count of [3, 5, 8]) {
+    for (const count of [3, 6, 8]) {
       const mobileLayout = getLegendScaleLayout(count, true);
       expect(mobileLayout.gridClass).toBe(`grid-cols-${count}`);
       expect(mobileLayout.barWidthClass).toBe("min-w-0 flex-1");

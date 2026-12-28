@@ -1,6 +1,6 @@
 "use client";
 
-import { type Dispatch, type FormEvent, useId, useState } from "react";
+import { type Dispatch, type FormEvent, useId, useRef, useState } from "react";
 import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
 import { FEATURES } from "@/config/features";
 import { IconButton } from "@/components/ui/IconButton";
@@ -15,6 +15,13 @@ import {
   type SavedRoute,
 } from "@/lib/preferences/routes";
 import type { RouteEditorAction, RouteEditorState } from "@/lib/routes/editor";
+import {
+  GPX_MIME_TYPE,
+  buildGpx,
+  gpxFileName,
+  type RouteContent,
+} from "@/lib/routes/gpx";
+import { buildShareLink } from "@/lib/routes/share-link";
 import { joinClasses } from "@/lib/ui/primitives";
 
 export interface RoutesPanelProps {
@@ -22,6 +29,9 @@ export interface RoutesPanelProps {
   readonly shownRouteId: string | null;
   readonly deletedRoute: SavedRoute | null;
   readonly error: string | null;
+  readonly notice: string | null;
+  /** Rute fra en delt lenke. Den er ikke lagret. */
+  readonly sharedRoute: RouteContent | null;
   readonly editor: RouteEditorState;
   readonly dispatch: Dispatch<RouteEditorAction>;
   readonly onStart: (route?: SavedRoute) => void;
@@ -33,6 +43,9 @@ export interface RoutesPanelProps {
   readonly onUndoDelete: () => void;
   readonly onShow: (route: SavedRoute) => void;
   readonly onClose: () => void;
+  readonly onImport: (file: File) => void;
+  readonly onSaveShared: () => void;
+  readonly onCloseShared: () => void;
 }
 
 const BUTTON_BASE =
@@ -97,10 +110,14 @@ function NameForm({
 function DrawingTools({
   editor,
   error,
+  sharedRoute,
   dispatch,
   onSave,
   onCancel,
-}: Pick<RoutesPanelProps, "editor" | "error" | "dispatch" | "onSave" | "onCancel">) {
+}: Pick<
+  RoutesPanelProps,
+  "editor" | "error" | "sharedRoute" | "dispatch" | "onSave" | "onCancel"
+>) {
   const [step, setStep] = useState<"draw" | "name" | "confirmCancel">("draw");
   const { points, selectedIndex, editingId, name, restored } = editor;
   const full = points.length >= ROUTE_MAX_POINTS;
@@ -138,6 +155,11 @@ function DrawingTools({
       </div>
 
       {error ? <StatusNote tone="error">{error}</StatusNote> : null}
+      {sharedRoute ? (
+        <p role="status" className="text-sm leading-snug text-ink">
+          Den delte ruta vises når du har lagret eller avbrutt denne.
+        </p>
+      ) : null}
 
       {step === "name" ? (
         <NameForm initialName={name} onSubmit={onSave} onCancel={() => setStep("draw")} />
@@ -219,6 +241,125 @@ function DrawingTools({
   );
 }
 
+function downloadGpx(route: RouteContent): void {
+  const url = URL.createObjectURL(new Blob([buildGpx(route)], { type: GPX_MIME_TYPE }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = gpxFileName(route.name);
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Safari leser fila etter klikket.
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+function ShareTools({ route }: { readonly route: SavedRoute }) {
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const link = buildShareLink(window.location.origin, route);
+  const canShare = typeof navigator.share === "function";
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(link ?? "");
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
+  };
+
+  return (
+    <div data-testid="route-share-tools" className="space-y-2 px-3 pb-3">
+      <p className="text-[13px] leading-snug text-muted">
+        {link
+          ? "Alle som har lenken, kan se ruta."
+          : "Ruta er for lang til å deles som lenke. Last ned GPX-fila og send den i stedet."}
+        {link && !FEATURES.ruter.released
+          ? " Under testing må mottakeren også ha slått på ruter."
+          : ""}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {link && canShare ? (
+          <button
+            type="button"
+            onClick={() => {
+              // Avbrutt deling er ikke en feil.
+              navigator.share({ title: route.name, url: link }).catch(() => {});
+            }}
+            className={PRIMARY}
+          >
+            Del lenke
+          </button>
+        ) : null}
+        {link ? (
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            className={canShare ? SECONDARY : PRIMARY}
+          >
+            Kopier lenke
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => downloadGpx(route)}
+          className={link ? SECONDARY : PRIMARY}
+        >
+          Last ned GPX
+        </button>
+      </div>
+      <p role="status" className="text-[13px] text-ink empty:hidden">
+        {copyState === "copied" ? "Lenken er kopiert." : null}
+        {copyState === "failed" ? "Lenken ble ikke kopiert. Kopier den herfra:" : null}
+      </p>
+      {copyState === "failed" && link ? (
+        <input
+          type="text"
+          readOnly
+          aria-label="Lenke til ruta"
+          value={link}
+          onFocus={(event) => event.target.select()}
+          className="ui-focus-ring min-h-11 w-full rounded-control border border-outline bg-surface px-3 text-base text-ink lg:min-h-10 lg:text-sm"
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function SharedRoutePreview({
+  route,
+  error,
+  onSave,
+  onClose,
+}: {
+  readonly route: RouteContent;
+  readonly error: string | null;
+  readonly onSave: () => void;
+  readonly onClose: () => void;
+}) {
+  return (
+    <div data-testid="shared-route-preview" className="space-y-3">
+      <div>
+        <p className="text-[13px] font-semibold text-muted">Delt rute</p>
+        <h2 className="break-words text-base font-bold text-ink">{route.name}</h2>
+        <p className="text-sm text-muted">{formatLength(route.points)}</p>
+      </div>
+      {error ? <StatusNote tone="error">{error}</StatusNote> : null}
+      <p className="text-sm text-ink">Ruta er ikke lagret hos deg ennå.</p>
+      <div className="flex gap-2">
+        <button type="button" onClick={onClose} className={SECONDARY}>
+          Lukk
+        </button>
+        <button type="button" onClick={onSave} className={`${PRIMARY} flex-1`}>
+          Lagre i mine ruter
+        </button>
+      </div>
+      <p className="border-t border-line pt-3 text-[13px] leading-snug text-muted">
+        {AVALANCHE_DISCLAIMER}
+      </p>
+    </div>
+  );
+}
+
 function RouteRow({
   route,
   shown,
@@ -231,6 +372,7 @@ function RouteRow({
   readonly shown: boolean;
 } & Pick<RoutesPanelProps, "onShow" | "onStart" | "onRename" | "onDelete">) {
   const [renaming, setRenaming] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   if (renaming) {
     return (
@@ -281,6 +423,15 @@ function RouteRow({
         </button>
         <button
           type="button"
+          aria-label={`Del ${route.name}`}
+          aria-expanded={sharing}
+          onClick={() => setSharing(!sharing)}
+          className={action}
+        >
+          Del
+        </button>
+        <button
+          type="button"
           aria-label={`Gi nytt navn til ${route.name}`}
           onClick={() => setRenaming(true)}
           className={action}
@@ -296,6 +447,7 @@ function RouteRow({
           Slett
         </button>
       </div>
+      {sharing ? <ShareTools route={route} /> : null}
     </li>
   );
 }
@@ -306,6 +458,8 @@ export function RoutesPanel({
   shownRouteId,
   deletedRoute,
   error,
+  notice,
+  sharedRoute,
   editor,
   dispatch,
   onStart,
@@ -316,15 +470,32 @@ export function RoutesPanel({
   onUndoDelete,
   onShow,
   onClose,
+  onImport,
+  onSaveShared,
+  onCloseShared,
 }: RoutesPanelProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   if (editor.active) {
     return (
       <DrawingTools
         editor={editor}
         error={error}
+        sharedRoute={sharedRoute}
         dispatch={dispatch}
         onSave={onSave}
         onCancel={onCancel}
+      />
+    );
+  }
+
+  if (sharedRoute) {
+    return (
+      <SharedRoutePreview
+        route={sharedRoute}
+        error={error}
+        onSave={onSaveShared}
+        onClose={onCloseShared}
       />
     );
   }
@@ -349,9 +520,38 @@ export function RoutesPanel({
 
       {error ? <StatusNote tone="error">{error}</StatusNote> : null}
 
-      <button type="button" onClick={() => onStart()} className={`${PRIMARY} w-full`}>
-        Tegn ny rute
-      </button>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => onStart()} className={`${PRIMARY} flex-1`}>
+          Tegn ny rute
+        </button>
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className={SECONDARY}
+        >
+          Importer GPX
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          // Mobiler kjenner sjelden igjen .gpx, så generelle filtyper må også kunne velges.
+          accept=".gpx,application/gpx+xml,application/xml,text/xml,application/octet-stream"
+          aria-label="Velg GPX-fil"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            // Samme fil skal kunne velges på nytt.
+            event.target.value = "";
+            if (file) onImport(file);
+          }}
+        />
+      </div>
+
+      {notice ? (
+        <p role="status" className="rounded-control bg-fill px-3 py-2 text-sm text-ink">
+          {notice}
+        </p>
+      ) : null}
 
       {deletedRoute ? (
         <div
@@ -385,6 +585,7 @@ export function RoutesPanel({
 
       <p className="text-[13px] leading-snug text-muted">
         Rutene er bare lagret i denne nettleseren.
+        {routes.length > 0 ? " Ta vare på en rute som GPX-fil under «Del»." : ""}
       </p>
       <p className="border-t border-line pt-3 text-[13px] leading-snug text-muted">
         {AVALANCHE_DISCLAIMER}

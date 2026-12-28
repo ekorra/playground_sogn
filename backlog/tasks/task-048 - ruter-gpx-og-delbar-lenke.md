@@ -1,7 +1,7 @@
 ---
 id: task-048
 title: GPX-eksport, GPX-import og delbar lenke for skiruter
-status: To Do
+status: Done
 priority: high
 labels:
   - ux
@@ -22,9 +22,9 @@ Se fullstendig spesifikasjon: `docs/specs/23-ruter-tegning-og-lagring.md` (del 4
 - Ikke sett `roadmap: true` før funksjonen slippes.
 
 ## Acceptance Criteria
-- [ ] En rute kan eksporteres som gyldig GPX 1.1 og importeres igjen med samme navn og punkter
-- [ ] Import støtter `<trk>` og `<rte>`, forenkler lange spor med beskjed og avviser ugyldige filer uten å endre lagrede ruter
-- [ ] Delbar lenke viser ruta som forhåndsvisning og lagrer den først når mottakeren velger det
-- [ ] For lange lenker lages ikke, og brukeren tilbys GPX i stedet
-- [ ] Ødelagte lenker gir en forståelig melding og et kart som virker
-- [ ] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`
+- [x] En rute kan eksporteres som gyldig GPX 1.1 og importeres igjen med samme navn og punkter
+- [x] Import støtter `<trk>` og `<rte>`, forenkler lange spor med beskjed og avviser ugyldige filer uten å endre lagrede ruter
+- [x] Delbar lenke viser ruta som forhåndsvisning og lagrer den først når mottakeren velger det
+- [x] For lange lenker lages ikke, og brukeren tilbys GPX i stedet
+- [x] Ødelagte lenker gir en forståelig melding og et kart som virker
+- [x] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`

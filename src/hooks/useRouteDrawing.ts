@@ -31,11 +31,12 @@ const TOUCH_DRAG_THRESHOLD_PX = 8;
 const CLICK_AFTER_DRAG_MS = 350;
 
 interface UseRouteDrawingParams {
-  readonly enabled: boolean;
+  /** Utkastet hentes fram første gang denne er sann. */
+  readonly canRestoreDraft: boolean;
   readonly mapRef: RefObject<maplibregl.Map | null>;
   readonly mapLoaded: boolean;
-  /** Lagret rute som vises når det ikke tegnes. */
-  readonly shownRoute: SavedRoute | null;
+  /** Rute som vises når det ikke tegnes. */
+  readonly shownPoints: readonly RoutePoint[] | null;
   readonly onDraftRestored: () => void;
 }
 
@@ -74,10 +75,10 @@ function persistDraft(draft: Parameters<typeof saveRouteDraft>[1]): void {
 
 /** Tegnemodus for ruter: klikk, dra, tastatur, utkast og kartlag (Spec 23, del 3). */
 export function useRouteDrawing({
-  enabled,
+  canRestoreDraft,
   mapRef,
   mapLoaded,
-  shownRoute,
+  shownPoints,
   onDraftRestored,
 }: UseRouteDrawingParams) {
   const [editor, dispatch] = useReducer(routeEditorReducer, IDLE_ROUTE_EDITOR);
@@ -94,7 +95,7 @@ export function useRouteDrawing({
   }, [editor]);
 
   useEffect(() => {
-    if (!enabled || restoreCheckedRef.current) return;
+    if (!canRestoreDraft || restoreCheckedRef.current) return;
     restoreCheckedRef.current = true;
     let draft: ReturnType<typeof loadRouteDraft> = null;
     try {
@@ -105,7 +106,7 @@ export function useRouteDrawing({
     if (!draft) return;
     dispatch({ type: "restore", draft });
     onDraftRestored();
-  }, [enabled, onDraftRestored]);
+  }, [canRestoreDraft, onDraftRestored]);
 
   // Utkastet lagres etter hver endring. `stop` fjerner det (se `stopDrawing`).
   useEffect(() => {
@@ -125,12 +126,12 @@ export function useRouteDrawing({
             screen: projectPoints(map, points),
             minSegment: hitOptions.minSegment,
           }
-        : shownRoute
-          ? { points: shownRoute.points, editing: false, selectedIndex: null }
+        : shownPoints
+          ? { points: shownPoints, editing: false, selectedIndex: null }
           : null;
       syncRouteMapLayer(map, data, getFirstMarkerLayerId(map));
     },
-    [mapRef, mapLoaded, active, shownRoute, hitOptions],
+    [mapRef, mapLoaded, active, shownPoints, hitOptions],
   );
 
   useEffect(() => {

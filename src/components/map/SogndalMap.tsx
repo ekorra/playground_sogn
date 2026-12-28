@@ -373,11 +373,17 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     handleChangeDragMode("pan");
     showSheet("low");
   }, [clear, stopOrbitSweep, handleChangeDragMode, showSheet]);
+  const handleSharedRouteOpened = useCallback(() => {
+    // Ruta bestemmer utsnittet, på samme måte som en posisjon i URL-en.
+    urlHadPositionRef.current = true;
+  }, []);
   const routePlanner = useRoutePlanner({
     mapRef,
     mapLoaded,
+    isDesktop,
     onOpenList: handleOpenRouteList,
     onOpenDrawing: handleOpenRouteDrawing,
+    onSharedRouteOpened: handleSharedRouteOpened,
   });
   const routesControl: RoutesControlProps | null = routePlanner.enabled
     ? {

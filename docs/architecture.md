@@ -57,7 +57,7 @@ playground_sogn/
 │   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er, temaer, places, DAY_STRIP_REFERENCE_SPOT_ID)
 │   ├── db/                   # Drizzle ORM skjema, klient og migreringskjører
 │   ├── hooks/                # Kart-, skall- og datahooks (useSelectedDay, useDayStripSnow, useAvalancheForecast, usePointDetails, useMyLocation, useMediaQuery, useVisualViewport, useMobileShellState, useMapSelection, useMapViewState, useSnowLayer, useRegobs, useCameras, useRoadWeather, useStations, useTerrain3D, useTodayOslo, useBuildInfo, useFeature, useRoutes, useRouteDrawing, useRoutePlanner)
-│   ├── lib/                  # Felles hjelpere (cache m/valgfri LRU maxEntries, places/search, geolocation/tracker, auth/JWT, day-strip, point-card, avalanche/elevation-match, avalanche/expositions, kartlagrekkefølge, orbit-drag, routes/editor og routes/route-map-layer, URL-tilstand inkl. dag=, ui/sheet, fetch med retry)
+│   ├── lib/                  # Felles hjelpere (cache m/valgfri LRU maxEntries, places/search, geolocation/tracker, auth/JWT, day-strip, point-card, avalanche/elevation-match, avalanche/expositions, kartlagrekkefølge, orbit-drag, routes/ (editor, route-map-layer, gpx, share-link, simplify), URL-tilstand inkl. dag=, ui/sheet, fetch med retry)
 │   └── types/                # Delte TypeScript-typer/kontrakter (inkl. felles MapSelection)
 ├── drizzle/                  # Versjonerte SQL-migreringer (PostGIS + tabeller)
 ├── scripts/                  # Drift- og seed-scripts (med prod-guardrails)

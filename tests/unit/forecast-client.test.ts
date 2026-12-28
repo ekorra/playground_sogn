@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  DIRECT_FALLBACK_DELAY_MS,
-  loadAvalancheForecast,
-} from "@/lib/avalanche/forecast-client";
+import { loadAvalancheForecast } from "@/lib/avalanche/forecast-client";
 import { normalizeVarsomForecastList } from "@/lib/avalanche/varsom";
+import { DIRECT_FALLBACK_DELAY_MS } from "@/lib/direct-fallback";
 
 const NOW = new Date("2026-12-23T11:00:00Z");
 

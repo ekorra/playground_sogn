@@ -26,7 +26,7 @@ Vise oppdatert **skredvarsel fra Varsom** for Sogndal / **Indre Sogn (`RegionId 
    - Lisens / kreditering: NLOD / CC BY 4.0 — *Observasjoner fra Varsom Regobs (regobs.no)* samt observatør (`NickName`), kompetansenivå, gruppe og evt. fotograf/copyright.
 
 ## API-endepunkter (server-side proxy)
-> Skredvarselet har en reserveløsning i nettleseren når serveren ikke får svar fra Varsom, se [Spec 25](25-skredvarsel-reserve-fra-nettleser.md).
+> Skredvarsel og Regobs har en reserveløsning i nettleseren når serveren ikke får svar, se [Spec 25](25-skredvarsel-reserve-fra-nettleser.md).
 
 - `GET /api/avalanche/forecast?regionId=<3001..3099>`
   - Standard `regionId`: `3029` (Indre Sogn). Ugyldig verdi gir `400` med `Cache-Control: no-store`.

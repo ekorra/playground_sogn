@@ -40,7 +40,7 @@ Disse hentes direkte fra brukerens nettleser for å spare Cloud Run-båndbredde 
 - **Kartverket WMTS** og **NVE `Bratthet_2024`**: statiske, ferdigcachede kartfliser.
 - **Statens vegvesen stillbilder** (`https://kamera.atlas.vegvesen.no/api/images/{cameraId}`): mangler `ETag`/`Last-Modified`, lastes direkte med `referrerPolicy="no-referrer"` og monotont `?cacheBuster=` ved manuell oppdatering.
 - **Lokale webkameraer** (`src/config/local-cameras.ts`): lastes direkte med `referrerPolicy="no-referrer"` og automatisk fallback til `"link-only"` ved feil.
-- **Skredvarsel (kun som reserve)**: `src/lib/avalanche/forecast-client.ts` spør Varsom direkte når `/api/avalanche/forecast` feiler, svarer `STALE` eller bruker mer enn 2,5 s (se [Spec 25](specs/25-skredvarsel-reserve-fra-nettleser.md)).
+- **Skredvarsel og Regobs-observasjoner (kun som reserve)**: `src/lib/direct-fallback.ts` spør Varsom eller Regobs direkte når serverruten feiler, svarer `STALE` eller bruker mer enn 2,5 s (se [Spec 25](specs/25-skredvarsel-reserve-fra-nettleser.md)).
 - **Regobs-bilder**: `https://`-URL-er lastes direkte i nettleser med `referrerPolicy="no-referrer"`.
 
 ## 4. Feillogging i produksjon

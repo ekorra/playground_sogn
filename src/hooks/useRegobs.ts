@@ -10,6 +10,7 @@ import {
 } from "react";
 import type maplibregl from "maplibre-gl";
 import { REGOBS_DEFAULT_DAYS } from "@/config/avalanche";
+import { loadRegobsObservations } from "@/lib/avalanche/observations-client";
 import {
   REGOBS_SOURCE_ID,
   syncRegobsMapLayer,
@@ -123,16 +124,8 @@ export function useRegobs({
     setRegobsLoading(true);
     setRegobsError(null);
 
-    fetch(`/api/avalanche/observations?days=${regobsDays}`, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        const json = (await response.json()) as RegobsObservationsResponse;
-        setRegobsData(json);
-      })
+    loadRegobsObservations(regobsDays, { signal: controller.signal })
+      .then(setRegobsData)
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") {
           return;

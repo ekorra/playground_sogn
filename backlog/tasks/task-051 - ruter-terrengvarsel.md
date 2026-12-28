@@ -19,7 +19,7 @@ Varsle brukeren når ruta går gjennom terreng på 30° eller brattere, eller gj
 Se fullstendig spesifikasjon: `docs/specs/23-ruter-tegning-og-lagring.md` (del 7).
 
 ## Implementation Notes
-- NVE-flisene kan leses i nettleseren, og fargene står i Spec 23, del 7. Bekreft gradklassene mot NVEs dokumentasjon.
+- NVE-flisene kan leses i nettleseren, og fargene står i Spec 23, del 7.
 - Bruk aldri trygghetsord, heller ikke når ruta ikke har treff.
 - Ikke sett `roadmap: true` før funksjonen slippes.
 

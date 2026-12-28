@@ -1,0 +1,161 @@
+import type maplibregl from "maplibre-gl";
+import type { RoutePoint } from "@/lib/preferences/routes";
+import type { ScreenPoint } from "@/lib/routes/editor";
+
+export const ROUTE_SOURCE_ID = "route-source";
+export const ROUTE_CASING_LAYER_ID = "route-casing-layer";
+export const ROUTE_LINE_LAYER_ID = "route-line-layer";
+export const ROUTE_MIDPOINT_LAYER_ID = "route-midpoint-layer";
+export const ROUTE_POINT_LAYER_ID = "route-point-layer";
+
+/** Magenta finnes ikke i bratthets-, utløps- eller snøskalaene. */
+export const ROUTE_COLOR = "#c4007a";
+const CASING_COLOR = "#ffffff";
+
+type GeoJsonData = Exclude<Parameters<maplibregl.GeoJSONSource["setData"]>[0], string>;
+
+export interface RouteMapData {
+  readonly points: readonly RoutePoint[];
+  /** Viser punkter og midtpunkter som kan dras. */
+  readonly editing: boolean;
+  readonly selectedIndex: number | null;
+  /** Skjermposisjoner, brukt til å utelate midtpunkter på korte linjestykker. */
+  readonly screen?: readonly ScreenPoint[];
+  readonly minSegment?: number;
+}
+
+/** Laveste rutelag, slik at raster-overlegg alltid kan legges under ruta. */
+export function getFirstRouteLayerId(map: maplibregl.Map): string | undefined {
+  return map.getLayer(ROUTE_CASING_LAYER_ID) ? ROUTE_CASING_LAYER_ID : undefined;
+}
+
+export function buildRouteGeoJson({
+  points,
+  editing,
+  selectedIndex,
+  screen,
+  minSegment = 0,
+}: RouteMapData): GeoJsonData {
+  const point = (lng: number, lat: number, properties: Record<string, unknown>) => ({
+    type: "Feature" as const,
+    properties,
+    geometry: { type: "Point" as const, coordinates: [lng, lat] },
+  });
+  const line = {
+    type: "Feature" as const,
+    properties: { kind: "line" },
+    geometry: {
+      type: "LineString" as const,
+      coordinates: points.map((p) => [p.lng, p.lat]),
+    },
+  };
+  const last = points.length - 1;
+  const vertices = points
+    .map((p, i) =>
+      point(p.lng, p.lat, {
+        kind: "vertex",
+        end: i === 0 ? "start" : i === last ? "end" : "none",
+        selected: i === selectedIndex,
+      }),
+    )
+    .filter((_, i) => editing || i === 0 || i === last);
+  const midpoints = !editing
+    ? []
+    : points.slice(1).flatMap((p, i) => {
+        const a = screen?.[i];
+        const b = screen?.[i + 1];
+        if (a && b && Math.hypot(b.x - a.x, b.y - a.y) < minSegment) return [];
+        const prev = points[i];
+        return [
+          point((p.lng + prev.lng) / 2, (p.lat + prev.lat) / 2, { kind: "midpoint" }),
+        ];
+      });
+  return {
+    type: "FeatureCollection",
+    features: [...(points.length > 1 ? [line] : []), ...midpoints, ...vertices],
+  };
+}
+
+/** Oppretter lagene ved behov og oppdaterer ruta. `null` tømmer den. */
+export function syncRouteMapLayer(
+  map: maplibregl.Map,
+  data: RouteMapData | null,
+  beforeLayerId: string | undefined,
+): void {
+  const geojson = buildRouteGeoJson(
+    data ?? { points: [], editing: false, selectedIndex: null },
+  );
+  const source = map.getSource(ROUTE_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+  if (source) {
+    source.setData(geojson);
+    return;
+  }
+  if (!data) return;
+
+  map.addSource(ROUTE_SOURCE_ID, { type: "geojson", data: geojson });
+  const layout = { "line-cap": "round", "line-join": "round" } as const;
+  map.addLayer(
+    {
+      id: ROUTE_CASING_LAYER_ID,
+      type: "line",
+      source: ROUTE_SOURCE_ID,
+      filter: ["==", ["get", "kind"], "line"],
+      layout,
+      paint: { "line-color": CASING_COLOR, "line-width": 8 },
+    },
+    beforeLayerId,
+  );
+  map.addLayer(
+    {
+      id: ROUTE_LINE_LAYER_ID,
+      type: "line",
+      source: ROUTE_SOURCE_ID,
+      filter: ["==", ["get", "kind"], "line"],
+      layout,
+      paint: { "line-color": ROUTE_COLOR, "line-width": 4 },
+    },
+    beforeLayerId,
+  );
+  map.addLayer(
+    {
+      id: ROUTE_MIDPOINT_LAYER_ID,
+      type: "circle",
+      source: ROUTE_SOURCE_ID,
+      filter: ["==", ["get", "kind"], "midpoint"],
+      paint: {
+        "circle-radius": 5,
+        "circle-color": CASING_COLOR,
+        "circle-stroke-color": ROUTE_COLOR,
+        "circle-stroke-width": 1.5,
+      },
+    },
+    beforeLayerId,
+  );
+  map.addLayer(
+    {
+      id: ROUTE_POINT_LAYER_ID,
+      type: "circle",
+      source: ROUTE_SOURCE_ID,
+      filter: ["==", ["get", "kind"], "vertex"],
+      paint: {
+        "circle-radius": ["case", ["get", "selected"], 11, 8],
+        "circle-color": [
+          "case",
+          ["get", "selected"],
+          "#12242b",
+          ["==", ["get", "end"], "start"],
+          CASING_COLOR,
+          ROUTE_COLOR,
+        ],
+        "circle-stroke-color": [
+          "case",
+          ["all", ["==", ["get", "end"], "start"], ["!", ["get", "selected"]]],
+          ROUTE_COLOR,
+          CASING_COLOR,
+        ],
+        "circle-stroke-width": 3,
+      },
+    },
+    beforeLayerId,
+  );
+}

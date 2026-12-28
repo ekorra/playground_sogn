@@ -61,6 +61,12 @@
     outline-offset: 2px;
   }
 
+  /* I tegnemodus skal klikk gå til ruta, også gjennom DOM-markører (Spec 23). */
+  [data-route-drawing="true"] .maplibregl-marker,
+  [data-route-drawing="true"] .maplibregl-marker * {
+    pointer-events: none !important;
+  }
+
   .maplibregl-ctrl-bottom-left {
     bottom: var(--map-ctrl-bottom, 0px);
     left: var(--map-ctrl-left, 0px);

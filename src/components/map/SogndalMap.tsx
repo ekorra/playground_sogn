@@ -24,6 +24,7 @@ import { useMyLocation } from "@/hooks/useMyLocation";
 import { usePointDetails } from "@/hooks/usePointDetails";
 import { useRegobs } from "@/hooks/useRegobs";
 import { useRoadWeather } from "@/hooks/useRoadWeather";
+import { useRoutePlanner } from "@/hooks/useRoutePlanner";
 import { useSelectedDay } from "@/hooks/useSelectedDay";
 import { useSnowAutoEnable } from "@/hooks/useSnowAutoEnable";
 import { useSnowLayer } from "@/hooks/useSnowLayer";
@@ -51,6 +52,7 @@ import {
 import { BOTTOM_NAV_HEIGHT_PX, resolveDesktopThemeNavAction } from "@/lib/ui/sheet";
 import { MapCanvas } from "@/components/map/MapCanvas";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
+import { RoutesPanel } from "@/components/routes/RoutesPanel";
 import { PlaceSearch } from "@/components/search/PlaceSearch";
 import { DayStrip, HistoricDayBanner } from "@/components/shell/DayStrip";
 import {
@@ -60,7 +62,10 @@ import {
   buildPanelGroups,
 } from "@/components/shell/DesktopMapOverlays";
 import { DesktopShell } from "@/components/shell/DesktopShell";
-import type { MyLocationControlProps } from "@/components/shell/MapControls";
+import type {
+  MyLocationControlProps,
+  RoutesControlProps,
+} from "@/components/shell/MapControls";
 import { AboutDialog } from "@/components/shell/AboutDialog";
 import { MobileShell } from "@/components/shell/MobileShell";
 import { CameraModal } from "@/components/vegvesen/CameraModal";
@@ -148,7 +153,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     updateState,
     commitCameraRef,
   });
-  const { updateLiveAngles, stopOrbitSweep } = terrain;
+  const { updateLiveAngles, stopOrbitSweep, handleChangeDragMode } = terrain;
 
   const handleUrlSyncPauseChange = useCallback((paused: boolean) => {
     suppressCameraUrlSyncRef.current = paused;
@@ -356,6 +361,44 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     clearSelection: clear,
     detailSelectionKey,
   });
+
+  const { showSheet, handleSelectMobileTheme } = mobile;
+  const handleOpenRouteList = useCallback(() => {
+    clear();
+    showSheet("half");
+  }, [clear, showSheet]);
+  const handleOpenRouteDrawing = useCallback(() => {
+    clear();
+    stopOrbitSweep(false);
+    handleChangeDragMode("pan");
+    showSheet("low");
+  }, [clear, stopOrbitSweep, handleChangeDragMode, showSheet]);
+  const routePlanner = useRoutePlanner({
+    mapRef,
+    mapLoaded,
+    onOpenList: handleOpenRouteList,
+    onOpenDrawing: handleOpenRouteDrawing,
+  });
+  const routesControl: RoutesControlProps | null = routePlanner.enabled
+    ? {
+        open: routePlanner.open,
+        onToggle: routePlanner.handleToggle,
+        panel: <RoutesPanel {...routePlanner.panelProps} />,
+      }
+    : null;
+  const { drawing: routeDrawing, handleClose: handleCloseRoutes } = routePlanner;
+  const handleSelectThemeFromNav = useCallback(
+    (targetTheme: Parameters<typeof handleSetTheme>[0]) => {
+      // Under tegning byttes bare kartlagene, så verktøylinjen forblir framme.
+      if (routeDrawing) {
+        handleSetTheme(targetTheme);
+        return;
+      }
+      handleCloseRoutes();
+      handleSelectMobileTheme(targetTheme);
+    },
+    [routeDrawing, handleSetTheme, handleCloseRoutes, handleSelectMobileTheme],
+  );
 
   const preferredSnowPeriod = useMemo(
     () =>
@@ -714,6 +757,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           terrain3d={viewState.terrain3d}
           terrainControlsProps={groups.terrainControlsProps}
           myLocation={myLocationControlProps}
+          routes={routesControl}
           onResetView={handleResetView}
           onZoomIn={handleZoomIn}
           onZoomOut={handleZoomOut}
@@ -741,7 +785,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       mobileOverlays={
         <MobileShell
           activeTheme={activeTheme}
-          onSelectTheme={mobile.handleSelectMobileTheme}
+          onSelectTheme={handleSelectThemeFromNav}
           snap={mobile.sheetSnap}
           onSnapChange={mobile.setSheetSnap}
           heights={mobile.sheetHeights}
@@ -781,6 +825,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
             />
           }
           myLocation={myLocationControlProps}
+          routes={routesControl}
           onResetView={handleResetView}
           tileWarning={tileWarning}
           onDismissTileWarning={handleDismissTileWarning}
@@ -838,6 +883,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         onUserInteract={handleUserInteract}
         onTileError={handleTileError}
         onSelectPoint={handleSelectPointFromMap}
+        routeDrawing={routePlanner.drawing}
+        onRouteClick={routePlanner.handleRouteClick}
         onSelectObservation={regobs.handleSelectObservation}
         onSelectCamera={cameras.handleSelectCamera}
         onSelectWeatherStation={roadWeather.handleSelectWeatherStation}

@@ -1,0 +1,394 @@
+"use client";
+
+import { type Dispatch, type FormEvent, useId, useState } from "react";
+import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
+import { FEATURES } from "@/config/features";
+import { IconButton } from "@/components/ui/IconButton";
+import { StatusNote } from "@/components/ui/StatusNote";
+import { formatDateTimeOslo, formatNumber } from "@/lib/format";
+import {
+  ROUTE_MAX_POINTS,
+  ROUTE_NAME_MAX_LENGTH,
+  normalizeRouteName,
+  routeLengthKm,
+  type RoutePoint,
+  type SavedRoute,
+} from "@/lib/preferences/routes";
+import type { RouteEditorAction, RouteEditorState } from "@/lib/routes/editor";
+import { joinClasses } from "@/lib/ui/primitives";
+
+export interface RoutesPanelProps {
+  readonly routes: readonly SavedRoute[];
+  readonly shownRouteId: string | null;
+  readonly deletedRoute: SavedRoute | null;
+  readonly error: string | null;
+  readonly editor: RouteEditorState;
+  readonly dispatch: Dispatch<RouteEditorAction>;
+  readonly onStart: (route?: SavedRoute) => void;
+  readonly onCancel: () => void;
+  /** Gir `false` når ruta ikke ble lagret. */
+  readonly onSave: (name: string) => boolean;
+  readonly onRename: (route: SavedRoute, name: string) => boolean;
+  readonly onDelete: (route: SavedRoute) => void;
+  readonly onUndoDelete: () => void;
+  readonly onShow: (route: SavedRoute) => void;
+  readonly onClose: () => void;
+}
+
+const BUTTON_BASE =
+  "ui-focus-ring inline-flex min-h-11 cursor-pointer items-center justify-center rounded-button border px-3 text-sm font-semibold transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-10";
+const PRIMARY = `${BUTTON_BASE} border-ink bg-ink text-surface hover:opacity-90`;
+const SECONDARY = `${BUTTON_BASE} border-outline bg-fill text-ink hover:bg-fill-strong`;
+
+function formatLength(points: readonly RoutePoint[]): string {
+  return formatNumber(routeLengthKm(points), 1, "km");
+}
+
+function NameForm({
+  initialName,
+  onSubmit,
+  onCancel,
+}: {
+  readonly initialName: string;
+  readonly onSubmit: (name: string) => void;
+  readonly onCancel: () => void;
+}) {
+  const inputId = useId();
+  const [name, setName] = useState(initialName);
+  const valid = normalizeRouteName(name) !== null;
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (valid) onSubmit(name);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-2">
+      <label htmlFor={inputId} className="block text-sm font-semibold text-ink">
+        Navn på ruta
+      </label>
+      <input
+        id={inputId}
+        type="text"
+        autoFocus
+        autoComplete="off"
+        maxLength={ROUTE_NAME_MAX_LENGTH}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.stopPropagation();
+          onCancel();
+        }}
+        className="ui-focus-ring min-h-11 w-full rounded-control border border-outline bg-surface px-3 text-base text-ink lg:min-h-10 lg:text-sm"
+      />
+      <div className="flex gap-2">
+        <button type="button" onClick={onCancel} className={`${SECONDARY} flex-1`}>
+          Tilbake
+        </button>
+        <button type="submit" disabled={!valid} className={`${PRIMARY} flex-1`}>
+          Lagre
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function DrawingTools({
+  editor,
+  error,
+  dispatch,
+  onSave,
+  onCancel,
+}: Pick<RoutesPanelProps, "editor" | "error" | "dispatch" | "onSave" | "onCancel">) {
+  const [step, setStep] = useState<"draw" | "name" | "confirmCancel">("draw");
+  const { points, selectedIndex, editingId, name, restored } = editor;
+  const full = points.length >= ROUTE_MAX_POINTS;
+
+  const hint = full
+    ? `Ruta har ${ROUTE_MAX_POINTS} punkter, som er det meste den kan ha.`
+    : selectedIndex !== null
+      ? `Punkt ${selectedIndex + 1} er valgt. Dra det for å flytte det.`
+      : points.length === 0
+        ? "Trykk i kartet for å sette første punkt."
+        : points.length === 1
+          ? "Trykk i kartet for å fortsette ruta."
+          : "Trykk for å fortsette. Dra punktene for å endre ruta.";
+
+  const handleSaveClick = () => {
+    if (editingId && normalizeRouteName(name)) {
+      onSave(name);
+    } else {
+      setStep("name");
+    }
+  };
+
+  return (
+    <div data-testid="route-drawing-tools" className="space-y-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="min-w-0 truncate text-base font-bold text-ink">
+          {editingId ? `Rediger ${name}` : "Tegn ny rute"}
+        </h2>
+        <p
+          data-testid="route-drawing-length"
+          className="shrink-0 text-sm font-semibold text-ink"
+        >
+          {formatLength(points)}
+        </p>
+      </div>
+
+      {error ? <StatusNote tone="error">{error}</StatusNote> : null}
+
+      {step === "name" ? (
+        <NameForm initialName={name} onSubmit={onSave} onCancel={() => setStep("draw")} />
+      ) : step === "confirmCancel" ? (
+        <div role="alertdialog" aria-label="Forkast endringene" className="space-y-2">
+          <p className="text-sm text-ink">
+            {editingId
+              ? "Vil du forkaste endringene? Den lagrede ruta blir som før."
+              : "Vil du forkaste ruta du har tegnet?"}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setStep("draw")}
+              className={`${SECONDARY} flex-1`}
+            >
+              Tegn videre
+            </button>
+            <button type="button" onClick={onCancel} className={`${PRIMARY} flex-1`}>
+              Forkast
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p role="status" className="text-sm leading-snug text-muted">
+            {restored && editor.past.length === 0 && selectedIndex === null
+              ? "Vi hentet fram ruta du holdt på med. "
+              : ""}
+            {hint}
+          </p>
+          <div className="flex items-center gap-2">
+            <IconButton
+              label="Angre"
+              icon="undo"
+              size={48}
+              disabled={editor.past.length === 0}
+              onClick={() => dispatch({ type: "undo" })}
+            />
+            <IconButton
+              label="Gjør om"
+              icon="redo"
+              size={48}
+              disabled={editor.future.length === 0}
+              onClick={() => dispatch({ type: "redo" })}
+            />
+            <button
+              type="button"
+              disabled={selectedIndex === null}
+              onClick={() => dispatch({ type: "deleteSelected" })}
+              className={`${SECONDARY} ml-auto min-h-12 lg:min-h-12`}
+            >
+              Slett punkt
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                editor.dirty && points.length >= 2 ? setStep("confirmCancel") : onCancel()
+              }
+              className={`${SECONDARY} flex-1`}
+            >
+              Avbryt
+            </button>
+            <button
+              type="button"
+              disabled={points.length < 2}
+              onClick={handleSaveClick}
+              className={`${PRIMARY} flex-1`}
+            >
+              Lagre
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function RouteRow({
+  route,
+  shown,
+  onShow,
+  onStart,
+  onRename,
+  onDelete,
+}: {
+  readonly route: SavedRoute;
+  readonly shown: boolean;
+} & Pick<RoutesPanelProps, "onShow" | "onStart" | "onRename" | "onDelete">) {
+  const [renaming, setRenaming] = useState(false);
+
+  if (renaming) {
+    return (
+      <li className="rounded-control border border-line p-3">
+        <NameForm
+          initialName={route.name}
+          onSubmit={(name) => {
+            if (onRename(route, name)) setRenaming(false);
+          }}
+          onCancel={() => setRenaming(false)}
+        />
+      </li>
+    );
+  }
+
+  const action =
+    "ui-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-control-sm px-2 text-sm font-semibold text-ink underline-offset-2 hover:underline lg:min-h-9";
+
+  return (
+    <li
+      className={joinClasses(
+        "rounded-control border",
+        shown ? "border-ink bg-fill" : "border-line",
+      )}
+    >
+      <button
+        type="button"
+        aria-pressed={shown}
+        aria-label={`Vis ${route.name} i kartet`}
+        onClick={() => onShow(route)}
+        className="ui-focus-ring block w-full cursor-pointer rounded-control px-3 pt-2.5 text-left"
+      >
+        <span className="block break-words text-[15px] font-bold leading-snug text-ink">
+          {route.name}
+        </span>
+        <span className="block text-[13px] text-muted">
+          {formatLength(route.points)} · Endret {formatDateTimeOslo(route.updatedAt)}
+        </span>
+      </button>
+      <div className="flex flex-wrap px-1">
+        <button
+          type="button"
+          aria-label={`Rediger ${route.name}`}
+          onClick={() => onStart(route)}
+          className={action}
+        >
+          Rediger
+        </button>
+        <button
+          type="button"
+          aria-label={`Gi nytt navn til ${route.name}`}
+          onClick={() => setRenaming(true)}
+          className={action}
+        >
+          Gi nytt navn
+        </button>
+        <button
+          type="button"
+          aria-label={`Slett ${route.name}`}
+          onClick={() => onDelete(route)}
+          className={action}
+        >
+          Slett
+        </button>
+      </div>
+    </li>
+  );
+}
+
+/** Rutepanelet (Spec 23): «Mine ruter» eller verktøy for tegning. */
+export function RoutesPanel({
+  routes,
+  shownRouteId,
+  deletedRoute,
+  error,
+  editor,
+  dispatch,
+  onStart,
+  onCancel,
+  onSave,
+  onRename,
+  onDelete,
+  onUndoDelete,
+  onShow,
+  onClose,
+}: RoutesPanelProps) {
+  if (editor.active) {
+    return (
+      <DrawingTools
+        editor={editor}
+        error={error}
+        dispatch={dispatch}
+        onSave={onSave}
+        onCancel={onCancel}
+      />
+    );
+  }
+
+  return (
+    <div data-testid="routes-panel" className="space-y-3">
+      <div className="flex items-center gap-2">
+        <h2 className="text-base font-bold text-ink">Mine ruter</h2>
+        {FEATURES.ruter.released ? null : (
+          <span className="rounded-control-sm bg-fill-strong px-2 py-0.5 text-xs font-semibold text-ink">
+            Under testing
+          </span>
+        )}
+        <IconButton
+          label="Lukk ruter"
+          icon="close"
+          variant="ghost"
+          onClick={onClose}
+          className="ml-auto max-lg:h-11 max-lg:w-11"
+        />
+      </div>
+
+      {error ? <StatusNote tone="error">{error}</StatusNote> : null}
+
+      <button type="button" onClick={() => onStart()} className={`${PRIMARY} w-full`}>
+        Tegn ny rute
+      </button>
+
+      {deletedRoute ? (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-control bg-fill py-1 pl-3 pr-1 text-sm text-ink"
+        >
+          <span className="min-w-0 break-words">{deletedRoute.name} er slettet.</span>
+          <button type="button" onClick={onUndoDelete} className={SECONDARY}>
+            Angre
+          </button>
+        </div>
+      ) : null}
+
+      {routes.length > 0 ? (
+        <ul className="space-y-2">
+          {routes.map((route) => (
+            <RouteRow
+              key={route.id}
+              route={route}
+              shown={route.id === shownRouteId}
+              onShow={onShow}
+              onStart={onStart}
+              onRename={onRename}
+              onDelete={onDelete}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">Du har ingen lagrede ruter ennå.</p>
+      )}
+
+      <p className="text-[13px] leading-snug text-muted">
+        Rutene er bare lagret i denne nettleseren.
+      </p>
+      <p className="border-t border-line pt-3 text-[13px] leading-snug text-muted">
+        {AVALANCHE_DISCLAIMER}
+      </p>
+    </div>
+  );
+}

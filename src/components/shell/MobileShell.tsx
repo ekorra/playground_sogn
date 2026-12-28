@@ -15,7 +15,9 @@ import { MobileKartvalgPanel } from "@/components/shell/MobileKartvalgPanel";
 import {
   MyLocationButton,
   MyLocationStatusBanner,
+  RoutesButton,
   type MyLocationControlProps,
+  type RoutesControlProps,
 } from "@/components/shell/MapControls";
 import { Icon } from "@/components/ui/Icon";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
@@ -65,6 +67,7 @@ export interface MobileShellProps {
   readonly terrainControlsProps: PanelGroups["terrainControlsProps"];
   readonly terrainPanelSlot?: ReactNode;
   readonly myLocation?: MyLocationControlProps | null;
+  readonly routes?: RoutesControlProps | null;
   readonly onResetView: () => void;
   readonly tileWarning: string | null;
   readonly onDismissTileWarning: () => void;
@@ -110,6 +113,7 @@ export function MobileShell({
   terrainControlsProps,
   terrainPanelSlot,
   myLocation = null,
+  routes = null,
   onResetView,
   tileWarning,
   onDismissTileWarning,
@@ -188,9 +192,11 @@ export function MobileShell({
     ? "Kartvalg"
     : hasDetailSelection
       ? "Detaljer"
-      : themeConfig.heading;
+      : routes?.open
+        ? "Ruter"
+        : themeConfig.heading;
 
-  const sheetTopContent = !kartvalgOpen && !hasDetailSelection ? sheetHeaderExtra : undefined;
+  const sheetTopContent = !kartvalgOpen && !hasDetailSelection && !routes?.open ? sheetHeaderExtra : undefined;
   const availableMapHeight = Math.max(160, viewportHeight - sheetBottomEdge - 96);
 
   if (fullscreen) {
@@ -370,11 +376,16 @@ export function MobileShell({
           style={
             isLandscape
               ? undefined
-              : { bottom: `${sheetBottomEdge + 12}px` }
+              : {
+                  bottom: `${sheetBottomEdge + 12}px`,
+                  // Med «Ruter» er det fem knapper. På lave skjermer brytes de til en kolonne til.
+                  maxHeight: routes ? `${availableMapHeight}px` : undefined,
+                }
           }
           className={joinClasses(
-            "pointer-events-none absolute right-3 z-20 flex flex-col items-end gap-2 transition-[bottom] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            "pointer-events-none absolute right-3 z-20 flex flex-col gap-2 transition-[bottom] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             isLandscape ? "top-3" : "",
+            routes && !isLandscape ? "flex-wrap-reverse items-start" : "items-end",
           )}
         >
           {isLandscape && showAuth ? (
@@ -451,6 +462,8 @@ export function MobileShell({
             ) : null}
           </div>
 
+          {routes ? <RoutesButton open={routes.open} onToggle={routes.onToggle} /> : null}
+
           {myLocation?.supported ? (
             <MyLocationButton
               status={myLocation.status}
@@ -514,6 +527,8 @@ export function MobileShell({
             {historicBannerSlot}
             <MapDetailPanel positioning="embedded" {...detailPanelProps} />
           </div>
+        ) : routes?.open ? (
+          <div className="pb-4 pt-1">{routes.panel}</div>
         ) : (
           <div className="space-y-2.5 pb-4 pt-2">
             {historicBannerSlot}

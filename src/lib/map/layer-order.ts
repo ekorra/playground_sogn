@@ -13,6 +13,7 @@ import {
   REGOBS_POINT_LAYER_ID,
   getFirstRegobsLayerId,
 } from "@/lib/avalanche/regobs-map-layer";
+import { getFirstRouteLayerId } from "@/lib/routes/route-map-layer";
 import { SNOW_RASTER_LAYER_ID } from "@/lib/snow/snow-map-layer";
 import {
   VEGVESEN_CAMERAS_CLUSTER_LAYER_ID,
@@ -38,8 +39,14 @@ export const INTERACTIVE_MARKER_LAYER_IDS = [
   VEGVESEN_WEATHER_CLUSTER_LAYER_ID,
 ] as const;
 
-export function getFirstPointOverlayLayerId(map: maplibregl.Map): string | undefined {
+/** Første markørlag. Ruta legges rett under dette. */
+export function getFirstMarkerLayerId(map: maplibregl.Map): string | undefined {
   return getFirstRegobsLayerId(map) ?? getFirstVegvesenLayerId(map);
+}
+
+/** Raster-overlegg legges under dette laget, så både ruta og markørene blir synlige. */
+export function getFirstPointOverlayLayerId(map: maplibregl.Map): string | undefined {
+  return getFirstRouteLayerId(map) ?? getFirstMarkerLayerId(map);
 }
 
 export function getFirstAboveSnowRasterLayerId(map: maplibregl.Map): string | undefined {

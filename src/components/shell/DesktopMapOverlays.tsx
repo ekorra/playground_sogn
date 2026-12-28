@@ -9,6 +9,7 @@ import {
   MapControls,
   MyLocationStatusBanner,
   type MyLocationControlProps,
+  type RoutesControlProps,
 } from "@/components/shell/MapControls";
 import { Icon } from "@/components/ui/Icon";
 import {
@@ -427,6 +428,7 @@ export function DesktopMapControlsSlot({
   terrain3d,
   terrainControlsProps,
   myLocation = null,
+  routes = null,
   onResetView,
   onZoomIn,
   onZoomOut,
@@ -441,6 +443,7 @@ export function DesktopMapControlsSlot({
   readonly terrain3d: boolean;
   readonly terrainControlsProps: PanelGroups["terrainControlsProps"];
   readonly myLocation?: MyLocationControlProps | null;
+  readonly routes?: RoutesControlProps | null;
   readonly onResetView: () => void;
   readonly onZoomIn: () => void;
   readonly onZoomOut: () => void;
@@ -468,6 +471,7 @@ export function DesktopMapControlsSlot({
         />
       }
       myLocation={myLocation}
+      routes={routes}
       bearing={terrainControlsProps.bearing}
       onZoomIn={onZoomIn}
       onZoomOut={onZoomOut}

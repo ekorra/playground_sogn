@@ -145,13 +145,16 @@ Rutepanelet viser `AVALANCHE_DISCLAIMER`. Ordene `trygg`, `anbefalt` og `lav ris
 - **Eksport:** GPX 1.1 med ett `<trk>`, laget i nettleseren. Navn XML-escapes, og filnavnet lages fra rutenavnet.
 - **Import:** `.gpx` på maks 2 MB, lest med `DOMParser`. Støtter `<trk>` og `<rte>`. Flere spor i én fil blir flere ruter.
 - Spor med mer enn 500 punkter forenkles (Douglas–Peucker), og brukeren får beskjed om det.
-- Ugyldige filer gir en forståelig feilmelding og endrer ikke lagrede ruter.
+- Ugyldige filer gir en forståelig feilmelding og endrer ikke lagrede ruter. Ett ugyldig punkt gjør hele fila ugyldig, siden ruta ellers ville endret form i stillhet. Filer med DTD avvises.
+- Sporsegmenter i samme `<trk>` slås sammen, og gjentatte punkter fjernes. Høyder og tidspunkt i fila brukes ikke.
 
 ### Delbar lenke
 - Format: `/#rute=1.<data>`, der `1` er formatversjon og `<data>` er navn og punkter i kompakt, URL-sikker koding.
 - Ruta ligger etter `#`, og den delen sendes ikke til serveren. Turplanen havner derfor ikke i serverloggene.
 - Lenker over 2 000 tegn lages ikke, fordi enkelte apper kutter dem. Brukeren tilbys GPX i stedet.
 - Mottakeren ser ruta som en forhåndsvisning med **«Lagre i mine ruter»** og **«Lukk»**. Ingenting lagres før mottakeren velger det.
+- Åpnes lenken mens brukeren har et utkast, vises den delte ruta først og utkastet hentes fram etterpå. Åpnes den under tegning, venter den til tegningen er lagret eller avbrutt.
+- Antall punkter ligger i lenken, så en lenke som er kuttet på veien, avvises.
 - Innholdet valideres like strengt som lagrede data. Rutenavnet vises bare som tekst, aldri som HTML.
 - `#rute` må leses før første URL-synk, som ellers fjerner den.
 - Mens `released` er `false`, virker lenken bare på enheter der bryteren er på. Ellers åpnes kartet som vanlig.

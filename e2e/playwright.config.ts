@@ -9,6 +9,8 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     trace: "on-first-retry",
+    // Reserven i Spec 25 skal ikke hente ekte varsler når testene simulerer serverfeil.
+    launchOptions: { args: ["--host-resolver-rules=MAP api01.nve.no ~NOTFOUND"] },
   },
   projects: [
     {

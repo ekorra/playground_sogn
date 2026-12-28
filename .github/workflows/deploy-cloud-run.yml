@@ -47,6 +47,39 @@ jobs:
         if: steps.filter.outputs.deploy != 'true'
         run: echo "Kun dokumentasjon/backlog endret — hopper over Cloud Run deploy."
 
+      - name: Check if database migration should run
+        id: check-db
+        if: steps.filter.outputs.deploy == 'true'
+        env:
+          DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        shell: bash
+        run: |
+          if [ -n "${DATABASE_URL_DIRECT:-}" ] || [ -n "${DATABASE_URL:-}" ]; then
+            echo "migrate=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "migrate=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::DATABASE_URL er ikke konfigurert ennå — hopper over DB-migrering."
+          fi
+
+      - name: Setup Node.js for migrations
+        if: steps.filter.outputs.deploy == 'true' && steps.check-db.outputs.migrate == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies for migrations
+        if: steps.filter.outputs.deploy == 'true' && steps.check-db.outputs.migrate == 'true'
+        run: npm ci
+
+      - name: Run database migrations
+        if: steps.filter.outputs.deploy == 'true' && steps.check-db.outputs.migrate == 'true'
+        env:
+          DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:migrate
+
       - name: Authenticate to Google Cloud (Workload Identity Federation)
         if: steps.filter.outputs.deploy == 'true'
         uses: google-github-actions/auth@v3
@@ -66,6 +99,11 @@ jobs:
           env_vars: |
             APP_ENV=production
             FROST_CLIENT_ID=${{ secrets.FROST_CLIENT_ID }}
+            DATABASE_URL=${{ secrets.DATABASE_URL }}
+            FIREBASE_PROJECT_ID=${{ vars.FIREBASE_PROJECT_ID }}
+            FIREBASE_WEB_API_KEY=${{ vars.FIREBASE_WEB_API_KEY }}
+            FIREBASE_WEB_AUTH_DOMAIN=${{ vars.FIREBASE_WEB_AUTH_DOMAIN }}
+            FIREBASE_WEB_PROJECT_ID=${{ vars.FIREBASE_WEB_PROJECT_ID }}
             APP_COMMIT_SHA=${{ github.event.workflow_run.head_sha || github.sha }}
           flags: "--allow-unauthenticated --min-instances=0 --max-instances=2 --memory=512Mi"
 
@@ -95,7 +133,7 @@ jobs:
             exit 1
           fi
           ACTUAL_SHA=$(node -e 'const fs = require("node:fs"); const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(d.commitSha ?? "");' "$HEALTH_FILE")
-          SUMMARY=$(node -e 'const fs = require("node:fs"); const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(`url=${process.argv[2]} status=${d.status} version=${d.version} commitSha=${d.commitSha} shortSha=${d.shortSha} revision=${d.revision}`);' "$HEALTH_FILE" "$SERVICE_URL")
+          SUMMARY=$(node -e 'const fs = require("node:fs"); const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); console.log(`url=${process.argv[2]} status=${d.status} version=${d.version} commitSha=${d.commitSha} shortSha=${d.shortSha} revision=${d.revision} db=${Boolean(d.databaseConfigured)} auth=${Boolean(d.authConfigured)}`);' "$HEALTH_FILE" "$SERVICE_URL")
           echo "::notice title=Prod /api/health::${SUMMARY}"
           if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
             echo "::error::commitSha mismatch: expected ${EXPECTED_SHA}, got ${ACTUAL_SHA}"

@@ -4,6 +4,7 @@ import {
   buildRegobsSearchBody,
   filterRegobsFeatures,
   normalizeRegobsObservations,
+  normalizeRegobsRegistration,
   parseObservationCategory,
   parseObservationsDays,
 } from "@/lib/avalanche/regobs";
@@ -34,8 +35,8 @@ const SAMPLE_REGOBS_LIST = [
       },
     ],
     SnowSurfaceObservation: {
-      SnowDepth: 85,
-      NewSnowDepth24: 20,
+      SnowDepth: 0.9,
+      NewSnowDepth24: 0.29,
       SnowDriftName: "Moderat",
     },
     Attachments: [
@@ -204,5 +205,15 @@ describe("Regobs helpers and GeoJSON normalizer", () => {
     });
     expect(filteredResponse.meta.totalCount).toBe(3);
     expect(filteredResponse.meta.filteredCount).toBe(1);
+  });
+});
+
+describe("snødybde fra Regobs", () => {
+  it("regner om fra meter til hele centimeter", () => {
+    const feature = normalizeRegobsRegistration(SAMPLE_REGOBS_LIST[0]);
+    expect(feature?.properties.details).toContainEqual({
+      label: "Snødekke",
+      value: "Totaldybde 90 cm · Nysnø 24t 29 cm · Snøfokk: Moderat",
+    });
   });
 });

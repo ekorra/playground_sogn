@@ -65,7 +65,8 @@ export function DesktopShell({
       className={
         isDesktop
           ? "flex h-[100dvh] w-full overflow-hidden bg-ground text-ink"
-          : "relative h-[100dvh] w-full overflow-hidden overscroll-none bg-ground text-ink"
+          : // `clip`, ikke `hidden`: ellers kan nettleseren rulle hele skallet når et felt får fokus.
+            "relative h-[100dvh] w-full overflow-clip overscroll-none bg-ground text-ink"
       }
     >
       {isDesktop ? (

@@ -232,7 +232,7 @@ export function MobileShell({
   }
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden overscroll-none">
+    <div className="pointer-events-none absolute inset-0 z-20 overflow-clip overscroll-none">
       {/* Topplinje: tittel (eller fremtidig søk) + innlogging + tegnforklaring */}
       {!isLandscape && !isPhoneFull ? (
         <div className="pointer-events-none absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-30 flex flex-col gap-2">

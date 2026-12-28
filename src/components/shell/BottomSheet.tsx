@@ -479,7 +479,11 @@ export function BottomSheet({
       <div
         ref={scrollRef}
         id={contentId}
-        style={{ paddingBottom: `${scrollPaddingBottom}px` }}
+        style={{
+          paddingBottom: `${scrollPaddingBottom}px`,
+          // Felt som får fokus, skal rulles fram over bunnmenyen.
+          scrollPaddingBottom: `${scrollPaddingBottom}px`,
+        }}
         className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4"
       >
         {children}

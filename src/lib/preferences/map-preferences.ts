@@ -257,7 +257,8 @@ const PREFERENCE_URL_PARAMS = ["base", "layers", "so", "ro", "tema", "3d", "skyg
 /**
  * Slår sammen URL og lagrede preferanser per felt. Eksplisitte URL-parametere
  * vinner alltid; manglende parametere arves fra `prefs`. Kamera, `dag`, pitch og
- * bearing kommer alltid fra URL (eller standard).
+ * bearing kommer alltid fra URL (eller standard). Snøkartet slås kun på av URL-en,
+ * aldri av `prefs.snowEnabled` (task-058).
  */
 export function mergeUrlWithPreferences(
   search: string | URLSearchParams,
@@ -287,7 +288,8 @@ export function mergeUrlWithPreferences(
       case "stations":
         return prefs.featureLayers.includes("stations");
       case "snow":
-        return prefs.snowEnabled;
+        // Snøkartet er tregt å laste og hentes aldri fra lagrede valg (task-058).
+        return false;
       case "regobs":
         return prefs.regobsEnabled;
       case "cameras":

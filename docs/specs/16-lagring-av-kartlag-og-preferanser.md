@@ -4,6 +4,7 @@
 **Fase:** 2 (UX & lokal lagring, med utskilt DB-synk)  
 **Backlog:**
 - **`task-033`** — Lokal lagring av kartlag og visningsvalg i `localStorage` *(klar nå, ingen auth-avhengighet)*
+- **`task-058`** — Siden åpner alltid uten snøkartet
 - **`task-042`** — Synkronisering av kartpreferanser i Neon PostgreSQL *(Fase 2, etter innlogging)*
 
 ---
@@ -30,7 +31,7 @@ Et versjonert, rent JSON-objekt (`version: 1`) lagret under nøkkelen **`playgro
 - `regobsEnabled`: `boolean` (standard: `false`)
 - `regobsDays`: `1 | 3 | 7` (observasjoner bakover i tid, standard: `3`)
 - `regobsCategory`: `"all" | "avalanche_activity" | "danger_sign" | "snow_cover" | "weather" | "general"` (standard: `"all"`)
-- `snowEnabled`: `boolean` (standard: `false`)
+- `snowEnabled`: `boolean` (standard: `false`). Lagres, men **gjenopprettes ikke** ved oppstart (`task-058`), se under.
 - `snowTheme`: `"sd" | "sdfsw"` (Snødybde / Nysnø, standard: `"sd"`)
 - `snowOpacity`: `number` (`0..100`, standard: `DEFAULT_SNOW_OPACITY`)
 - `camerasEnabled`: `boolean` (standard: `false`)
@@ -92,6 +93,7 @@ Skal eksportere:
 2. **Ingen overskriving ved åpning av delt lenke:**
    - Ved oppstart hydreres tilstanden uten å skrive til `localStorage`.
    - `saveMapPreferences` kalles **kun** når brukeren aktivt endrer et lag/tema/filter/3D-valg etter at initial hydrering er fullført.
+   - **Unntak, snøkartet (`task-058`):** Snøkartet er tregt å laste, så siden åpner alltid uten det når URL-en ikke har `snow` i `layers`, uansett hva `snowEnabled` er. `snowTheme` og `snowOpacity` huskes fortsatt. Laget slås på når brukeren går til Snø eller huker det av selv. Er Snø det lagrede temaet, åpner temaet med laget av.
 3. **Ren URL ved oppstart:**
    - Hydrering fra `localStorage` kaller `applyInitialState(merged.viewState)` (som *ikke* kjører `window.history.replaceState`), slik at `/` forblir ren i adressefeltet til brukeren endrer noe.
 4. **Personvern:**

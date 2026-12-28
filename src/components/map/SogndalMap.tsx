@@ -442,7 +442,10 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       // Hydreringen skriver verken til URL eller localStorage.
       const initial: MapViewState = merged.viewState;
       urlHadPositionRef.current = hasExplicitUrlPosition(window.location.search);
-      recordInitialUrl(initial);
+      recordInitialUrl(
+        initial,
+        new URLSearchParams(window.location.search).has("tema"),
+      );
       applyInitialState(initial);
       applyInitialDay(initial.selectedDay);
       updateLiveAngles(initial.pitch, initial.bearing);

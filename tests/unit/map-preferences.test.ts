@@ -198,6 +198,17 @@ describe("extractMapPreferences", () => {
 });
 
 describe("mergeUrlWithPreferences", () => {
+  it("åpner alltid uten snøkartet, med mindre URL-en ber om det", () => {
+    const prefs = { ...DEFAULT_MAP_PREFERENCES, snowEnabled: true, regobsEnabled: true };
+    expect(mergeUrlWithPreferences("", prefs).viewState.featureLayers).toEqual(["regobs"]);
+    expect(mergeUrlWithPreferences("?tema=sno", prefs).viewState.featureLayers).toEqual([
+      "regobs",
+    ]);
+    expect(mergeUrlWithPreferences("?layers=snow", prefs).viewState.featureLayers).toEqual([
+      "snow",
+    ]);
+  });
+
   it("ren URL uten preferanser gir URL-/standardtilstand", () => {
     const m = mergeUrlWithPreferences("", null, TODAY);
     expect(m.viewState).toEqual(DEFAULT_MAP_VIEW_STATE);
@@ -209,7 +220,7 @@ describe("mergeUrlWithPreferences", () => {
     const m = mergeUrlWithPreferences("", saved, TODAY);
     expect(m.viewState.basemap).toBe("graatone");
     expect(m.viewState.layers).toEqual(["steepness"]);
-    expect(m.viewState.featureLayers).toEqual(["stations", "snow", "regobs", "cameras", "roadweather"]);
+    expect(m.viewState.featureLayers).toEqual(["stations", "regobs", "cameras", "roadweather"]);
     expect(m.viewState.steepnessOpacity).toBe(40);
     expect(m.viewState.theme).toBe("snow");
     expect(m.viewState.hillshade).toBe(true);

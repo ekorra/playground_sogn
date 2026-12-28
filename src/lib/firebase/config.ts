@@ -43,20 +43,24 @@ export interface FirebaseServerEnv {
  * Emulator-host sperres alltid når `APP_ENV=production`.
  */
 export function readServerFirebaseClientConfig(
-  env: FirebaseServerEnv = process.env,
+  env?: FirebaseServerEnv,
 ): FirebaseClientConfig {
-  const isProduction = env.APP_ENV?.trim() === "production";
-  const apiKey = nonEmpty(env.FIREBASE_WEB_API_KEY) ?? nonEmpty(env.NEXT_PUBLIC_FIREBASE_API_KEY);
+  const read = (key: keyof FirebaseServerEnv): string | undefined =>
+    env ? env[key] : process.env[key];
+  const isProduction = read("APP_ENV")?.trim() === "production";
+  const apiKey =
+    nonEmpty(read("FIREBASE_WEB_API_KEY")) ?? nonEmpty(read("NEXT_PUBLIC_FIREBASE_API_KEY"));
   const authDomain =
-    nonEmpty(env.FIREBASE_WEB_AUTH_DOMAIN) ?? nonEmpty(env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN);
+    nonEmpty(read("FIREBASE_WEB_AUTH_DOMAIN")) ??
+    nonEmpty(read("NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN"));
   const projectId =
-    nonEmpty(env.FIREBASE_WEB_PROJECT_ID) ??
-    nonEmpty(env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) ??
-    nonEmpty(env.FIREBASE_PROJECT_ID);
+    nonEmpty(read("FIREBASE_WEB_PROJECT_ID")) ??
+    nonEmpty(read("NEXT_PUBLIC_FIREBASE_PROJECT_ID")) ??
+    nonEmpty(read("FIREBASE_PROJECT_ID"));
   const emulatorHost = isProduction
     ? null
-    : (nonEmpty(env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST) ??
-      nonEmpty(env.FIREBASE_AUTH_EMULATOR_HOST));
+    : (nonEmpty(read("NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST")) ??
+      nonEmpty(read("FIREBASE_AUTH_EMULATOR_HOST")));
 
   return {
     apiKey,

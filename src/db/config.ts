@@ -23,14 +23,14 @@ export interface DatabaseEnv {
  */
 export function getDatabaseConnectionString(
   options: DatabaseConnectionOptions = {},
-  env: DatabaseEnv = process.env,
+  env?: DatabaseEnv,
 ): string | null {
   if (options.preferDirect) {
-    const direct = env.DATABASE_URL_DIRECT?.trim();
+    const direct = (env ? env.DATABASE_URL_DIRECT : process.env.DATABASE_URL_DIRECT)?.trim();
     if (direct) return direct;
   }
 
-  const pooled = env.DATABASE_URL?.trim();
+  const pooled = (env ? env.DATABASE_URL : process.env.DATABASE_URL)?.trim();
   return pooled && pooled.length > 0 ? pooled : null;
 }
 

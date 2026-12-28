@@ -380,6 +380,14 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     handleChangeDragMode("pan");
     showSheet("low");
   }, [clear, stopOrbitSweep, handleChangeDragMode, showSheet]);
+  const handleShowForecast = useCallback(() => {
+    handleSetTheme("avalanche");
+    if (isDesktop) {
+      setDesktopPanelOpen(true);
+    } else {
+      showSheet("half");
+    }
+  }, [handleSetTheme, isDesktop, showSheet]);
   const handleSharedRouteOpened = useCallback(() => {
     // Ruta bestemmer utsnittet, på samme måte som en posisjon i URL-en.
     urlHadPositionRef.current = true;
@@ -391,6 +399,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     onOpenList: handleOpenRouteList,
     onOpenDrawing: handleOpenRouteDrawing,
     onSharedRouteOpened: handleSharedRouteOpened,
+    onShowForecast: handleShowForecast,
   });
   const routesControl: RoutesControlProps | null = routePlanner.enabled
     ? {

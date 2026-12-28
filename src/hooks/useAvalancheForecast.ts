@@ -7,6 +7,7 @@ import {
   type ForecastFreshness,
   getForecastFreshness,
 } from "@/lib/avalanche/validity";
+import { loadAvalancheForecast } from "@/lib/avalanche/forecast-client";
 import {
   loadVarsomCache,
   saveVarsomCache,
@@ -37,6 +38,7 @@ export interface UseAvalancheForecastResult {
 
 /**
  * Henter og holder skredvarsel fra `/api/avalanche/forecast` med:
+ * - Varsom direkte som reserve når serveren feiler eller er treg (`loadAvalancheForecast`)
  * - oppslag av `activeDay` strictly på felles `selectedDay` (`YYYY-MM-DD`)
  * - automatisk oppdatering ved datoskifte i `Europe/Oslo` (`cache: "no-store"`)
  * - oppdatering når fanen blir synlig og lokal cache krever det (`shouldRefetchVarsomCache`) eller ved `online`
@@ -94,15 +96,11 @@ export function useAvalancheForecast(
 
       const useNoStore = isRollover || forceNoStoreRef.current;
 
-      fetch(`/api/avalanche/forecast?regionId=${regionId}`, {
+      loadAvalancheForecast(regionId, {
         signal: controller.signal,
-        ...(useNoStore ? { cache: "no-store" } : {}),
+        noStore: useNoStore,
       })
-        .then(async (response) => {
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-          }
-          const json = (await response.json()) as AvalancheForecastResponse;
+        .then((json) => {
           if (controller.signal.aborted) {
             return;
           }

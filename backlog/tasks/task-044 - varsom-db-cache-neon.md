@@ -22,6 +22,7 @@ Lagre og cache Varsom-skredvarsler i vår egen Neon PostgreSQL-database slik at 
 ## Foreløpige punkter til senere spesifisering
 - Datamodell i Neon DB (f.eks. tabell `varsom_forecasts` nøklet på `region_id` + `valid_date` / `publish_time`, med lagret normalisert JSON-payload og `fetched_at`).
 - Oppdateringsstrategi: on-demand stale-while-revalidate mot DB (samme `nextWarningTime` / kl. 10 / kl. 16-logikk som `task-043`) og/eller lettvekts planlagt jobb.
+- **Hentestedet må få svar fra NVE:** 2026-12-28 fikk Cloud Run tidsavbrudd mot Varsom, Regobs og seNorge GTS samtidig som NVE svarte normalt fra en vanlig nettleser (se Spec 25). En planlagt jobb på samme Cloud Run-tjeneste ville stoppet på samme feil. Avklar årsaken med NVE, eller kjør jobben fra et sted som får svar, før løsningen velges.
 - Mulighet for å beholde historiske skredvarsler i DB til senere analyse / timelapse (`task-008`).
 - Sikre at ansvarsfraskrivelse, kreditering og `isWarningExpired`-sjekk alltid opprettholdes.
 

@@ -205,8 +205,11 @@ export function bindRegobsMapInteractions(
   map: maplibregl.Map,
   getFeatures: () => readonly RegobsObservationFeature[],
   onSelect: (feature: RegobsObservationFeature) => void,
+  /** Sann mens kartklikk tilhører et annet verktøy, for eksempel rutetegning. */
+  isDisabled: () => boolean = () => false,
 ): () => void {
   const handlePointClick = (event: maplibregl.MapLayerMouseEvent) => {
+    if (isDisabled()) return;
     const clicked = event.features?.[0];
     const rawRegId = clicked?.properties?.regId;
     const regId = typeof rawRegId === "number" ? rawRegId : Number(rawRegId);
@@ -219,6 +222,7 @@ export function bindRegobsMapInteractions(
   };
 
   const handleClusterClick = (event: maplibregl.MapLayerMouseEvent) => {
+    if (isDisabled()) return;
     const clusterFeature = event.features?.[0];
     const rawClusterId = clusterFeature?.properties?.cluster_id;
     const clusterId = typeof rawClusterId === "number" ? rawClusterId : Number.NaN;
@@ -244,6 +248,7 @@ export function bindRegobsMapInteractions(
   };
 
   const handleMouseEnter = () => {
+    if (isDisabled()) return;
     map.getCanvas().style.cursor = "pointer";
   };
 

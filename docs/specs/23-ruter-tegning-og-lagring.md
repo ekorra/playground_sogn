@@ -88,6 +88,7 @@ export interface RoutesStoragePayload {
 - **Mislykket lagring:** vis «Ruta ble ikke lagret» og behold utkastet på skjermen. En rute skal aldri se lagret ut når den ikke er det.
 - **Korrupt data:** ugyldige enkeltruter droppes ved lesing. Hvis hele innholdet er uleselig eller noe droppes, kopieres råteksten til `playground_sogn:routes:v1:backup` før neste skriving. Ruter er brukerens eget arbeid og skal ikke overskrives stille, i motsetning til preferanser.
 - **Flere faner:** `useRoutes` følger mønsteret i `useFavorites` (`useSyncExternalStore` og `storage`-event). Les lageret på nytt rett før hver skriving, så en gammel fane ikke fjerner ruter lagret i en annen.
+- **Flere sikkerhetskopier:** finnes det alt en annen kopi, lagres den nye med tidsstempel bak nøkkelen. Feiler kopieringen, avbrytes lagringen.
 
 ### Hvor varig er lagringen?
 - Rutene forsvinner hvis brukeren sletter nettleserdata, og de finnes ikke i inkognitovinduer eller andre nettlesere.
@@ -109,7 +110,7 @@ export interface RoutesStoragePayload {
 | --- | --- | --- |
 | Legg til punkt sist i ruta | Klikk | Trykk |
 | Flytt punkt | Dra punktet | Dra punktet |
-| Sett inn punkt mellom to | Dra midtpunktet på linjen | Dra midtpunktet på linjen |
+| Sett inn punkt mellom to | Dra eller klikk midtpunktet på linjen | Dra eller trykk midtpunktet på linjen |
 | Slett punkt | Velg punktet, «Slett punkt» | Velg punktet, «Slett punkt» |
 | Flytt kartet | Dra kartet | Dra kartet |
 
@@ -129,7 +130,7 @@ export interface RoutesStoragePayload {
 
 ### Mine ruter
 - Listen viser navn, lengde og sist endret, med nyeste øverst.
-- Trykk på en rute viser den i kartet og tilpasser utsnittet. `MapSelection` utvides med `{ kind: "route"; routeId: string }`.
+- Trykk på en rute viser den i kartet og tilpasser utsnittet. Trykk igjen skjuler den. Hvilken rute som vises, er egen tilstand (`useRoutePlanner`) og ikke en del av `MapSelection`. Da blir ruta stående mens brukeren åpner punktkort og observasjoner langs den.
 - Handlinger: **Rediger**, **Gi nytt navn** og **Slett**. Sletting kan angres i åtte sekunder.
 - Redigering skjer på en kopi. «Avbryt» gir den lagrede ruta tilbake uendret.
 

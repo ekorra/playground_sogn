@@ -41,6 +41,8 @@ export interface UseMobileShellStateResult {
   readonly sheetHeights: SheetHeights;
   readonly landscapeCollapsed: boolean;
   readonly handleToggleLandscapeCollapsed: () => void;
+  /** Lukker Kartvalg og fullskjerm og viser arket i ønsket høyde. */
+  readonly showSheet: (snap: SheetSnap) => void;
   readonly mobileFullscreen: boolean;
   readonly handleToggleMobileFullscreen: () => void;
   readonly handleExitMobileFullscreen: () => void;
@@ -166,6 +168,17 @@ export function useMobileShellState({
     setLandscapeCollapsed((prev) => !prev);
   }, []);
 
+  const showSheet = useCallback(
+    (snap: SheetSnap) => {
+      setKartvalgOpen(false);
+      setMobileFullscreen(false);
+      if (isDesktop) return;
+      setLandscapeCollapsed(false);
+      setSheetSnap(snap);
+    },
+    [isDesktop],
+  );
+
   const collapseSheetOnMobile = useCallback(() => {
     if (!isDesktop) {
       setSheetSnap("low");
@@ -251,6 +264,7 @@ export function useMobileShellState({
     sheetHeights,
     landscapeCollapsed,
     handleToggleLandscapeCollapsed,
+    showSheet,
     mobileFullscreen,
     handleToggleMobileFullscreen,
     handleExitMobileFullscreen,

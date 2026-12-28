@@ -1,5 +1,5 @@
 ---
-id: task-061
+id: task-063
 title: Vis utløpssoner når serveren ikke får svar fra NVE
 status: Done
 priority: high

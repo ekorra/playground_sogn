@@ -1,7 +1,7 @@
 # Spec 25: Skredvarsel, Regobs, utløpssoner og snødybde når serveren ikke får svar
 
 **Status:** Implementert
-**Backlog:** `task-057` (skredvarsel), `task-058` (Regobs), `task-061` (utløpssoner), `task-062` (snødybde i et punkt)
+**Backlog:** `task-057` (skredvarsel), `task-058` (Regobs), `task-063` (utløpssoner), `task-062` (snødybde i et punkt)
 **Bygger på:** Spec 03 (Varsom), Spec 20 (lokal cache)
 **Relatert:** `task-044` (felles cache i database)
 
@@ -27,7 +27,7 @@ NVEs tjenester svarte altså ikke Cloud Run, men svarte vanlige nettlesere. Hvor
 
 Regobs følger de samme stegene: `/api/avalanche/observations` først, deretter `POST https://api.regobs.no/v5/Search` med samme søk og normalisering som serveren.
 
-### Utløpssoner (`task-061`)
+### Utløpssoner (`task-063`)
 Kartlaget bruker MapLibre-protokollen `nve-runout://{z}/{x}/{y}` (`src/lib/map/runout-protocol.ts`). Hver flis hentes fra `/api/tiles/nve-runout` først og fra NVEs `export`-tjeneste som reserve. Når reserven har vært brukt, spørres NVE først i 5 minutter, slik at hver flis ikke må vente på serveren.
 
 ### Snødybde i et punkt (`task-062`)

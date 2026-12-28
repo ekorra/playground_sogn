@@ -1,7 +1,7 @@
 ---
 id: task-010
 title: Chore – Committe package-lock.json og aktivere npm-cache i CI
-status: In Progress
+status: Done
 priority: low
 labels:
   - infra
@@ -16,4 +16,4 @@ Når `package-lock.json` committes lokalt (eller via en maskin med npm-tilgang),
 ## Acceptance Criteria
 - [x] Kjøre `npm install` lokalt og committe generert `package-lock.json` via ny branch og PR
 - [x] Aktivere `cache: npm` i begge `actions/setup-node@v4`-stegene i `.github/workflows/ci.yml`
-- [ ] Verifisere at `Lint, Typecheck, Tests & Build` og `E2E Smoke Tests (Playwright)` kjører grønt med `npm ci` og npm-cache
+- [x] Verifisere at `Lint, Typecheck, Tests & Build` og `E2E Smoke Tests (Playwright)` kjører grønt med `npm ci` og npm-cache

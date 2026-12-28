@@ -3,6 +3,7 @@ import { getDb, type Database } from "@/db";
 import type { User } from "@/db/schema";
 import { upsertUserByFirebaseUid, type UpsertUserInput } from "@/db/users";
 import { verifyFirebaseToken, type VerifyTokenResult } from "@/lib/auth/verify-token";
+import { logUpstreamError } from "@/lib/log";
 
 export interface GetMeDeps {
   verifyToken: (authHeader: string | null) => Promise<VerifyTokenResult>;
@@ -34,12 +35,27 @@ export function createGetMeHandler(deps: GetMeDeps = defaultDeps) {
       );
     }
 
-    const user = await deps.upsertUser(db, {
-      firebaseUid: authResult.user.uid,
-      email: authResult.user.email,
-      displayName: authResult.user.name,
-      avatarUrl: authResult.user.picture,
-    });
+    const startedAt = Date.now();
+    let user: User;
+    try {
+      user = await deps.upsertUser(db, {
+        firebaseUid: authResult.user.uid,
+        email: authResult.user.email,
+        displayName: authResult.user.name,
+        avatarUrl: authResult.user.picture,
+      });
+    } catch (error) {
+      logUpstreamError({
+        route: "/api/auth/me",
+        upstream: "postgres",
+        error,
+        durationMs: Date.now() - startedAt,
+      });
+      return NextResponse.json(
+        { error: "database_unavailable" },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
 
     return NextResponse.json(
       {

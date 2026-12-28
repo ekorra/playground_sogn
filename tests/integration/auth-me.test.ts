@@ -88,4 +88,43 @@ describe("GET /api/auth/me", () => {
       },
     });
   });
+
+  it("returns 503 database_unavailable and logs without PII when upsertUser throws", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const fakeDb = {} as Database;
+      const handler = createGetMeHandler({
+        verifyToken: async () => ({
+          ok: true,
+          user: {
+            uid: "uid-secret",
+            email: "private@example.test",
+            name: "Private Skier",
+            picture: null,
+          },
+        }),
+        getDatabase: () => fakeDb,
+        upsertUser: vi.fn().mockRejectedValue(new Error("connect ECONNREFUSED")),
+      });
+
+      const response = await handler(
+        new Request("http://localhost:3000/api/auth/me", {
+          headers: { Authorization: "Bearer bearer-secret" },
+        }),
+      );
+
+      expect(response.status).toBe(503);
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expect(await response.json()).toEqual({ error: "database_unavailable" });
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      const logged = String(errorSpy.mock.calls[0]?.[0] ?? "");
+      expect(logged).toContain('"event":"upstream_error"');
+      expect(logged).toContain('"route":"/api/auth/me"');
+      expect(logged).not.toContain("uid-secret");
+      expect(logged).not.toContain("private@example.test");
+      expect(logged).not.toContain("bearer-secret");
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
 });

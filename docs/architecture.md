@@ -56,8 +56,8 @@ playground_sogn/
 │   ├── components/           # UI-, skall-, tema-, punkt-, søk- og kartkomponenter (search/PlaceSearch; point/PointCard, PointWeather, PointSnow, PointAvalanche; weather/StationDetail; routes/RoutesPanel; themes/AvalancheTheme, SnowTheme, WeatherTheme, CameraTheme; shell/DesktopShell, DayStrip, ThemeNav, MapControls, MobileShell, MobileDialogs, MobileKartvalgPanel, BottomSheet, BottomNav; MapLibre, paneler, AuthStatus)
 │   ├── config/               # Sogndal-konfigurasjon (bbox, senter, lag-URL-er, temaer, places, DAY_STRIP_REFERENCE_SPOT_ID)
 │   ├── db/                   # Drizzle ORM skjema, klient og migreringskjører
-│   ├── hooks/                # Kart-, skall- og datahooks (useSelectedDay, useDayStripSnow, useAvalancheForecast, usePointDetails, useMyLocation, useMediaQuery, useVisualViewport, useMobileShellState, useMapSelection, useMapViewState, useSnowLayer, useRegobs, useCameras, useRoadWeather, useStations, useTerrain3D, useTodayOslo, useBuildInfo, useFeature, useRoutes, useRouteDrawing, useRoutePlanner)
-│   ├── lib/                  # Felles hjelpere (cache m/valgfri LRU maxEntries, places/search, geolocation/tracker, auth/JWT, day-strip, point-card, avalanche/elevation-match, avalanche/expositions, kartlagrekkefølge, orbit-drag, routes/ (editor, route-map-layer, gpx, share-link, simplify), URL-tilstand inkl. dag=, ui/sheet, fetch med retry)
+│   ├── hooks/                # Kart-, skall- og datahooks (useSelectedDay, useDayStripSnow, useAvalancheForecast, usePointDetails, useMyLocation, useMediaQuery, useVisualViewport, useMobileShellState, useMapSelection, useMapViewState, useSnowLayer, useRegobs, useCameras, useRoadWeather, useStations, useTerrain3D, useTodayOslo, useBuildInfo, useFeature, useRoutes, useRouteDrawing, useElevationProfile, useRoutePlanner)
+│   ├── lib/                  # Felles hjelpere (cache m/valgfri LRU maxEntries, places/search, geolocation/tracker, auth/JWT, day-strip, point-card, avalanche/elevation-match, avalanche/expositions, kartlagrekkefølge, orbit-drag, routes/ (editor, route-map-layer, gpx, share-link, simplify, elevation), map/tile-pixels, URL-tilstand inkl. dag=, ui/sheet, fetch med retry)
 │   └── types/                # Delte TypeScript-typer/kontrakter (inkl. felles MapSelection)
 ├── drizzle/                  # Versjonerte SQL-migreringer (PostGIS + tabeller)
 ├── scripts/                  # Drift- og seed-scripts (med prod-guardrails)
@@ -79,7 +79,7 @@ Ingen hemmeligheter skal committes til Git eller lagres som plain GitHub Actions
 - `MET_USER_AGENT` – valgfri overstyring av `User-Agent` til MET Norway (krever ingen registrering; har trygg innebygd fallback `playground-sogn/0.1 (https://github.com/ekorra/playground_sogn)`)
 - `APP_ENV` – `development` | `staging` | `production` (`APP_ENV=production` settes i `.github/workflows/deploy-cloud-run.yml` og sperrer `/dev/ui` med `HTTP 404` i prod)
 - `APP_COMMIT_SHA` – settes automatisk i `.github/workflows/deploy-cloud-run.yml` (`env_vars`) og eksponeres sammen med Cloud Run sin `K_REVISION` i `GET /api/health` og nederst i **Kartvalg** (`data-testid="app-version"`, `src/lib/version.ts`). Deploy-workflowen verifiserer også automatisk live `/api/health` (`commitSha`), `/dev/ui` (`404`) og `/api/places`.
-- *(Fase 2)* `FIREBASE_*` og `DATABASE_URL` (Neon)
+- *(Fase 2)* `DATABASE_URL` (Neon pooled secret), `DATABASE_URL_DIRECT` (Neon direct secret for migreringer), `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_AUTH_DOMAIN`, `FIREBASE_WEB_PROJECT_ID` (runtime web-config, skjult bak `?labs=konto` — se [Spec 26](specs/26-database-og-konto-grunnmur.md) og [Oppsettguide](database-oppsett.md)).
 - *(Fase 3)* `R2_*` (Cloudflare R2)
 
 ## 6. Skall, temaer, ytelse og tilgjengelighet (Spec 11–15)

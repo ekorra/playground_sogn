@@ -22,7 +22,7 @@ import {
 import { Icon } from "@/components/ui/Icon";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
 import type { VisualViewportState } from "@/hooks/useVisualViewport";
-import { isFirebaseClientConfigured } from "@/lib/firebase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { isTerrainExaggerated } from "@/lib/map/terrain-3d";
 import { getIconButtonClassName, joinClasses } from "@/lib/ui/primitives";
 import {
@@ -123,7 +123,8 @@ export function MobileShell({
   onOpenAbout,
   buildInfo,
 }: MobileShellProps) {
-  const showAuth = Boolean(authSlot) && isFirebaseClientConfigured();
+  const { visible: authVisible } = useAuth();
+  const showAuth = Boolean(authSlot) && authVisible;
   const [authOpen, setAuthOpen] = useState(false);
   const authButtonRef = useRef<HTMLButtonElement | null>(null);
   const kartvalgButtonRef = useRef<HTMLButtonElement | null>(null);

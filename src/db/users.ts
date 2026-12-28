@@ -50,3 +50,15 @@ export async function findUserByFirebaseUid(
 
   return user ?? null;
 }
+
+export async function deleteUserByFirebaseUid(
+  db: Database,
+  firebaseUid: string,
+): Promise<boolean> {
+  const deleted = await db
+    .delete(users)
+    .where(eq(users.firebaseUid, firebaseUid))
+    .returning({ id: users.id });
+
+  return deleted.length > 0;
+}

@@ -1,7 +1,7 @@
 ---
 id: task-038
 title: Oppgrader GitHub Actions fra Node.js 20 til nyere major-versjoner
-status: To Do
+status: In Progress
 priority: low
 labels:
   - ci
@@ -31,7 +31,7 @@ GitHub Actions har advart om utfasing av Node.js 20 som kjøretidsmiljø for act
 - Vurder om actions skal pinnes på major-tag (som i dag, f.eks. `@v7`/`@v3`) i tråd med repoets nåværende konvensjon.
 
 ## Acceptance Criteria
-- [ ] Alle 5 actions (`actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `google-github-actions/auth`, `google-github-actions/deploy-cloudrun`) er oppgradert i `.github/workflows/ci.yml` og `.github/workflows/deploy-cloud-run.yml` (eventuelle breaking changes er håndtert)
+- [x] Alle 5 actions (`actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `google-github-actions/auth`, `google-github-actions/deploy-cloudrun`) er oppgradert i `.github/workflows/ci.yml` og `.github/workflows/deploy-cloud-run.yml` (eventuelle breaking changes er håndtert)
 - [ ] `.github/workflows/ci.yml` (`Lint, Typecheck, Tests & Build` og `E2E Smoke Tests (Playwright)`) kjører grønt uten Node.js 20 deprecation-advarsler
 - [ ] `.github/workflows/deploy-cloud-run.yml` kjører grønt på `main` (inkl. post-deploy smoke-verifisering av `/api/health`, `/dev/ui` og `/api/places`) uten Node.js 20 deprecation-advarsler
-- [ ] Ingen resterende referanser til gamle major-tags med Node.js 20-runtime i `.github/workflows/`
+- [x] Ingen resterende referanser til gamle major-tags med Node.js 20-runtime i `.github/workflows/`

@@ -1,7 +1,7 @@
 ---
 id: task-010
 title: Chore – Committe package-lock.json og aktivere npm-cache i CI
-status: To Do
+status: In Progress
 priority: low
 labels:
   - infra
@@ -14,6 +14,6 @@ milestone: "M1: Stack & Foundation"
 Når `package-lock.json` committes lokalt (eller via en maskin med npm-tilgang), kan vi aktivere `cache: npm` igjen for raskere og mer deterministiske CI-kjøringer (med `npm ci`).
 
 ## Acceptance Criteria
-- [ ] Kjøre `npm install` lokalt og committe generert `package-lock.json` via ny branch og PR
-- [ ] Aktivere `cache: npm` i begge `actions/setup-node@v4`-stegene i `.github/workflows/ci.yml`
+- [x] Kjøre `npm install` lokalt og committe generert `package-lock.json` via ny branch og PR
+- [x] Aktivere `cache: npm` i begge `actions/setup-node@v4`-stegene i `.github/workflows/ci.yml`
 - [ ] Verifisere at `Lint, Typecheck, Tests & Build` og `E2E Smoke Tests (Playwright)` kjører grønt med `npm ci` og npm-cache

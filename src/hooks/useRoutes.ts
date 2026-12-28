@@ -69,9 +69,13 @@ export function useRoutes() {
     (route: SavedRoute) => write((current) => upsertRoute(current, route)),
     [],
   );
+  const addRoutes = useCallback(
+    (added: readonly SavedRoute[]) => write((current) => [...current, ...added]),
+    [],
+  );
   const removeRoute = useCallback(
     (id: string) => write((current) => current.filter((item) => item.id !== id)),
     [],
   );
-  return { routes, saveRoute, removeRoute };
+  return { routes, saveRoute, addRoutes, removeRoute };
 }

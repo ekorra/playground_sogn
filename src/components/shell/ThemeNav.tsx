@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { THEME_CONFIGS, THEME_ORDER, type MapThemeId } from "@/config/themes";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
-import { isFirebaseClientConfigured } from "@/lib/firebase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { joinClasses } from "@/lib/ui/primitives";
 
 interface ThemeNavProps {
@@ -28,7 +28,8 @@ export function ThemeNav({
   onOpenAbout,
   authSlot,
 }: ThemeNavProps) {
-  const showAuth = Boolean(authSlot) && isFirebaseClientConfigured();
+  const { visible: authVisible } = useAuth();
+  const showAuth = Boolean(authSlot) && authVisible;
   const [authOpen, setAuthOpen] = useState(false);
   const authContainerRef = useRef<HTMLDivElement | null>(null);
   const authButtonRef = useRef<HTMLButtonElement | null>(null);

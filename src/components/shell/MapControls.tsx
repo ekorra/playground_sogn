@@ -142,6 +142,35 @@ export function MyLocationStatusBanner({
   );
 }
 
+export interface RoutesControlProps {
+  readonly open: boolean;
+  readonly onToggle: () => void;
+  readonly panel: ReactNode;
+}
+
+/** Kartknapp for «Ruter» (Spec 23). Vises bare når funksjonen er slått på. */
+export function RoutesButton({
+  open,
+  onToggle,
+}: Pick<RoutesControlProps, "open" | "onToggle">) {
+  return (
+    <button
+      type="button"
+      data-testid="routes-toggle"
+      aria-label="Ruter"
+      aria-expanded={open}
+      title="Ruter"
+      onClick={onToggle}
+      className={joinClasses(
+        getIconButtonClassName({ size: 48, variant: "surface", pressed: open }),
+        "pointer-events-auto",
+      )}
+    >
+      <Icon name="route" size={22} />
+    </button>
+  );
+}
+
 interface MapControlsProps {
   readonly kartvalgOpen: boolean;
   readonly onToggleKartvalg: () => void;
@@ -156,6 +185,7 @@ interface MapControlsProps {
   readonly onToggleTerrain3D: () => void;
   readonly terrainPanelSlot?: ReactNode;
   readonly myLocation?: MyLocationControlProps | null;
+  readonly routes?: RoutesControlProps | null;
   readonly bearing: number;
   readonly onZoomIn: () => void;
   readonly onZoomOut: () => void;
@@ -182,6 +212,7 @@ export function MapControls({
   onToggleTerrain3D,
   terrainPanelSlot,
   myLocation = null,
+  routes = null,
   bearing,
   onZoomIn,
   onZoomOut,
@@ -346,10 +377,31 @@ export function MapControls({
           3D
         </button>
 
-        {terrain3d && !kartvalgOpen && terrainPanelSlot ? (
+        {terrain3d && !kartvalgOpen && !routes?.open && terrainPanelSlot ? (
           <div className="absolute right-[60px] top-0 z-20">{terrainPanelSlot}</div>
         ) : null}
       </div>
+
+      {/* Ruter */}
+      {routes ? (
+        <>
+          <RoutesButton open={routes.open} onToggle={routes.onToggle} />
+          {routes.open && !kartvalgOpen ? (
+            <section
+              aria-label="Ruter"
+              className="pointer-events-auto absolute right-[60px] top-0 z-20 w-[min(20rem,calc(100vw-460px-5.5rem))]"
+            >
+              <Card
+                variant="floating"
+                padding="md"
+                className="max-h-[calc(100dvh-2rem)] overflow-y-auto border border-line"
+              >
+                {routes.panel}
+              </Card>
+            </section>
+          ) : null}
+        </>
+      ) : null}
 
       {/* Min posisjon */}
       {myLocation?.supported ? (

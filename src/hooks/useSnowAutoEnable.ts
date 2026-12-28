@@ -2,6 +2,7 @@
 
 import { type RefObject, useCallback, useEffect, useRef } from "react";
 import {
+  DEFAULT_MAP_THEME,
   FEATURE_LAYER_ORDER,
   resolveMapTheme,
   type MapThemeId,
@@ -37,10 +38,11 @@ export function useSnowAutoEnable({
     prevSnowEnabledRef.current = snowEnabled;
   }, [snowEnabled]);
 
-  const recordInitialUrl = useCallback((initial: MapViewState) => {
+  const recordInitialUrl = useCallback((initial: MapViewState, themeFromUrl: boolean) => {
     const decision = evaluateSnowAutoEnable({
       event: "initial-url",
-      nextTheme: resolveMapTheme(initial),
+      // Et lagret Snø-tema er ikke et valg om å ha laget av, så kun URL-ens tema teller.
+      nextTheme: themeFromUrl ? resolveMapTheme(initial) : DEFAULT_MAP_THEME,
       snowEnabled: initial.featureLayers.includes("snow"),
       alreadyHandled: handledRef.current,
     });

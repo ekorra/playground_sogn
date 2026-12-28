@@ -10,6 +10,7 @@ labels:
 milestone: "M2: UX & lokal lagring"
 dependencies:
   - task-047
+  - task-054
 ---
 
 ## Description
@@ -18,7 +19,7 @@ Varsle brukeren når ruta går gjennom terreng på 30° eller brattere, eller gj
 Se fullstendig spesifikasjon: `docs/specs/23-ruter-tegning-og-lagring.md` (del 7).
 
 ## Implementation Notes
-- Avklar først om NVE-flisene kan leses piksel for piksel i nettleseren, og hvilke eksakte farger de bruker.
+- NVE-flisene kan leses i nettleseren, og fargene står i Spec 23, del 7. Bekreft gradklassene mot NVEs dokumentasjon.
 - Bruk aldri trygghetsord, heller ikke når ruta ikke har treff.
 - Ikke sett `roadmap: true` før funksjonen slippes.
 

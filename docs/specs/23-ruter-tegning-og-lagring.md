@@ -193,7 +193,16 @@ Rutepanelet viser `AVALANCHE_DISCLAIMER`. Ordene `trygg`, `anbefalt` og `lav ris
 ### Datakilde
 - Samme NVE-fliser som vises i kartet: `Bratthet_2024` og KAST-utløp via `/api/tiles/nve-runout`. Da stemmer varselet med det brukeren ser når lagene er på.
 - Pikselfargene leses på et fast zoomnivå, med prøver minst hver 10. meter langs ruta.
-- **Må avklares først i oppgaven:** at flisene kan leses piksel for piksel i nettleseren, og hvilke eksakte farger de bruker. Dette er ikke kontrollert, og fargene i `RUNOUT_LEGEND` er ikke bekreftet mot flisene. Reserveløsning for bratthet er å regne den ut fra Terrarium-flisene. For utløp er reserven å slå opp verdier hos NVE via serveren.
+- **Kontrollert 2026-12-28:** Flisene tillater lesing i nettleseren (CORS), og fargene er rene uten mellomtoner. Prøven gjaldt fliser rundt Sogndal.
+
+| Lag | Farger i flisene |
+| --- | --- |
+| Bratthet | `#38a800` 27–30°, `#ffff00` 30–35°, `#ffaa00` 35–40°, `#ff5500` 40–45°, `#ff0000` 45–50°, `#730000` over 50° |
+| Utløp | `#004da8` kort, `#4c9bff` middels, `#9ab1e6` langt |
+
+- NVEs tjeneste navngir utløpslagene, men oppgir bare klassenummer for bratthet. Gradene over er derfor utledet ved å sammenligne tre fliser med terrengmodellen, der medianen i klassene var 28°, 32°, 37°, 41°, 44° og 49°. De må bekreftes mot NVEs dokumentasjon i oppgaven.
+- Alt fra og med `#ffff00` regnes som 30° eller brattere. En ukjent farge regnes som «ikke kontrollert», slik at en endring hos NVE ikke fjerner varsler i stillhet.
+- Tegnforklaringen i appen bruker andre farger enn flisene. Det rettes i `task-054`, som må være ferdig før denne delen.
 
 ### Språk
 - Ingen treff gir teksten «Ingen treff i NVEs kart over bratthet og utløp. Kartene kan ta feil, og du må vurdere forholdene selv.» Appen sier aldri at en rute er trygg eller klarert.

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, type Mock } from "vitest";
 import {
   TERRAIN_DEFAULT_ENTRY_PITCH,
   TERRAIN_DEFAULT_EXAGGERATION,
@@ -35,7 +35,7 @@ function createMockTerrainMap(initialLayers: string[] = []): {
   addSource: ReturnType<typeof vi.fn>;
   addLayer: ReturnType<typeof vi.fn>;
   setLayoutProperty: ReturnType<typeof vi.fn>;
-  moveLayer: ReturnType<typeof vi.fn>;
+  moveLayer: Mock<(id: string, beforeId?: string) => void>;
   setTerrain: ReturnType<typeof vi.fn>;
 } {
   const state: MockMapState = {

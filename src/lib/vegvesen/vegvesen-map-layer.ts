@@ -464,8 +464,11 @@ export function bindVegvesenCamerasInteractions(
   map: maplibregl.Map,
   getFeatures: () => readonly CameraFeature[],
   onSelect: (feature: CameraFeature) => void,
+  /** Sann mens kartklikk tilhører et annet verktøy, for eksempel rutetegning. */
+  isDisabled: () => boolean = () => false,
 ): () => void {
   const handlePointClick = (event: maplibregl.MapLayerMouseEvent) => {
+    if (isDisabled()) return;
     const clicked = event.features?.[0];
     const cameraId = clicked?.properties?.cameraId;
     if (typeof cameraId !== "string" || !cameraId) return;
@@ -477,6 +480,7 @@ export function bindVegvesenCamerasInteractions(
   };
 
   const handleClusterClick = (event: maplibregl.MapLayerMouseEvent) => {
+    if (isDisabled()) return;
     const clusterFeature = event.features?.[0];
     const rawClusterId = clusterFeature?.properties?.cluster_id;
     const clusterId = typeof rawClusterId === "number" ? rawClusterId : Number.NaN;
@@ -502,6 +506,7 @@ export function bindVegvesenCamerasInteractions(
   };
 
   const handleMouseEnter = () => {
+    if (isDisabled()) return;
     map.getCanvas().style.cursor = "pointer";
   };
 
@@ -539,8 +544,11 @@ export function bindVegvesenWeatherInteractions(
   map: maplibregl.Map,
   getFeatures: () => readonly VegvesenWeatherFeature[],
   onSelect: (feature: VegvesenWeatherFeature) => void,
+  /** Sann mens kartklikk tilhører et annet verktøy, for eksempel rutetegning. */
+  isDisabled: () => boolean = () => false,
 ): () => void {
   const handlePointClick = (event: maplibregl.MapLayerMouseEvent) => {
+    if (isDisabled()) return;
     const clicked = event.features?.[0];
     const stationId = clicked?.properties?.stationId;
     if (typeof stationId !== "string" || !stationId) return;
@@ -552,6 +560,7 @@ export function bindVegvesenWeatherInteractions(
   };
 
   const handleClusterClick = (event: maplibregl.MapLayerMouseEvent) => {
+    if (isDisabled()) return;
     const clusterFeature = event.features?.[0];
     const rawClusterId = clusterFeature?.properties?.cluster_id;
     const clusterId = typeof rawClusterId === "number" ? rawClusterId : Number.NaN;
@@ -577,6 +586,7 @@ export function bindVegvesenWeatherInteractions(
   };
 
   const handleMouseEnter = () => {
+    if (isDisabled()) return;
     map.getCanvas().style.cursor = "pointer";
   };
 

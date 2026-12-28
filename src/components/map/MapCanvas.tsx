@@ -72,6 +72,9 @@ export interface MapCanvasProps {
   readonly onUserInteract?: () => void;
   readonly onTileError: () => void;
   readonly onSelectPoint: (lat: number, lng: number) => void;
+  /** I tegnemodus går alle kartklikk til rutetegningen (Spec 23). */
+  readonly routeDrawing?: boolean;
+  readonly onRouteClick?: (event: maplibregl.MapMouseEvent) => void;
   readonly onSelectObservation: (feature: RegobsObservationFeature) => void;
   readonly onSelectCamera: (feature: CameraFeature) => void;
   readonly onSelectWeatherStation: (feature: VegvesenWeatherFeature) => void;
@@ -167,6 +170,7 @@ export function MapCanvas(props: MapCanvasProps) {
       }
     }
 
+    const isRouteDrawing = () => latestRef.current.routeDrawing === true;
     let unbindRegobs: (() => void) | null = null;
     let unbindVegvesenCameras: (() => void) | null = null;
     let unbindVegvesenWeather: (() => void) | null = null;
@@ -198,6 +202,11 @@ export function MapCanvas(props: MapCanvasProps) {
 
       const target = event.originalEvent?.target;
       if (target instanceof Element && target !== map.getCanvas()) {
+        return;
+      }
+
+      if (current.routeDrawing) {
+        current.onRouteClick?.(event);
         return;
       }
 
@@ -326,16 +335,19 @@ export function MapCanvas(props: MapCanvasProps) {
         map,
         () => latestRef.current.regobsRefs.filteredFeaturesRef.current,
         (feature) => latestRef.current.onSelectObservation(feature),
+        isRouteDrawing,
       );
       unbindVegvesenWeather = bindVegvesenWeatherInteractions(
         map,
         () => latestRef.current.roadWeatherRefs.weatherFeaturesRef.current,
         (feature) => latestRef.current.onSelectWeatherStation(feature),
+        isRouteDrawing,
       );
       unbindVegvesenCameras = bindVegvesenCamerasInteractions(
         map,
         () => latestRef.current.camerasRefs.filteredCamerasRef.current,
         (feature) => latestRef.current.onSelectCamera(feature),
+        isRouteDrawing,
       );
       latest.onMapLoaded?.();
     });
@@ -460,6 +472,7 @@ export function MapCanvas(props: MapCanvasProps) {
     <div
       ref={containerRef}
       data-testid="map-container"
+      data-route-drawing={props.routeDrawing ? "true" : undefined}
       className={cursorClassName}
       aria-label="Interaktivt kart over Sogndal"
     />

@@ -1,7 +1,7 @@
 ---
 id: task-047
 title: Tegne og lagre skiruter i nettleseren bak feature switch
-status: To Do
+status: Done
 priority: high
 labels:
   - ux
@@ -27,13 +27,13 @@ Se fullstendig spesifikasjon: `docs/specs/23-ruter-tegning-og-lagring.md` (del 1
 - **Beskyttet `e2e/`-mappe:** ikke opprett eller endre filer der uten eksplisitt godkjenning fra brukeren.
 
 ## Acceptance Criteria
-- [ ] `?labs=ruter` slår funksjonen på og `?labs=-ruter` slår den av, valget huskes, og lagrede ruter beholdes når den slås av
-- [ ] Med bryteren av er grensesnitt og klikkoppførsel uendret
-- [ ] Ruter kan tegnes med mus og berøring, i 2D og 3D, med flytting, innsetting og sletting av punkter samt angre og gjør om
-- [ ] Klikk i tegnemodus åpner verken punktkort, observasjoner eller kameraer
-- [ ] Ruter lagres med navn og kan åpnes, endres, gis nytt navn og slettes med angremulighet
-- [ ] Utkast overlever oppfriskning, og mislykket lagring vises til brukeren
-- [ ] Ruta forblir synlig ved bytte av bakgrunnskart, tema og 2D/3D
-- [ ] Rutelisten forteller at rutene bare er lagret i denne nettleseren
-- [ ] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`
-- [ ] `AGENTS.md` §8 (klikk-prioritet) og `docs/architecture.md` er oppdatert
+- [x] `?labs=ruter` slår funksjonen på og `?labs=-ruter` slår den av, valget huskes, og lagrede ruter beholdes når den slås av
+- [x] Med bryteren av er grensesnitt og klikkoppførsel uendret
+- [x] Ruter kan tegnes med mus og berøring, i 2D og 3D, med flytting, innsetting og sletting av punkter samt angre og gjør om
+- [x] Klikk i tegnemodus åpner verken punktkort, observasjoner eller kameraer
+- [x] Ruter lagres med navn og kan åpnes, endres, gis nytt navn og slettes med angremulighet
+- [x] Utkast overlever oppfriskning, og mislykket lagring vises til brukeren
+- [x] Ruta forblir synlig ved bytte av bakgrunnskart, tema og 2D/3D
+- [x] Rutelisten forteller at rutene bare er lagret i denne nettleseren
+- [x] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`
+- [x] `AGENTS.md` §8 (klikk-prioritet) og `docs/architecture.md` er oppdatert

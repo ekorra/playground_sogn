@@ -79,7 +79,7 @@ Ingen hemmeligheter skal committes til Git eller lagres som plain GitHub Actions
 - `MET_USER_AGENT` – valgfri overstyring av `User-Agent` til MET Norway (krever ingen registrering; har trygg innebygd fallback `playground-sogn/0.1 (https://github.com/ekorra/playground_sogn)`)
 - `APP_ENV` – `development` | `staging` | `production` (`APP_ENV=production` settes i `.github/workflows/deploy-cloud-run.yml` og sperrer `/dev/ui` med `HTTP 404` i prod)
 - `APP_COMMIT_SHA` – settes automatisk i `.github/workflows/deploy-cloud-run.yml` (`env_vars`) og eksponeres sammen med Cloud Run sin `K_REVISION` i `GET /api/health` og nederst i **Kartvalg** (`data-testid="app-version"`, `src/lib/version.ts`). Deploy-workflowen verifiserer også automatisk live `/api/health` (`commitSha`), `/dev/ui` (`404`) og `/api/places`.
-- *(Fase 2)* `FIREBASE_*` og `DATABASE_URL` (Neon)
+- *(Fase 2)* `DATABASE_URL` (Neon pooled secret), `DATABASE_URL_DIRECT` (Neon direct secret for migreringer), `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_AUTH_DOMAIN`, `FIREBASE_WEB_PROJECT_ID` (runtime web-config, skjult bak `?labs=konto` — se [Spec 26](specs/26-database-og-konto-grunnmur.md) og [Oppsettguide](database-oppsett.md)).
 - *(Fase 3)* `R2_*` (Cloudflare R2)
 
 ## 6. Skall, temaer, ytelse og tilgjengelighet (Spec 11–15)

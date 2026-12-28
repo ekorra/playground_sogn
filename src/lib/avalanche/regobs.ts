@@ -59,6 +59,11 @@ function toFiniteNumber(value: unknown): number | null {
   return null;
 }
 
+/** Regobs oppgir snødybder i meter, mens appen viser hele centimeter. */
+function metersToCm(meters: number): number {
+  return Math.round(meters * 100);
+}
+
 function toHttpsUrl(value: unknown): string | null {
   const raw = cleanString(value);
   if (!raw) return null;
@@ -315,8 +320,8 @@ function extractDetailsAndText(
     const newSnow = toFiniteNumber(snow.NewSnowDepth24);
     const drift = cleanString(snow.SnowDriftName);
     const surface = cleanString(snow.SnowSurfaceName);
-    if (snowDepth !== null) snowParts.push(`Totaldybde ${snowDepth} cm`);
-    if (newSnow !== null) snowParts.push(`Nysnø 24t ${newSnow} cm`);
+    if (snowDepth !== null) snowParts.push(`Totaldybde ${metersToCm(snowDepth)} cm`);
+    if (newSnow !== null) snowParts.push(`Nysnø 24t ${metersToCm(newSnow)} cm`);
     if (drift) snowParts.push(`Snøfokk: ${drift}`);
     if (surface) snowParts.push(surface);
     if (snowParts.length > 0) {

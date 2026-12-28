@@ -22,6 +22,7 @@ Vise oppdatert **skredvarsel fra Varsom** for Sogndal / **Indre Sogn (`RegionId 
    - Filtreres på snøskred (`SelectedGeoHazards: [10]`), norsk bokmål (`LangKey: 1`), `FromDtObsTime` / `ToDtObsTime`, `NumberOfRecords: 100`, `OrderBy: "DtObsTime"`, `AscendingOrder: false`.
    - Geografisk avgrensning via `Extent` (`TopLeft` / `BottomRight`) basert på `SOGNDAL_BBOX` fra `src/config/sogndal.ts`.
    - `Summaries[].RegistrationTID` og utfylte observasjonsblokker mappes til kategoriene `avalanche_activity`, `danger_sign`, `snow_cover`, `weather` og `general`.
+   - `SnowSurfaceObservation.SnowDepth` og `NewSnowDepth24` er i **meter** og vises i hele centimeter (kontrollert mot 162 observasjoner 2026-12-28: snødybde 0,05–4, nysnø 0–0,3).
    - Kun `https://`-bilde-URL-er fra `UrlFormats` / `Url` godtas.
    - Lisens / kreditering: NLOD / CC BY 4.0 — *Observasjoner fra Varsom Regobs (regobs.no)* samt observatør (`NickName`), kompetansenivå, gruppe og evt. fotograf/copyright.
 

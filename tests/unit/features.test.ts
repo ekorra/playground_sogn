@@ -50,8 +50,23 @@ describe("feature switch (Spec 23)", () => {
 
   it("er synlig når den er sluppet eller slått på lokalt", () => {
     expect(FEATURES.ruter.released).toBe(false);
+    expect(FEATURES.konto.released).toBe(false);
     expect(isFeatureVisible("ruter", [])).toBe(false);
     expect(isFeatureVisible("ruter", ["ruter"])).toBe(true);
     expect(isFeatureVisible("ruter", [], true)).toBe(true);
+    expect(isFeatureVisible("konto", [])).toBe(false);
+    expect(isFeatureVisible("konto", ["konto"])).toBe(true);
+    expect(isFeatureVisible("konto", [], true)).toBe(true);
+  });
+
+  it("støtter å slå konto av og på sammen med ruter", () => {
+    const storage = memoryStorage();
+    expect(parseLabsParam("?labs=ruter,konto")).toEqual({
+      enable: ["ruter", "konto"],
+      disable: [],
+    });
+    expect(applyLabsParam("?labs=ruter,konto", storage)).toEqual(["ruter", "konto"]);
+    expect(applyLabsParam("?labs=-konto", storage)).toEqual(["ruter"]);
+    expect(applyLabsParam("?labs=konto", storage)).toEqual(["ruter", "konto"]);
   });
 });

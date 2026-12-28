@@ -1,6 +1,7 @@
 "use client";
 
 import { SENORGE_PORTAL_URL, SNOW_ATTRIBUTION } from "@/config/snow-layers";
+import { SnowMapEstimateNote } from "@/components/snow/SnowMapEstimateNote";
 import { SnowBars } from "@/components/ui/SnowBars";
 import { StatusNote } from "@/components/ui/StatusNote";
 import { formatSnowGridAltitudeNote } from "@/lib/point-card";
@@ -12,6 +13,8 @@ export interface PointSnowProps {
   readonly loading: boolean;
   readonly error: string | null;
   readonly retryable: boolean;
+  readonly lat: number;
+  readonly lng: number;
   readonly selectedDay: string;
   readonly pointElevationM: number | null;
   readonly onSelectDay: (day: string) => void;
@@ -27,6 +30,8 @@ export function PointSnow({
   loading,
   error,
   retryable,
+  lat,
+  lng,
   selectedDay,
   pointElevationM,
   onSelectDay,
@@ -72,11 +77,14 @@ export function PointSnow({
           <div className="h-14 rounded-control bg-fill motion-safe:animate-pulse" aria-hidden="true" />
         </div>
       ) : error ? (
-        <div className="min-h-[140px]">
+        <div className="min-h-[140px] space-y-2.5">
           {retryable ? (
-            <StatusNote tone="error" onAction={onRetry} actionLabel="Prøv igjen">
-              {error}
-            </StatusNote>
+            <>
+              <SnowMapEstimateNote lat={lat} lng={lng} date={selectedDay} />
+              <StatusNote tone="error" onAction={onRetry} actionLabel="Prøv igjen">
+                {error}
+              </StatusNote>
+            </>
           ) : (
             <StatusNote tone="empty">{error}</StatusNote>
           )}

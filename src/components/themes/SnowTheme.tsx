@@ -10,6 +10,7 @@ import { SnowDailyTable, SnowSummaryGrid } from "@/components/snow/SnowDailyTabl
 import { LayerSwitch } from "@/components/ui/LayerSwitch";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SnowBars } from "@/components/ui/SnowBars";
+import { SnowMapEstimateNote } from "@/components/snow/SnowMapEstimateNote";
 import { StatusNote } from "@/components/ui/StatusNote";
 import { DAY_STRIP_SNOW_DAY_NOTE } from "@/lib/day-strip";
 import {
@@ -235,13 +236,22 @@ export function SnowTheme({
 
         {pointError ? (
           pointRetryable ? (
-            <StatusNote
-              tone="error"
-              onAction={onRetryPoint}
-              actionLabel="Prøv igjen"
-            >
-              {pointError}
-            </StatusNote>
+            <>
+              {selectedCoords ? (
+                <SnowMapEstimateNote
+                  lat={selectedCoords.lat}
+                  lng={selectedCoords.lng}
+                  date={selectedDate}
+                />
+              ) : null}
+              <StatusNote
+                tone="error"
+                onAction={onRetryPoint}
+                actionLabel="Prøv igjen"
+              >
+                {pointError}
+              </StatusNote>
+            </>
           ) : (
             <StatusNote tone="empty" title="Ingen snødata her">
               {pointError}

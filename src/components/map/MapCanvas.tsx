@@ -3,6 +3,7 @@
 import { type RefObject, useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
+import { registerRunoutTileProtocol } from "@/lib/map/runout-protocol";
 import { TERRAIN_MAX_PITCH } from "@/config/terrain";
 import type { CamerasMapRefs } from "@/hooks/useCameras";
 import type { RegobsMapRefs } from "@/hooks/useRegobs";
@@ -122,6 +123,7 @@ export function MapCanvas(props: MapCanvasProps) {
     const container = containerRef.current;
     if (!container || mapRef.current) return;
 
+    registerRunoutTileProtocol(maplibregl.addProtocol);
     const map = new maplibregl.Map({
       container,
       style: {

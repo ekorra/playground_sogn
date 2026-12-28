@@ -346,6 +346,8 @@ export function PointCard({
               loading={snowLoading}
               error={snowError}
               retryable={snowRetryable}
+              lat={point.lat}
+              lng={point.lng}
               selectedDay={selectedDay}
               pointElevationM={elevationM}
               onSelectDay={onSelectDay}

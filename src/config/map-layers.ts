@@ -82,11 +82,14 @@ export const BASEMAP_ORDER: readonly BasemapId[] = ["topo", "graatone", "toporas
 
 /**
  * Oppstrøms NVE ArcGIS export-tjeneste for KAST utløpsområder (layers 2,3,4).
- * Kalles kun via server-side proxy /api/tiles/nve-runout/[z]/[x]/[y].png.
+ * Kalles via server-side proxy /api/tiles/nve-runout/[z]/[x]/[y].png, og direkte fra
+ * nettleseren kun som reserve (`src/lib/map/runout-protocol.ts`).
  */
 export const NVE_RUNOUT_EXPORT_BASE_URL =
   "https://gis3.nve.no/arcgis/rest/services/wmts/Bratthet_med_utlop_2024/MapServer/export";
 export const NVE_RUNOUT_LAYER_IDS = "2,3,4";
+/** MapLibre-protokoll for utløpsfliser: egen server først, NVE direkte som reserve. */
+export const RUNOUT_TILE_PROTOCOL = "nve-runout";
 
 export const OVERLAY_LAYERS: Record<OverlayLayerId, OverlayLayerConfig> = {
   steepness: {
@@ -107,7 +110,7 @@ export const OVERLAY_LAYERS: Record<OverlayLayerId, OverlayLayerConfig> = {
     label: "Utløpssoner (KAST)",
     shortLabel: "Utløp",
     description: "Korte, middels og lange skredutløp for friluftsferdsel",
-    tiles: ["/api/tiles/nve-runout/{z}/{x}/{y}.png"],
+    tiles: [`${RUNOUT_TILE_PROTOCOL}://{z}/{x}/{y}`],
     tileSize: 256,
     minzoom: OVERLAY_MIN_ZOOM,
     maxzoom: OVERLAY_MAX_ZOOM,

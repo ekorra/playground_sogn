@@ -33,7 +33,7 @@ describe("map-layers config", () => {
     expect(OVERLAY_LAYERS.steepness.minzoom).toBe(5);
     expect(OVERLAY_LAYERS.steepness.maxzoom).toBe(16);
 
-    expect(OVERLAY_LAYERS.runout.tiles[0]).toBe("/api/tiles/nve-runout/{z}/{x}/{y}.png");
+    expect(OVERLAY_LAYERS.runout.tiles[0]).toBe("nve-runout://{z}/{x}/{y}");
     expect(OVERLAY_LAYERS.runout.minzoom).toBe(5);
     expect(OVERLAY_LAYERS.runout.maxzoom).toBe(16);
   });

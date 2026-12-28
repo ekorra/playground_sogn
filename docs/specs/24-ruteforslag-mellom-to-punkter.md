@@ -1,6 +1,6 @@
 # Spec 24: Ruteforslag mellom to punkter
 
-**Status:** Draft / Venter på godkjenning  
+**Status:** Approved / Ready for implementation  
 **Fase:** 2 (UX & lokal lagring)  
 **Backlog:** `task-053`  
 **Avhengigheter:** `task-047` (tegning og bryter), `task-049` (høydedata), `task-051` (terrengvarsel)

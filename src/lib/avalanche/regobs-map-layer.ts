@@ -1,5 +1,6 @@
 import type maplibregl from "maplibre-gl";
 import { REGOBS_CATEGORY_META } from "@/config/avalanche";
+import { getObservationOpacity } from "@/lib/avalanche/observation-age";
 import type {
   RegobsObservationFeature,
   RegobsObservationsResponse,
@@ -35,7 +36,10 @@ function isGeoJsonSource(
   return source !== undefined && "setData" in source && typeof source.setData === "function";
 }
 
-function toMapLibreGeoJson(data: RegobsObservationsResponse | null): GeoJsonDataInput {
+export function toMapLibreGeoJson(
+  data: RegobsObservationsResponse | null,
+  nowMs: number = Date.now(),
+): GeoJsonDataInput {
   if (!data) return EMPTY_COLLECTION;
   return {
     type: "FeatureCollection",
@@ -51,6 +55,7 @@ function toMapLibreGeoJson(data: RegobsObservationsResponse | null): GeoJsonData
         primaryCategory: feature.properties.primaryCategory,
         headline: feature.properties.headline,
         observedAt: feature.properties.observedAt,
+        opacity: getObservationOpacity(feature.properties.observedAt, nowMs),
       },
     })),
   };
@@ -64,6 +69,8 @@ function ensureRegobsLayers(map: maplibregl.Map, data: RegobsObservationsRespons
       cluster: true,
       clusterMaxZoom: 12,
       clusterRadius: 42,
+      // En klynge er like tydelig som den nyeste observasjonen i den.
+      clusterProperties: { opacity: ["max", ["get", "opacity"]] },
     });
   }
 
@@ -86,7 +93,8 @@ function ensureRegobsLayers(map: maplibregl.Map, data: RegobsObservationsRespons
         "circle-radius": ["step", ["get", "point_count"], 15, 5, 19, 15, 24],
         "circle-stroke-width": 2.5,
         "circle-stroke-color": "#0f172a",
-        "circle-opacity": 0.92,
+        "circle-opacity": ["*", 0.92, ["get", "opacity"]],
+        "circle-stroke-opacity": ["get", "opacity"],
       },
     });
   }
@@ -149,6 +157,8 @@ function ensureRegobsLayers(map: maplibregl.Map, data: RegobsObservationsRespons
         ],
         "circle-stroke-width": 2,
         "circle-stroke-color": "#0f172a",
+        "circle-opacity": ["get", "opacity"],
+        "circle-stroke-opacity": ["get", "opacity"],
       },
     });
   }

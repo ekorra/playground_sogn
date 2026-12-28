@@ -425,7 +425,22 @@ async function mockAllRoutes(page: Page) {
   );
 }
 
+async function waitForTransitionsToSettle(page: Page) {
+  await page.evaluate(async () => {
+    // Allow React commit and style recalc to start any CSS transitions on this frame.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    const finiteAnimations = document.getAnimations({ subtree: true }).filter((anim) => {
+      const endTime = anim.effect?.getComputedTiming().endTime;
+      return typeof endTime === "number" && Number.isFinite(endTime);
+    });
+    await Promise.all(finiteAnimations.map((anim) => anim.finished.catch(() => undefined)));
+  });
+}
+
 async function expectNoWcagViolations(page: Page, contextLabel: string) {
+  await waitForTransitionsToSettle(page);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

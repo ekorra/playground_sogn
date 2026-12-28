@@ -1,7 +1,7 @@
 ---
 id: task-049
 title: Høydeprofil, stigning og fall for skiruter
-status: To Do
+status: Done
 priority: medium
 labels:
   - ux
@@ -23,8 +23,8 @@ Se fullstendig spesifikasjon: `docs/specs/23-ruter-tegning-og-lagring.md` (del 5
 - Ikke sett `roadmap: true` før funksjonen slippes.
 
 ## Acceptance Criteria
-- [ ] Høydeprofil, stigning, fall og høyeste punkt vises for lagrede ruter og under tegning
-- [ ] Peker på profilen markerer samme sted i kartet
-- [ ] Verdiene er merket som omtrentlige, og manglende data vises aldri som 0 moh.
-- [ ] Høydene er kontrollert mot kjente høyder i `SOGNDAL_SKI_SPOTS`
-- [ ] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`
+- [x] Høydeprofil, stigning, fall og høyeste punkt vises for lagrede ruter og under tegning
+- [x] Peker på profilen markerer samme sted i kartet
+- [x] Verdiene er merket som omtrentlige, og manglende data vises aldri som 0 moh.
+- [x] Høydene er kontrollert mot kjente høyder i `SOGNDAL_SKI_SPOTS`
+- [x] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`

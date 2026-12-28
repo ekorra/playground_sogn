@@ -7,6 +7,8 @@ export const ROUTE_CASING_LAYER_ID = "route-casing-layer";
 export const ROUTE_LINE_LAYER_ID = "route-line-layer";
 export const ROUTE_MIDPOINT_LAYER_ID = "route-midpoint-layer";
 export const ROUTE_POINT_LAYER_ID = "route-point-layer";
+export const ROUTE_HIGHLIGHT_SOURCE_ID = "route-highlight-source";
+export const ROUTE_HIGHLIGHT_LAYER_ID = "route-highlight-layer";
 
 /** Magenta finnes ikke i bratthets-, utløps- eller snøskalaene. */
 export const ROUTE_COLOR = "#c4007a";
@@ -153,6 +155,49 @@ export function syncRouteMapLayer(
           ROUTE_COLOR,
           CASING_COLOR,
         ],
+        "circle-stroke-width": 3,
+      },
+    },
+    beforeLayerId,
+  );
+}
+
+/** Markerer stedet brukeren peker på i høydeprofilen. `null` fjerner markeringen. */
+export function syncRouteHighlight(
+  map: maplibregl.Map,
+  point: RoutePoint | null,
+  beforeLayerId: string | undefined,
+): void {
+  const data: GeoJsonData = {
+    type: "FeatureCollection",
+    features: point
+      ? [
+          {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "Point", coordinates: [point.lng, point.lat] },
+          },
+        ]
+      : [],
+  };
+  const source = map.getSource(ROUTE_HIGHLIGHT_SOURCE_ID) as
+    | maplibregl.GeoJSONSource
+    | undefined;
+  if (source) {
+    source.setData(data);
+    return;
+  }
+  if (!point) return;
+  map.addSource(ROUTE_HIGHLIGHT_SOURCE_ID, { type: "geojson", data });
+  map.addLayer(
+    {
+      id: ROUTE_HIGHLIGHT_LAYER_ID,
+      type: "circle",
+      source: ROUTE_HIGHLIGHT_SOURCE_ID,
+      paint: {
+        "circle-radius": 9,
+        "circle-color": "#12242b",
+        "circle-stroke-color": CASING_COLOR,
         "circle-stroke-width": 3,
       },
     },

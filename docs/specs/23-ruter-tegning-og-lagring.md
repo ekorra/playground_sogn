@@ -165,9 +165,11 @@ Rutepanelet viser `AVALANCHE_DISCLAIMER`. Ordene `trygg`, `anbefalt` og `lav ris
 ## 5. Høydeprofil (`task-049`)
 - Viser høydeprofil, samlet stigning, samlet fall og høyeste punkt. Peker på profilen markerer samme sted i kartet.
 - **Kilde:** Terrarium-flisene appen alt bruker til 3D (`src/config/terrain.ts`), lest direkte i nettleseren. Flisene tillater dette (`Access-Control-Allow-Origin: *`), og turplanen sendes ikke til vår server. En kontrollert flis ved Sogndal oppgir Kartverkets 10 m-terrengmodell som kilde.
-- Høyden leses med jevn avstand langs ruta, og små utslag glattes så støy ikke blåser opp stigningen.
+- Høyden leses minst hver 20. meter langs ruta (grovere på ruter over ca. 40 km). En retningsendring telles først når den er over 5 m, så støy ikke blåser opp stigningen og toppene beholdes.
+- Havbunn i flisene vises som 0 moh. Mangler én flis, vises ingen profil, så en ufullstendig profil aldri ser hel ut.
+- Noen nettlesere endrer pikslene appen leser, for å hindre sporing. Appen kontrollerer dette først og viser da «Høydeprofil er ikke tilgjengelig».
 - Verdiene merkes som omtrentlige. Manglende fliser gir «Høydeprofil er ikke tilgjengelig», aldri 0 moh.
-- Profilen skal kontrolleres mot kjente høyder i `SOGNDAL_SKI_SPOTS` før oppgaven er ferdig. En første prøve traff innen 1 m for Togga, Storehaugfjellet og Rindabotn. Hodlekve avvek 28 m (447 mot 475 moh.) og må undersøkes.
+- **Kontrollert 2026-12-28:** Seks av sju steder i `SOGNDAL_SKI_SPOTS` stemmer innen 3 m. Hodlekve gir 448 mot 475 moh., fordi posisjonen vår er grov (tre desimaler) og ligger lavere i bakken. Terrengmodellen når 475 moh. om lag 170 m unna.
 
 ---
 

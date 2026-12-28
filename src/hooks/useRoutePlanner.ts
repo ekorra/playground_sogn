@@ -2,6 +2,7 @@
 
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type maplibregl from "maplibre-gl";
+import { useElevationProfile } from "@/hooks/useElevationProfile";
 import { useFeature } from "@/hooks/useFeature";
 import { useRouteDrawing } from "@/hooks/useRouteDrawing";
 import { useRoutes } from "@/hooks/useRoutes";
@@ -15,6 +16,8 @@ import {
   type SavedRoute,
 } from "@/lib/preferences/routes";
 import { GPX_MAX_BYTES, parseGpx, type RouteContent } from "@/lib/routes/gpx";
+import { getFirstMarkerLayerId } from "@/lib/map/layer-order";
+import { syncRouteHighlight } from "@/lib/routes/route-map-layer";
 import { parseShareHash } from "@/lib/routes/share-link";
 
 export const ROUTE_UNDO_DELETE_MS = 8000;
@@ -110,6 +113,24 @@ export function useRoutePlanner({
   useEffect(() => clearUndoTimer, [clearUndoTimer]);
 
   const drawing = editor.active;
+
+  const panelOpen = enabled && open;
+  const elevation = useElevationProfile(
+    !panelOpen
+      ? null
+      : drawing
+        ? editor.points
+        : (sharedRoute?.points ?? shownRoute?.points ?? null),
+  );
+  const handleHighlight = useCallback(
+    (point: RoutePoint | null) => {
+      const map = mapRef.current;
+      if (map && mapLoaded) syncRouteHighlight(map, point, getFirstMarkerLayerId(map));
+    },
+    [mapRef, mapLoaded],
+  );
+  // Markeringen hører til profilen som vises, og skal ikke bli stående når den byttes ut.
+  useEffect(() => () => handleHighlight(null), [elevation.profile, handleHighlight]);
 
   const fitRoute = useCallback(
     (points: readonly RoutePoint[]) => {
@@ -344,7 +365,7 @@ export function useRoutePlanner({
 
   return {
     enabled,
-    open: enabled && open,
+    open: panelOpen,
     drawing,
     handleToggle,
     handleClose,
@@ -369,6 +390,8 @@ export function useRoutePlanner({
       onImport: handleImport,
       onSaveShared: handleSaveShared,
       onCloseShared: handleCloseShared,
+      elevation,
+      onHighlight: handleHighlight,
     },
   };
 }

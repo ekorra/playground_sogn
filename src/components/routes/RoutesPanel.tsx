@@ -3,8 +3,10 @@
 import { type Dispatch, type FormEvent, useId, useRef, useState } from "react";
 import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
 import { FEATURES } from "@/config/features";
+import { ElevationProfileChart } from "@/components/routes/ElevationProfileChart";
 import { IconButton } from "@/components/ui/IconButton";
 import { StatusNote } from "@/components/ui/StatusNote";
+import type { ElevationProfileState } from "@/hooks/useElevationProfile";
 import { formatDateTimeOslo, formatNumber } from "@/lib/format";
 import {
   ROUTE_MAX_POINTS,
@@ -46,6 +48,9 @@ export interface RoutesPanelProps {
   readonly onImport: (file: File) => void;
   readonly onSaveShared: () => void;
   readonly onCloseShared: () => void;
+  /** Høyder for ruta som tegnes eller vises. */
+  readonly elevation: ElevationProfileState;
+  readonly onHighlight: (point: RoutePoint | null) => void;
 }
 
 const BUTTON_BASE =
@@ -114,9 +119,18 @@ function DrawingTools({
   dispatch,
   onSave,
   onCancel,
+  elevation,
+  onHighlight,
 }: Pick<
   RoutesPanelProps,
-  "editor" | "error" | "sharedRoute" | "dispatch" | "onSave" | "onCancel"
+  | "editor"
+  | "error"
+  | "sharedRoute"
+  | "dispatch"
+  | "onSave"
+  | "onCancel"
+  | "elevation"
+  | "onHighlight"
 >) {
   const [step, setStep] = useState<"draw" | "name" | "confirmCancel">("draw");
   const { points, selectedIndex, editingId, name, restored } = editor;
@@ -235,6 +249,7 @@ function DrawingTools({
               Lagre
             </button>
           </div>
+          <ElevationProfileChart elevation={elevation} onHighlight={onHighlight} />
         </>
       )}
     </div>
@@ -330,12 +345,14 @@ function SharedRoutePreview({
   error,
   onSave,
   onClose,
+  elevation,
+  onHighlight,
 }: {
   readonly route: RouteContent;
   readonly error: string | null;
   readonly onSave: () => void;
   readonly onClose: () => void;
-}) {
+} & Pick<RoutesPanelProps, "elevation" | "onHighlight">) {
   return (
     <div data-testid="shared-route-preview" className="space-y-3">
       <div>
@@ -353,6 +370,7 @@ function SharedRoutePreview({
           Lagre i mine ruter
         </button>
       </div>
+      <ElevationProfileChart elevation={elevation} onHighlight={onHighlight} />
       <p className="border-t border-line pt-3 text-[13px] leading-snug text-muted">
         {AVALANCHE_DISCLAIMER}
       </p>
@@ -367,10 +385,15 @@ function RouteRow({
   onStart,
   onRename,
   onDelete,
+  elevation,
+  onHighlight,
 }: {
   readonly route: SavedRoute;
   readonly shown: boolean;
-} & Pick<RoutesPanelProps, "onShow" | "onStart" | "onRename" | "onDelete">) {
+} & Pick<
+  RoutesPanelProps,
+  "onShow" | "onStart" | "onRename" | "onDelete" | "elevation" | "onHighlight"
+>) {
   const [renaming, setRenaming] = useState(false);
   const [sharing, setSharing] = useState(false);
 
@@ -447,6 +470,11 @@ function RouteRow({
           Slett
         </button>
       </div>
+      {shown ? (
+        <div className="px-3 pb-3">
+          <ElevationProfileChart elevation={elevation} onHighlight={onHighlight} />
+        </div>
+      ) : null}
       {sharing ? <ShareTools route={route} /> : null}
     </li>
   );
@@ -473,6 +501,8 @@ export function RoutesPanel({
   onImport,
   onSaveShared,
   onCloseShared,
+  elevation,
+  onHighlight,
 }: RoutesPanelProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -485,6 +515,8 @@ export function RoutesPanel({
         dispatch={dispatch}
         onSave={onSave}
         onCancel={onCancel}
+        elevation={elevation}
+        onHighlight={onHighlight}
       />
     );
   }
@@ -496,6 +528,8 @@ export function RoutesPanel({
         error={error}
         onSave={onSaveShared}
         onClose={onCloseShared}
+        elevation={elevation}
+        onHighlight={onHighlight}
       />
     );
   }
@@ -576,6 +610,8 @@ export function RoutesPanel({
               onStart={onStart}
               onRename={onRename}
               onDelete={onDelete}
+              elevation={elevation}
+              onHighlight={onHighlight}
             />
           ))}
         </ul>

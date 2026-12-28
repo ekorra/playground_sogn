@@ -17,15 +17,8 @@ function distanceToSegment(p: RoutePoint, a: RoutePoint, b: RoutePoint): number 
   return Math.hypot(ax + t * dx, ay + t * dy);
 }
 
-/**
- * Forenkler til høyst `maxPoints` med Douglas–Peucker. Hvert punkt får avviket det ville
- * blitt beholdt ved, og de viktigste punktene beholdes. Start og slutt er alltid med.
- */
-export function simplifyToCount(
-  points: readonly RoutePoint[],
-  maxPoints: number,
-): readonly RoutePoint[] {
-  if (points.length <= maxPoints || maxPoints < 2) return points;
+/** Avviket i meter hvert punkt ville blitt beholdt ved i Douglas–Peucker. */
+function computeWeights(points: readonly RoutePoint[]): Float64Array {
   const last = points.length - 1;
   const weight = new Float64Array(points.length);
   weight[0] = Infinity;
@@ -48,11 +41,34 @@ export function simplifyToCount(
     weight[farthest] = value;
     stack.push([start, farthest, value], [farthest, end, value]);
   }
+  return weight;
+}
+
+/**
+ * Forenkler til høyst `maxPoints` ved å beholde de viktigste punktene.
+ * Start og slutt er alltid med.
+ */
+export function simplifyToCount(
+  points: readonly RoutePoint[],
+  maxPoints: number,
+): readonly RoutePoint[] {
+  if (points.length <= maxPoints || maxPoints < 2) return points;
+  const weight = computeWeights(points);
   const keep = new Set(
     Array.from(weight.keys())
       .sort((a, b) => weight[b] - weight[a] || a - b)
       .slice(0, maxPoints),
   );
-  keep.add(last);
+  keep.add(points.length - 1);
   return points.filter((_, i) => keep.has(i));
+}
+
+/** Fjerner punkter uten å flytte linjen mer enn `toleranceM` meter. */
+export function simplifyToTolerance(
+  points: readonly RoutePoint[],
+  toleranceM: number,
+): readonly RoutePoint[] {
+  if (points.length <= 2) return points;
+  const weight = computeWeights(points);
+  return points.filter((_, i) => weight[i] > toleranceM);
 }

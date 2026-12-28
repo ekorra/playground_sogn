@@ -5,8 +5,10 @@ import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
 import { FEATURES } from "@/config/features";
 import { ElevationProfileChart } from "@/components/routes/ElevationProfileChart";
 import { IconButton } from "@/components/ui/IconButton";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StatusNote } from "@/components/ui/StatusNote";
 import type { ElevationProfileState } from "@/hooks/useElevationProfile";
+import { useIsCoarsePointer } from "@/hooks/useMediaQuery";
 import { formatDateTimeOslo, formatNumber } from "@/lib/format";
 import {
   ROUTE_MAX_POINTS,
@@ -16,13 +18,12 @@ import {
   type RoutePoint,
   type SavedRoute,
 } from "@/lib/preferences/routes";
-import type { RouteEditorAction, RouteEditorState } from "@/lib/routes/editor";
-import {
-  GPX_MIME_TYPE,
-  buildGpx,
-  gpxFileName,
-  type RouteContent,
-} from "@/lib/routes/gpx";
+import type {
+  RouteDrawMode,
+  RouteEditorAction,
+  RouteEditorState,
+} from "@/lib/routes/editor";
+import { GPX_MIME_TYPE, buildGpx, gpxFileName, type RouteContent } from "@/lib/routes/gpx";
 import { buildShareLink } from "@/lib/routes/share-link";
 import { joinClasses } from "@/lib/ui/primitives";
 
@@ -36,6 +37,8 @@ export interface RoutesPanelProps {
   readonly sharedRoute: RouteContent | null;
   readonly editor: RouteEditorState;
   readonly dispatch: Dispatch<RouteEditorAction>;
+  readonly mode: RouteDrawMode;
+  readonly onChangeMode: (mode: RouteDrawMode) => void;
   readonly onStart: (route?: SavedRoute) => void;
   readonly onCancel: () => void;
   /** Gir `false` når ruta ikke ble lagret. */
@@ -117,6 +120,8 @@ function DrawingTools({
   error,
   sharedRoute,
   dispatch,
+  mode,
+  onChangeMode,
   onSave,
   onCancel,
   elevation,
@@ -127,6 +132,8 @@ function DrawingTools({
   | "error"
   | "sharedRoute"
   | "dispatch"
+  | "mode"
+  | "onChangeMode"
   | "onSave"
   | "onCancel"
   | "elevation"
@@ -134,17 +141,22 @@ function DrawingTools({
 >) {
   const [step, setStep] = useState<"draw" | "name" | "confirmCancel">("draw");
   const { points, selectedIndex, editingId, name, restored } = editor;
+  const isCoarsePointer = useIsCoarsePointer();
   const full = points.length >= ROUTE_MAX_POINTS;
 
   const hint = full
     ? `Ruta har ${ROUTE_MAX_POINTS} punkter, som er det meste den kan ha.`
     : selectedIndex !== null
       ? `Punkt ${selectedIndex + 1} er valgt. Dra det for å flytte det.`
-      : points.length === 0
-        ? "Trykk i kartet for å sette første punkt."
-        : points.length === 1
-          ? "Trykk i kartet for å fortsette ruta."
-          : "Trykk for å fortsette. Dra punktene for å endre ruta.";
+      : mode === "freehand"
+        ? isCoarsePointer
+          ? "Dra i kartet for å tegne. Flytt kartet med to fingre."
+          : "Dra i kartet for å tegne. Hold Space for å flytte kartet."
+        : points.length === 0
+          ? "Trykk i kartet for å sette første punkt."
+          : points.length === 1
+            ? "Trykk i kartet for å fortsette ruta."
+            : "Trykk for å fortsette. Dra punktene for å endre ruta.";
 
   const handleSaveClick = () => {
     if (editingId && normalizeRouteName(name)) {
@@ -200,12 +212,23 @@ function DrawingTools({
         </div>
       ) : (
         <>
-          <p role="status" className="text-sm leading-snug text-muted">
-            {restored && editor.past.length === 0 && selectedIndex === null
-              ? "Vi hentet fram ruta du holdt på med. "
-              : ""}
-            {hint}
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p role="status" className="text-sm leading-snug text-muted">
+              {restored && editor.past.length === 0 && selectedIndex === null
+                ? "Vi hentet fram ruta du holdt på med. "
+                : ""}
+              {hint}
+            </p>
+            {selectedIndex !== null ? (
+              <button
+                type="button"
+                onClick={() => dispatch({ type: "deleteSelected" })}
+                className={`${SECONDARY} shrink-0`}
+              >
+                Slett punkt
+              </button>
+            ) : null}
+          </div>
           <div className="flex items-center gap-2">
             <IconButton
               label="Angre"
@@ -221,14 +244,17 @@ function DrawingTools({
               disabled={editor.future.length === 0}
               onClick={() => dispatch({ type: "redo" })}
             />
-            <button
-              type="button"
-              disabled={selectedIndex === null}
-              onClick={() => dispatch({ type: "deleteSelected" })}
-              className={`${SECONDARY} ml-auto min-h-12 lg:min-h-12`}
-            >
-              Slett punkt
-            </button>
+            <SegmentedControl
+              label="Tegnemåte"
+              options={[
+                { value: "points", label: "Punkter" },
+                { value: "freehand", label: "Frihånd" },
+              ]}
+              value={mode}
+              onChange={onChangeMode}
+              fullWidth
+              className="min-w-0 flex-1"
+            />
           </div>
           <div className="flex gap-2">
             <button
@@ -490,6 +516,8 @@ export function RoutesPanel({
   sharedRoute,
   editor,
   dispatch,
+  mode,
+  onChangeMode,
   onStart,
   onCancel,
   onSave,
@@ -513,6 +541,8 @@ export function RoutesPanel({
         error={error}
         sharedRoute={sharedRoute}
         dispatch={dispatch}
+        mode={mode}
+        onChangeMode={onChangeMode}
         onSave={onSave}
         onCancel={onCancel}
         elevation={elevation}

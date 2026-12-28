@@ -98,13 +98,14 @@ export function useRoutePlanner({
     onOpenDrawing();
   }, [onOpenDrawing]);
 
-  const { editor, dispatch, handleRouteClick, startDrawing, stopDrawing } = useRouteDrawing({
-    canRestoreDraft: enabled && hashChecked && sharedRoute === null,
-    mapRef,
-    mapLoaded,
-    shownPoints: sharedRoute?.points ?? shownRoute?.points ?? null,
-    onDraftRestored: handleDraftRestored,
-  });
+  const { editor, dispatch, mode, setMode, handleRouteClick, startDrawing, stopDrawing } =
+    useRouteDrawing({
+      canRestoreDraft: enabled && hashChecked && sharedRoute === null,
+      mapRef,
+      mapLoaded,
+      shownPoints: sharedRoute?.points ?? shownRoute?.points ?? null,
+      onDraftRestored: handleDraftRestored,
+    });
 
   const clearUndoTimer = useCallback(() => {
     if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
@@ -248,7 +249,10 @@ export function useRoutePlanner({
       }
       setError(null);
       setNotice(
-        describeImport(imported.length, imported.filter((route) => route.simplified).length),
+        describeImport(
+          imported.length,
+          imported.filter((route) => route.simplified).length,
+        ),
       );
       setShownRouteId(added[0].id);
       fitRoute(added[0].points);
@@ -379,6 +383,8 @@ export function useRoutePlanner({
       sharedRoute,
       editor,
       dispatch,
+      mode,
+      onChangeMode: setMode,
       onStart: handleStart,
       onCancel: handleCancel,
       onSave: handleSave,

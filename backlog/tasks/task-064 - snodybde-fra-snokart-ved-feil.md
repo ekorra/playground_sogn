@@ -1,5 +1,5 @@
 ---
-id: task-062
+id: task-064
 title: Vis snødybde fra snøkartet når punktverdier mangler
 status: Done
 priority: high

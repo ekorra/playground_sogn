@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAboutConfig, sanitizeExternalHttpsUrl } from "@/config/about";
+import { DEFAULT_SUPPORT_URL, buildAboutConfig, sanitizeExternalHttpsUrl } from "@/config/about";
 
 describe("about configuration (Spec 19)", () => {
   it("accepts only valid https URLs and rejects http/javascript/invalid values", () => {
@@ -16,13 +16,21 @@ describe("about configuration (Spec 19)", () => {
     expect(sanitizeExternalHttpsUrl(undefined)).toBeNull();
   });
 
-  it("builds default config with null community links when env vars are unset", () => {
+  it("uses the default support link and hides feedback when env vars are unset", () => {
     expect(buildAboutConfig({})).toEqual({
       appName: "Playground Sogn",
       tagline: "Kart, skredvarsel, snø, vær og webkameraer for Sogn.",
       feedbackUrl: null,
-      supportUrl: null,
+      supportUrl: DEFAULT_SUPPORT_URL,
     });
+    expect(DEFAULT_SUPPORT_URL).toBe("https://buymeacoffee.com/ekorra");
+  });
+
+  it("hides the support link when the env value is empty or invalid", () => {
+    expect(buildAboutConfig({ NEXT_PUBLIC_SUPPORT_URL: "" }).supportUrl).toBeNull();
+    expect(
+      buildAboutConfig({ NEXT_PUBLIC_SUPPORT_URL: "http://example.com" }).supportUrl,
+    ).toBeNull();
   });
 
   it("populates feedback and support URLs when valid https values are provided", () => {

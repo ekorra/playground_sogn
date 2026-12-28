@@ -1,8 +1,11 @@
 /**
  * Konfigurasjon for «Om Playground Sogn»-dialogen (Spec 19, `task-041`).
- * Eksterne lenker for tilbakemelding og støtte vises kun når gyldig
- * `https://`-URL er satt via miljøvariabler.
+ * Lenken for tilbakemelding vises kun når gyldig `https://`-URL er satt via
+ * miljøvariabel. Støttelenken har en standardverdi (`task-059`) som kan
+ * overstyres, eller skjules med tom `NEXT_PUBLIC_SUPPORT_URL`.
  */
+
+export const DEFAULT_SUPPORT_URL = "https://buymeacoffee.com/ekorra";
 
 export function sanitizeExternalHttpsUrl(raw: string | undefined): string | null {
   const trimmed = raw?.trim();
@@ -30,7 +33,9 @@ export function buildAboutConfig(env: {
     appName: "Playground Sogn",
     tagline: "Kart, skredvarsel, snø, vær og webkameraer for Sogn.",
     feedbackUrl: sanitizeExternalHttpsUrl(env.NEXT_PUBLIC_FEEDBACK_URL),
-    supportUrl: sanitizeExternalHttpsUrl(env.NEXT_PUBLIC_SUPPORT_URL),
+    supportUrl: sanitizeExternalHttpsUrl(
+      env.NEXT_PUBLIC_SUPPORT_URL ?? DEFAULT_SUPPORT_URL,
+    ),
   };
 }
 

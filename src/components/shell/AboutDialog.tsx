@@ -18,7 +18,7 @@ interface AboutDialogProps {
 /**
  * Felles «Om»-dialog for web og mobil (Spec 19, `task-041`).
  * Samler kilder/kreditering, ansvarsfraskrivelse, veikart, versjon
- * og klargjorte lenker for tilbakemelding og «Buy me a coffee».
+ * og lenker for tilbakemelding og «Buy me a coffee» (`task-059`).
  */
 export function AboutDialog({
   open,
@@ -96,7 +96,15 @@ export function AboutDialog({
 
         {hasCommunityLinks ? (
           <section className="space-y-2 border-t border-line pt-3" aria-label="Bidra og støtte">
-            <h3 className="text-sm font-bold text-ink">Tilbakemelding og støtte</h3>
+            <h3 className="text-sm font-bold text-ink">
+              {ABOUT_CONFIG.feedbackUrl ? "Tilbakemelding og støtte" : "Støtt prosjektet"}
+            </h3>
+            {ABOUT_CONFIG.supportUrl ? (
+              <p className="text-[13px] leading-snug text-muted">
+                Appen er et gratis hobbyprosjekt. Liker du den, kan du gi et
+                frivillig tips.
+              </p>
+            ) : null}
             <div className="flex flex-wrap gap-2">
               {ABOUT_CONFIG.feedbackUrl ? (
                 <a

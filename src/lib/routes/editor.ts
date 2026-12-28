@@ -4,6 +4,7 @@ import {
   type RoutePoint,
   type SavedRoute,
 } from "@/lib/preferences/routes";
+import { simplifyToCount, simplifyToTolerance } from "@/lib/routes/simplify";
 
 const MAX_HISTORY = 200;
 
@@ -25,6 +26,8 @@ export type RouteEditorAction =
   | { readonly type: "restore"; readonly draft: RouteDraft }
   | { readonly type: "stop" }
   | { readonly type: "add"; readonly point: RoutePoint }
+  /** Et frihåndsstrøk. Legges sist i ruta som ett steg i historikken. */
+  | { readonly type: "append"; readonly points: readonly RoutePoint[] }
   | { readonly type: "insert"; readonly index: number; readonly point: RoutePoint }
   | { readonly type: "move"; readonly index: number; readonly point: RoutePoint }
   | { readonly type: "select"; readonly index: number | null }
@@ -107,9 +110,21 @@ export function routeEditorReducer(
     case "add":
       if (state.points.length >= ROUTE_MAX_POINTS) return state;
       return change(state, [...state.points, action.point], null);
+    case "append":
+      if (
+        action.points.length === 0 ||
+        state.points.length + action.points.length > ROUTE_MAX_POINTS
+      ) {
+        return state;
+      }
+      return change(state, [...state.points, ...action.points], null);
     case "insert":
       if (state.points.length >= ROUTE_MAX_POINTS) return state;
-      return change(state, insertAt(state.points, action.index, action.point), action.index);
+      return change(
+        state,
+        insertAt(state.points, action.index, action.point),
+        action.index,
+      );
     case "move":
       if (!state.points[action.index]) return state;
       return change(
@@ -156,6 +171,26 @@ export function routeEditorReducer(
       };
     }
   }
+}
+
+export type RouteDrawMode = "points" | "freehand";
+
+/** Så mye kan forenklingen høyst flytte et frihåndsstrøk i terrenget. */
+const STROKE_MAX_DEVIATION_M = 10;
+
+/**
+ * Gjør et frihåndsstrøk om til rutepunkter. Avviket holdes under halvannen piksel og 10 m,
+ * og strøket får aldri flere punkter enn det er plass til i ruta.
+ */
+export function simplifyStroke(
+  stroke: readonly RoutePoint[],
+  metersPerPixel: number,
+  room: number,
+): readonly RoutePoint[] {
+  if (room < 1 || stroke.length === 0) return [];
+  if (room === 1) return stroke.slice(-1);
+  const tolerance = Math.min(STROKE_MAX_DEVIATION_M, metersPerPixel * 1.5);
+  return simplifyToCount(simplifyToTolerance(stroke, tolerance), room);
 }
 
 export interface ScreenPoint {

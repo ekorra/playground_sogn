@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { ROUTE_MAX_POINTS, type RoutePoint, type SavedRoute } from "@/lib/preferences/routes";
+import {
+  ROUTE_MAX_POINTS,
+  routeLengthKm,
+  type RoutePoint,
+  type SavedRoute,
+} from "@/lib/preferences/routes";
 import {
   IDLE_ROUTE_EDITOR,
   MOUSE_HIT,
   TOUCH_HIT,
   hitTestRoute,
   routeEditorReducer,
+  simplifyStroke,
   type RouteEditorAction,
   type RouteEditorState,
 } from "@/lib/routes/editor";
@@ -97,5 +103,55 @@ describe("rutetegning (Spec 23)", () => {
       ).features.map((feature) => feature.properties?.kind);
     expect(kinds(true)).toEqual(["line", "midpoint", "midpoint", "vertex", "vertex", "vertex"]);
     expect(kinds(false)).toEqual(["line", "vertex", "vertex"]);
+  });
+});
+
+describe("frihåndstegning (Spec 23, del 6)", () => {
+  /** Buet strøk på omtrent 2 km med ett punkt per meter. */
+  const stroke = Array.from({ length: 2000 }, (_, i) => ({
+    lat: 61 + Math.sin(i / 300) / 500,
+    lng: 7 + i / 54_000,
+  }));
+
+  it("legger et strøk sist i ruta og angrer det i ett steg", () => {
+    const state = drawn(2);
+    const added = run(state, { type: "append", points: [p(5), p(6), p(7)] });
+    expect(added.points).toEqual([p(0), p(1), p(5), p(6), p(7)]);
+    expect(run(added, { type: "undo" }).points).toEqual(state.points);
+    expect(run(state, { type: "append", points: [] })).toBe(state);
+    expect(run(drawn(499), { type: "append", points: [p(1), p(2)] }).points).toHaveLength(499);
+  });
+
+  it("forenkler strøket med høyst 10 m avvik", () => {
+    const simplified = simplifyStroke(stroke, 100, 500);
+    expect(simplified.length).toBeLessThan(60);
+    expect(simplified[0]).toEqual(stroke[0]);
+    expect(simplified.at(-1)).toEqual(stroke.at(-1));
+    // Rutelengden er nesten uendret når linjen følger strøket.
+    expect(routeLengthKm(simplified)).toBeCloseTo(routeLengthKm(stroke), 1);
+    for (const point of stroke) {
+      const nearest = Math.min(
+        ...simplified.slice(1).map((to, i) => {
+          const from = simplified[i];
+          const t = Math.min(1, Math.max(0, (point.lng - from.lng) / (to.lng - from.lng)));
+          const lat = from.lat + (to.lat - from.lat) * t;
+          const lng = from.lng + (to.lng - from.lng) * t;
+          return routeLengthKm([point, { lat, lng }]) * 1000;
+        }),
+      );
+      expect(nearest).toBeLessThanOrEqual(10.1);
+    }
+  });
+
+  it("beholder flere detaljer når kartet er zoomet inn", () => {
+    expect(simplifyStroke(stroke, 0.5, 500).length).toBeGreaterThan(
+      simplifyStroke(stroke, 100, 500).length,
+    );
+  });
+
+  it("holder strøket innenfor plassen som er igjen", () => {
+    expect(simplifyStroke(stroke, 0.1, 20)).toHaveLength(20);
+    expect(simplifyStroke(stroke, 0.1, 1)).toEqual([stroke.at(-1)]);
+    expect(simplifyStroke(stroke, 0.1, 0)).toEqual([]);
   });
 });

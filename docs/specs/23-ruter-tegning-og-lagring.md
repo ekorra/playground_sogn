@@ -177,9 +177,12 @@ Rutepanelet viser `AVALANCHE_DISCLAIMER`. Ordene `trygg`, `anbefalt` og `lav ris
 - Verktøylinjen får valget **Punkter** / **Frihånd**. De to kan brukes om hverandre i samme rute.
 - I **Frihånd** tegner én finger eller venstre museknapp linjen. To fingre flytter og zoomer kartet på mobil, og `Space` + dra flytter det på PC.
 - Et nytt strøk fortsetter fra enden av ruta. Starter strøket et annet sted, bindes de sammen med en rett linje.
+- Et enkelt trykk på frihånd setter et punkt eller velger et som finnes. Det valgte punktet kan dras. Midtpunktene kan ikke dras på frihånd, siden et drag da tegner.
+- To fingre rett opp eller ned vipper vanligvis kartet. På frihånd er den bevegelsen av, slik at to fingre flytter kartet i alle retninger.
 - Når strøket slippes, forenkles det (Douglas–Peucker) til vanlige rutepunkter som kan flyttes og slettes. Ett strøk er ett steg i **Angre**.
 - Forenklingen skal ikke flytte linjen mer enn omtrent 10 m i terrenget, og hele ruta holdes innenfor 500 punkter.
 - `Space` veksler i dag mellom «Panorer» og «Roter & vipp» i 3D. Den snarveien er av i tegnemodus.
+- **Slett punkt** vises bare når et punkt er valgt, slik at valget av tegnemåte får plass på små skjermer.
 
 ---
 

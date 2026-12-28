@@ -1,7 +1,7 @@
 ---
 id: task-050
 title: Frihåndstegning av skiruter
-status: To Do
+status: Done
 priority: high
 labels:
   - ux
@@ -21,8 +21,8 @@ Se fullstendig spesifikasjon: `docs/specs/23-ruter-tegning-og-lagring.md` (del 6
 - Ikke sett `roadmap: true` før funksjonen slippes.
 
 ## Acceptance Criteria
-- [ ] Frihånd virker med mus og berøring og kan kombineres med enkeltpunkter
-- [ ] Kartet kan flyttes og zoomes uten å forlate frihåndstegning
-- [ ] Strøket forenkles uten synlig avvik og holder ruta innenfor 500 punkter
-- [ ] Ett strøk angres med ett trykk
-- [ ] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`
+- [x] Frihånd virker med mus og berøring og kan kombineres med enkeltpunkter
+- [x] Kartet kan flyttes og zoomes uten å forlate frihåndstegning
+- [x] Strøket forenkles uten synlig avvik og holder ruta innenfor 500 punkter
+- [x] Ett strøk angres med ett trykk
+- [x] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`

@@ -24,6 +24,8 @@ export interface RouteMapData {
   /** Skjermposisjoner, brukt til å utelate midtpunkter på korte linjestykker. */
   readonly screen?: readonly ScreenPoint[];
   readonly minSegment?: number;
+  /** Frihåndsstrøk som tegnes nå, og som ikke har fått rutepunkter ennå. */
+  readonly stroke?: readonly RoutePoint[];
 }
 
 /** Laveste rutelag, slik at raster-overlegg alltid kan legges under ruta. */
@@ -37,6 +39,7 @@ export function buildRouteGeoJson({
   selectedIndex,
   screen,
   minSegment = 0,
+  stroke = [],
 }: RouteMapData): GeoJsonData {
   const point = (lng: number, lat: number, properties: Record<string, unknown>) => ({
     type: "Feature" as const,
@@ -48,7 +51,7 @@ export function buildRouteGeoJson({
     properties: { kind: "line" },
     geometry: {
       type: "LineString" as const,
-      coordinates: points.map((p) => [p.lng, p.lat]),
+      coordinates: [...points, ...stroke].map((p) => [p.lng, p.lat]),
     },
   };
   const last = points.length - 1;
@@ -74,7 +77,11 @@ export function buildRouteGeoJson({
       });
   return {
     type: "FeatureCollection",
-    features: [...(points.length > 1 ? [line] : []), ...midpoints, ...vertices],
+    features: [
+      ...(points.length + stroke.length > 1 ? [line] : []),
+      ...midpoints,
+      ...vertices,
+    ],
   };
 }
 
@@ -181,8 +188,7 @@ export function syncRouteHighlight(
       : [],
   };
   const source = map.getSource(ROUTE_HIGHLIGHT_SOURCE_ID) as
-    | maplibregl.GeoJSONSource
-    | undefined;
+    maplibregl.GeoJSONSource | undefined;
   if (source) {
     source.setData(data);
     return;

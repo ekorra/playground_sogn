@@ -29,6 +29,7 @@ import { useRoutePlanner } from "@/hooks/useRoutePlanner";
 import { useSelectedDay } from "@/hooks/useSelectedDay";
 import { useSnowAutoEnable } from "@/hooks/useSnowAutoEnable";
 import { useSnowLayer } from "@/hooks/useSnowLayer";
+import { useSoftwareRendering } from "@/hooks/useSoftwareRendering";
 import { useStations } from "@/hooks/useStations";
 import { useTerrain3D } from "@/hooks/useTerrain3D";
 import { buildDayStrip } from "@/lib/day-strip";
@@ -149,16 +150,20 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
   const { selection, select, clear, clearKind } = useMapSelection();
 
   const highResTerrain = useFeature("terreng");
+  // Skygge i 3D tegnes på nytt hele tiden og er for tungt uten grafikkort.
+  const softwareRendering = useSoftwareRendering();
+  const hillshadeDefaultOn =
+    highResTerrain && !(viewState.terrain3d && softwareRendering);
   const handleToggleHillshade = useCallback(
-    () => toggleHillshade(highResTerrain),
-    [toggleHillshade, highResTerrain],
+    () => toggleHillshade(hillshadeDefaultOn),
+    [toggleHillshade, hillshadeDefaultOn],
   );
   const terrain = useTerrain3D({
     mapRef,
     styleLoadedRef,
     stateRef,
     terrain3d: viewState.terrain3d,
-    hillshadeEnabled: resolveHillshade(viewState, highResTerrain),
+    hillshadeEnabled: resolveHillshade(viewState, hillshadeDefaultOn),
     highResTerrain,
     onToggleHillshade: handleToggleHillshade,
     basemap: viewState.basemap,

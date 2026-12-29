@@ -232,6 +232,8 @@ Munter-metoden, som er vanlig for skiturer ([Backcountry Access](https://backcou
 
 Ruta deles i stigning og nedkjøring. Tidene regnes hver for seg og summeres. Flate partier regnes med farten oppover.
 
+Helningen måles over stykker på omtrent 200 m. Et stykke regnes som nedkjøring når det faller mer enn 3 %. Et flatt vann etter en nedkjøring går dermed ikke i nedkjøringsfart.
+
 ### Brukerens innstilling
 | Innstilling | Standard | Grenser |
 | --- | --- | --- |

@@ -24,7 +24,7 @@ Et versjonert, rent JSON-objekt (`version: 1`) lagret under nøkkelen **`playgro
 - `steepnessOpacity`: `number` (`0..100`, standard: `DEFAULT_OVERLAY_OPACITY`)
 - `runoutOpacity`: `number` (`0..100`, standard: `DEFAULT_OVERLAY_OPACITY`)
 - `featureLayers`: `("stations")[]` (standard: `[]`)
-- `hillshadeEnabled`: `boolean` (terrengskygge / relieff, URL-parameter `skygge=1`, standard: `false`). Med `?labs=terreng` er skyggen på som standard, og et bevisst av-valg lagres i `hillshadeOff` (`skygge=0`, Spec 27)
+- `hillshadeEnabled`: `boolean` (terrengskygge / relieff, URL-parameter `skygge=1`, standard: `false`, som betyr «ikke valgt»). Skyggen er på som standard, og et bevisst av-valg lagres i `hillshadeOff` (`skygge=0`, Spec 27)
 
 ### Tema & temalag
 - `theme`: `"avalanche" | "snow" | "weather" | "cameras"` (standard: `"avalanche"`)

@@ -130,7 +130,7 @@ export interface SyncTerrain3DOptions {
   readonly exaggeration: number;
   readonly hillshadeEnabled: boolean;
   readonly beforeHillshadeLayerId?: string;
-  /** Skarpere terreng, tydeligere skygge og himmel (Spec 27, `?labs=terreng`). */
+  /** Skarpere terreng, tydeligere skygge og himmel (Spec 27). */
   readonly highRes?: boolean;
 }
 

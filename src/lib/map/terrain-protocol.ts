@@ -32,9 +32,16 @@ export type ComposeTile = (
 
 let preferFallbackUntil = 0;
 let registered = false;
+let fallbackUsed = false;
 
 export function resetTerrainTileFallback(): void {
   preferFallbackUntil = 0;
+  fallbackUsed = false;
+}
+
+/** Reserven skal krediteres når den faktisk er brukt. */
+export function hasUsedTerrainFallback(): boolean {
+  return fallbackUsed;
 }
 
 function buildTileUrl(template: string, { z, x, y }: TileCoord): string {
@@ -104,7 +111,9 @@ async function loadFallback(
       return { part, blob: await response.blob() };
     }),
   );
-  return compose(parts);
+  const composed = await compose(parts);
+  fallbackUsed = true;
+  return composed;
 }
 
 /** `null` betyr at flisen ikke finnes (404), for eksempel over åpent hav. */

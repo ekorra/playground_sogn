@@ -13,7 +13,7 @@ export interface FeatureConfig {
 export const FEATURES: Readonly<Record<FeatureId, FeatureConfig>> = {
   ruter: { id: "ruter", released: true },
   konto: { id: "konto", released: false },
-  terreng: { id: "terreng", released: false },
+  terreng: { id: "terreng", released: true },
 };
 
 export function isFeatureId(value: unknown): value is FeatureId {

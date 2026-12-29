@@ -3,6 +3,7 @@ import {
   TERRAIN_RETRY_AFTER_MS,
   TERRAIN_TILE_TIMEOUT_MS,
   getFallbackParts,
+  hasUsedTerrainFallback,
   loadTerrainTile,
   resetTerrainTileFallback,
   type ComposeTile,
@@ -48,11 +49,13 @@ describe("loadTerrainTile", () => {
     urls.length = 0;
     expect(await load()).toBeInstanceOf(ArrayBuffer);
     expect(urls).toEqual(["https://tiles.mapterhorn.com/12/2137/1149.webp"]);
+    expect(hasUsedTerrainFallback()).toBe(false);
   });
 
   it("bruker reserven for én manglende flis uten å gi opp Mapterhorn", async () => {
     const { urls, load } = setup(status(404));
     expect(await load()).toBe(FALLBACK);
+    expect(hasUsedTerrainFallback()).toBe(true);
     await load();
     expect(urls.filter((url) => url.includes("mapterhorn"))).toHaveLength(2);
   });

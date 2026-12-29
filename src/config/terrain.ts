@@ -66,7 +66,7 @@ export const TERRAIN_TILE_PROTOCOL = "terrain-dem";
 export const TERRAIN_HIGH_RES_TILE_URL = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
 
 /**
- * Terreng basert på Kartverkets DTM 1 m (Spec 27, bak `?labs=terreng`). Høydeprofilen
+ * Terreng basert på Kartverkets DTM 1 m (Spec 27). Høydeprofilen
  * for ruter bruker fortsatt `TERRAIN_DEM_CONFIG`, så stigningstallene er like.
  */
 export const TERRAIN_HIGH_RES_CONFIG: TerrainDemSourceConfig = {

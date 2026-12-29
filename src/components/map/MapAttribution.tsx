@@ -7,16 +7,16 @@ import { joinClasses } from "@/lib/ui/primitives";
 
 interface MapAttributionProps {
   readonly showTerrainAttribution: boolean;
-  readonly highResTerrain?: boolean;
+  readonly showHighResAttribution?: boolean;
   readonly positioning?: "fixed" | "absolute" | "inline";
 }
 
 export function MapAttributionLinks({
   showTerrainAttribution,
-  highResTerrain = false,
+  showHighResAttribution = false,
 }: {
   readonly showTerrainAttribution: boolean;
-  readonly highResTerrain?: boolean;
+  readonly showHighResAttribution?: boolean;
 }) {
   return (
     <>
@@ -76,7 +76,7 @@ export function MapAttributionLinks({
       >
         Statens vegvesen
       </a>
-      {showTerrainAttribution && highResTerrain ? (
+      {showHighResAttribution ? (
         <>
           {" · "}
           <a
@@ -108,7 +108,7 @@ export function MapAttributionLinks({
 
 export function MapAttribution({
   showTerrainAttribution,
-  highResTerrain,
+  showHighResAttribution,
   positioning = "fixed",
 }: MapAttributionProps) {
   return (
@@ -125,7 +125,7 @@ export function MapAttribution({
     >
       <MapAttributionLinks
         showTerrainAttribution={showTerrainAttribution}
-        highResTerrain={highResTerrain}
+        showHighResAttribution={showHighResAttribution}
       />
     </div>
   );

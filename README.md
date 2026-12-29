@@ -4,7 +4,7 @@ Kartbasert webapplikasjon (web og mobil med fire temaer: **Skred**, **Snø**, **
 
 ## Teknologistack (gratis-først)
 - **Web & API:** Next.js (App Router, TypeScript) + Tailwind CSS v4 (`Schibsted Grotesk`, egne `@theme`-tokens)
-- **Kart:** MapLibre GL JS (Kartverket topokart + AWS/Mapzen Terrarium 3D-terreng + NVE bratthet, utløpssoner & seNorge snøkart)
+- **Kart:** MapLibre GL JS (Kartverket topokart + 3D-terreng og terrengskygge fra Kartverkets 1 m-modell via Mapterhorn + NVE bratthet, utløpssoner & seNorge snøkart)
 - **Testing:** Vitest (unit + integration) og Playwright (`e2e/` – desktop `chromium`, mobil `Pixel 7` og WCAG 2.2 AA `@axe-core/playwright`)
 - **Hosting & CI/CD:** Google Cloud Run (Docker) + GitHub Actions
 - **Fase 2 (grunnmur):** Firebase Authentication (Google Sign-In + Auth Emulator) + Neon PostgreSQL/PostGIS med Drizzle ORM

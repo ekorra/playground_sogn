@@ -1,6 +1,6 @@
 # Spec 27: Skarpere terreng, terrengskygge, himmel og dis
 
-**Status:** Implementert bak `?labs=terreng` (test på ekte telefon gjenstår)
+**Status:** Sluppet for alle 2026-12-29, etter at Espen testet på egen telefon
 **Backlog:** `task-066`
 **Bygger på:** Spec 10 (3D-terreng), Spec 16 (lagring av preferanser), Spec 23 del om `?labs=`
 
@@ -8,7 +8,7 @@
 Gjøre 3D-kartet tydeligere for topptur, og gi 2D-kartet terrengskygge som viser rygger, renner og søkk.
 
 ## Synlighet
-Endringene ligger bak `?labs=terreng` (`?labs=-terreng` slår av) til Espen har testet på egen telefon. Uten bryteren er kartet uendret. Slippes med `released: true` i `src/config/features.ts`.
+Lå først bak `?labs=terreng`. Slått på for alle med `released: true` i `src/config/features.ts`. Settes den til `false`, er det gamle terrenget tilbake.
 
 ## Terrengdata
 | | I dag | Nytt |
@@ -41,11 +41,11 @@ Flisene går via MapLibre-protokollen `terrain-dem://{z}/{x}/{y}` (`src/lib/map/
 I 3D brukes MapLibres `setSky` med blå himmel og lys dis mot horisonten.
 
 ## Kreditering
-«Terreng: © Kartverket / Mapterhorn» med lenke til Mapterhorns kildeliste vises sammen med dagens kreditering, som fortsatt trengs for reserven og høydeprofilen.
+«Terreng: © Kartverket / Mapterhorn» med lenke til Mapterhorns kildeliste vises når 3D eller terrengskygge er på. Mapzen / AWS krediteres i 3D, med rutetegning (høydeprofilen), og i 2D når reserven faktisk er brukt.
 
 ## Testkrav
 - Enhetstester for reserve, 404, pause etter feil, avbrudd, bytte av skyggestil, URL og preferanser.
-- Eksisterende E2E-tester skal passere uten endring, siden bryteren er av.
+- Eksisterende E2E-tester skal passere uten endring.
 
 ## Ikke med
 - Satellittbilder: gratis Sentinel-2 (10 m) ble uskarpt på nært hold, og Norge i bilder er begrenset til Norge digitalt-partnere.

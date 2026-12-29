@@ -38,6 +38,7 @@ import {
   isTerrainExaggerated,
   normalizeBearing,
 } from "@/lib/map/terrain-3d";
+import { hasUsedTerrainFallback } from "@/lib/map/terrain-protocol";
 import { resolveHillshade, type MapViewState } from "@/lib/map-url";
 import {
   hasExplicitUrlPosition,
@@ -703,8 +704,13 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     roadWeatherEnabled: weatherEnabled,
     onToggleRoadWeather: roadWeather.handleToggleWeather,
   };
+  const showHighResAttribution =
+    highResTerrain && (viewState.terrain3d || terrain.hillshadeEnabled);
+  // Mapzen brukes av høydeprofilen og som reserve for det nye terrenget.
   const showTerrainAttribution =
-    viewState.terrain3d || terrain.hillshadeEnabled || routePlanner.enabled;
+    viewState.terrain3d ||
+    routePlanner.enabled ||
+    (terrain.hillshadeEnabled && (!highResTerrain || hasUsedTerrainFallback()));
   const terrainExaggerated =
     viewState.terrain3d && isTerrainExaggerated(terrain.terrainExaggeration);
 
@@ -859,7 +865,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
             open={aboutOpen}
             onClose={handleCloseAbout}
             showTerrainAttribution={showTerrainAttribution}
-            highResTerrain={highResTerrain}
+            showHighResAttribution={showHighResAttribution}
             buildInfo={buildInfo}
           />
           <CameraModal

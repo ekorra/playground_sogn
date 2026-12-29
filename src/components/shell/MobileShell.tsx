@@ -5,6 +5,9 @@ import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
 import { getThemeConfig, type MapThemeId } from "@/config/themes";
 import type { KartvalgLayersProps } from "@/components/map/LayerControlsSections";
+import { CompassButton } from "@/components/map/CompassButton";
+import { Terrain3DTouchSection } from "@/components/map/Terrain3DTouchSection";
+import { TOUCH_HELP_TEXT } from "@/components/map/Terrain3DControls";
 import { MapDetailPanel } from "@/components/map/MapDetailPanel";
 import { MapLegend } from "@/components/map/MapLegend";
 import { BottomNav } from "@/components/shell/BottomNav";
@@ -21,6 +24,8 @@ import {
 } from "@/components/shell/MapControls";
 import { Icon } from "@/components/ui/Icon";
 import type { BuildInfo } from "@/hooks/useBuildInfo";
+import { useIsCoarsePointer } from "@/hooks/useMediaQuery";
+import { useTouch3DHint } from "@/hooks/useTouch3DHint";
 import type { VisualViewportState } from "@/hooks/useVisualViewport";
 import { useAuth } from "@/hooks/useAuth";
 import { isTerrainExaggerated } from "@/lib/map/terrain-3d";
@@ -138,6 +143,12 @@ export function MobileShell({
   const isPhoneFull = layoutMode === "phone" && snap === "full";
   const themeConfig = getThemeConfig(activeTheme);
 
+  // På berøringsskjerm styres 3D med fingrene, og kortet ville dekket kartet.
+  const isCoarsePointer = useIsCoarsePointer();
+  const touch3D = terrain3d && isCoarsePointer;
+  const touch3DHint = useTouch3DHint(touch3D);
+  const showCompass = isCoarsePointer && (terrain3d || terrainControlsProps.bearing !== 0);
+
   const navHeight = BOTTOM_NAV_HEIGHT_PX + safeBottom;
   const sheetBottomEdge = heights[snap] + navHeight;
   const landscapeLeftEdge = landscapeCollapsed
@@ -201,7 +212,29 @@ export function MobileShell({
         : themeConfig.heading;
 
   const sheetTopContent = !kartvalgOpen && !hasDetailSelection && !routes?.open ? sheetHeaderExtra : undefined;
+  // Med «Ruter» eller kompass blir det mange knapper. På lave skjermer brytes de til en kolonne til.
+  const wrapControls = Boolean(routes) || showCompass;
   const availableMapHeight = Math.max(160, viewportHeight - sheetBottomEdge - 96);
+
+  // Smalere enn skjermen, så hintet ikke dekker kartknappene til høyre på lave telefoner.
+  const touchHint = touch3DHint.visible ? (
+      <div
+        role="status"
+        className="pointer-events-auto flex w-[calc(100%-60px)] items-center gap-2 rounded-control border border-outline bg-surface/95 py-1 pl-3 pr-1 text-xs leading-snug text-ink shadow-map-control backdrop-blur-sm"
+      >
+        <p className="min-w-0 flex-1">
+          {TOUCH_HELP_TEXT} Flere 3D-valg ligger i Kartvalg.
+        </p>
+        <button
+          type="button"
+          onClick={touch3DHint.dismiss}
+          aria-label="Lukk 3D-hjelp"
+          className="ui-focus-ring inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-control-sm text-ink hover:bg-fill"
+        >
+          <Icon name="close" size={18} />
+        </button>
+      </div>
+  ) : null;
 
   if (fullscreen) {
     return (
@@ -275,6 +308,7 @@ export function MobileShell({
               onToggleSnow={layersProps.onToggleSnow}
               collapsible
             />
+            {touchHint}
             {terrain3d && isTerrainExaggerated(terrainControlsProps.exaggeration) ? (
               <div
                 role="status"
@@ -315,6 +349,7 @@ export function MobileShell({
               onToggleSnow={layersProps.onToggleSnow}
               collapsible
             />
+            {touchHint}
             {terrain3d && isTerrainExaggerated(terrainControlsProps.exaggeration) ? (
               <div
                 role="status"
@@ -379,17 +414,16 @@ export function MobileShell({
         <div
           style={
             isLandscape
-              ? undefined
+              ? { maxHeight: wrapControls ? `${viewportHeight - 24}px` : undefined }
               : {
                   bottom: `${sheetBottomEdge + 12}px`,
-                  // Med «Ruter» er det fem knapper. På lave skjermer brytes de til en kolonne til.
-                  maxHeight: routes ? `${availableMapHeight}px` : undefined,
+                  maxHeight: wrapControls ? `${availableMapHeight}px` : undefined,
                 }
           }
           className={joinClasses(
             "pointer-events-none absolute right-3 z-20 flex flex-col gap-2 transition-[bottom] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             isLandscape ? "top-3" : "",
-            routes && !isLandscape ? "flex-wrap-reverse items-start" : "items-end",
+            wrapControls ? "flex-wrap-reverse items-start" : "items-end",
           )}
         >
           {isLandscape && showAuth ? (
@@ -451,7 +485,7 @@ export function MobileShell({
               3D
             </button>
 
-            {terrain3d && !kartvalgOpen && terrainPanelSlot ? (
+            {terrain3d && !isCoarsePointer && !kartvalgOpen && terrainPanelSlot ? (
               <div
                 style={{
                   maxHeight: `${isLandscape ? Math.max(180, viewportHeight - 104) : availableMapHeight}px`,
@@ -465,6 +499,13 @@ export function MobileShell({
               </div>
             ) : null}
           </div>
+
+          {showCompass ? (
+            <CompassButton
+              bearing={terrainControlsProps.bearing}
+              onResetNorth={terrainControlsProps.onResetNorth}
+            />
+          ) : null}
 
           {routes ? <RoutesButton open={routes.open} onToggle={routes.onToggle} /> : null}
 
@@ -520,6 +561,9 @@ export function MobileShell({
             layersProps={layersProps}
             hillshadeEnabled={terrainControlsProps.hillshadeEnabled}
             onToggleHillshade={terrainControlsProps.onToggleHillshade}
+            terrainSlot={
+              touch3D ? <Terrain3DTouchSection {...terrainControlsProps} /> : undefined
+            }
             onResetView={onResetView}
             onClose={() => {
               onCloseKartvalg();

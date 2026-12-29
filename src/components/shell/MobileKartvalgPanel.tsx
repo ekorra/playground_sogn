@@ -18,6 +18,8 @@ interface MobileKartvalgPanelProps {
   readonly layersProps: KartvalgLayersProps;
   readonly hillshadeEnabled: boolean;
   readonly onToggleHillshade: () => void;
+  /** 3D-valg på berøringsskjerm, når 3D er på. */
+  readonly terrainSlot?: ReactNode;
   readonly onResetView: () => void;
   readonly onClose: () => void;
   readonly sourcesTrigger?: ReactNode;
@@ -33,6 +35,7 @@ export function MobileKartvalgPanel({
   layersProps,
   hillshadeEnabled,
   onToggleHillshade,
+  terrainSlot,
   onResetView,
   onClose,
   sourcesTrigger,
@@ -58,6 +61,8 @@ export function MobileKartvalgPanel({
           <Icon name="close" size={20} />
         </button>
       </div>
+
+      {terrainSlot}
 
       <BasemapSection basemap={basemap} onChangeBasemap={onChangeBasemap} />
 

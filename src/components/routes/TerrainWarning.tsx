@@ -11,8 +11,8 @@ import {
 } from "@/lib/routes/terrain-check";
 import { joinClasses } from "@/lib/ui/primitives";
 
-/** Samme farger i kartet, varselet og høydeprofilen. Stiplet betyr ikke kontrollert. */
-export function terrainMarkBackground(mark: TerrainMark): string {
+/** Samme farger som på ruta i kartet og i høydeprofilen. Stiplet betyr ikke kontrollert. */
+function terrainMarkBackground(mark: TerrainMark): string {
   return mark === "unchecked"
     ? "repeating-linear-gradient(90deg, var(--color-ink) 0 5px, var(--color-surface) 5px 9px)"
     : TERRAIN_MARK_COLOR[mark];

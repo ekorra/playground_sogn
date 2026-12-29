@@ -208,6 +208,7 @@ Rutepanelet viser `AVALANCHE_DISCLAIMER`. Ordene `trygg`, `anbefalt` og `lav ris
 | Ingen treff | Lys grå `#eef1f2` |
 | Ikke kontrollert | Stiplet i svart og hvitt |
 
+- Høydeprofilen har de samme fargene på selve kurven, ikke i en linje under (Espen, 2026-12-30). Bratte partier er korte langs aksen, men lange på kurven, så rødt blir lettere å se.
 - Grønt brukes ikke, fordi det kan leses som at det er trygt å gå. Rødt og blått kan skilles ved rødgrønn fargeblindhet (kontrollert med simulert protanopi og deuteranopi). Bredden og meterne i varselet gjør at fargen ikke er alene om å gi beskjed.
 - Til ruta er kontrollert, er streken mørk uten farge, så den ikke ser ut som den er uten treff.
 - Der det er både bratt og utløpssone, vises det som bratt, men begge telles i meter.

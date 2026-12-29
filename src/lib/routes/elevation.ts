@@ -200,3 +200,24 @@ export function terrainTileUrl({ z, x, y }: Pick<TilePosition, "z" | "x" | "y">)
     .replace("{x}", String(x))
     .replace("{y}", String(y));
 }
+
+/** Høydekurven fra `startKm` til `endKm`, med beregnede endepunkter mellom prøvene. */
+export function sliceProfile(
+  samples: readonly ElevationSample[],
+  startKm: number,
+  endKm: number,
+): readonly Pick<ElevationSample, "distanceKm" | "elevationM">[] {
+  const at = (km: number) => {
+    const next = samples.findIndex(({ distanceKm }) => distanceKm >= km);
+    if (next <= 0) return samples.at(next)!;
+    const a = samples[next - 1];
+    const b = samples[next];
+    const t = (km - a.distanceKm) / (b.distanceKm - a.distanceKm);
+    return { distanceKm: km, elevationM: a.elevationM + (b.elevationM - a.elevationM) * t };
+  };
+  return [
+    at(startKm),
+    ...samples.filter(({ distanceKm }) => distanceKm > startKm && distanceKm < endKm),
+    at(endKm),
+  ];
+}

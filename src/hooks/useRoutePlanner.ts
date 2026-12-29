@@ -17,6 +17,7 @@ import {
   type SavedRoute,
 } from "@/lib/preferences/routes";
 import { GPX_MAX_BYTES, parseGpx, type RouteContent } from "@/lib/routes/gpx";
+import type { RouteDrawMode } from "@/lib/routes/editor";
 import { getFirstMarkerLayerId } from "@/lib/map/layer-order";
 import { syncRouteHighlight, syncRouteTerrain } from "@/lib/routes/route-map-layer";
 import { parseShareHash } from "@/lib/routes/share-link";
@@ -80,6 +81,7 @@ export function useRoutePlanner({
   onShowForecast,
 }: UseRoutePlannerParams) {
   const enabled = useFeature("ruter");
+  const canSuggest = useFeature("ruteforslag");
   const { routes, saveRoute, addRoutes, removeRoute } = useRoutes();
   const [open, setOpen] = useState(false);
   const [shownRouteId, setShownRouteId] = useState<string | null>(null);
@@ -102,14 +104,22 @@ export function useRoutePlanner({
     onOpenDrawing();
   }, [onOpenDrawing]);
 
-  const { editor, dispatch, mode, setMode, handleRouteClick, startDrawing, stopDrawing } =
-    useRouteDrawing({
-      canRestoreDraft: enabled && hashChecked && sharedRoute === null,
-      mapRef,
-      mapLoaded,
-      shownPoints: sharedRoute?.points ?? shownRoute?.points ?? null,
-      onDraftRestored: handleDraftRestored,
-    });
+  const {
+    editor,
+    dispatch,
+    mode,
+    setMode,
+    suggestion,
+    handleRouteClick,
+    startDrawing,
+    stopDrawing,
+  } = useRouteDrawing({
+    canRestoreDraft: enabled && hashChecked && sharedRoute === null,
+    mapRef,
+    mapLoaded,
+    shownPoints: sharedRoute?.points ?? shownRoute?.points ?? null,
+    onDraftRestored: handleDraftRestored,
+  });
 
   const clearUndoTimer = useCallback(() => {
     if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
@@ -289,11 +299,11 @@ export function useRoutePlanner({
   }, [isDesktop, onShowForecast]);
 
   const handleStart = useCallback(
-    (route?: SavedRoute) => {
+    (route?: SavedRoute, initialMode?: RouteDrawMode) => {
       setError(null);
       setNotice(null);
       setOpen(true);
-      startDrawing(route);
+      startDrawing(route, initialMode);
       onOpenDrawing();
     },
     [startDrawing, onOpenDrawing],
@@ -401,6 +411,8 @@ export function useRoutePlanner({
       dispatch,
       mode,
       onChangeMode: setMode,
+      canSuggest,
+      suggestion,
       onStart: handleStart,
       onCancel: handleCancel,
       onSave: handleSave,

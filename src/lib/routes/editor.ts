@@ -26,8 +26,15 @@ export type RouteEditorAction =
   | { readonly type: "restore"; readonly draft: RouteDraft }
   | { readonly type: "stop" }
   | { readonly type: "add"; readonly point: RoutePoint }
-  /** Et frihåndsstrøk. Legges sist i ruta som ett steg i historikken. */
-  | { readonly type: "append"; readonly points: readonly RoutePoint[] }
+  /**
+   * Et frihåndsstrøk eller ruteforslag. Legges sist i ruta som ett steg i historikken, eller
+   * etter de `keep` første punktene når det erstatter resten.
+   */
+  | {
+      readonly type: "append";
+      readonly points: readonly RoutePoint[];
+      readonly keep?: number;
+    }
   | { readonly type: "insert"; readonly index: number; readonly point: RoutePoint }
   | { readonly type: "move"; readonly index: number; readonly point: RoutePoint }
   | { readonly type: "select"; readonly index: number | null }
@@ -110,14 +117,16 @@ export function routeEditorReducer(
     case "add":
       if (state.points.length >= ROUTE_MAX_POINTS) return state;
       return change(state, [...state.points, action.point], null);
-    case "append":
+    case "append": {
+      const kept = state.points.slice(0, action.keep);
       if (
         action.points.length === 0 ||
-        state.points.length + action.points.length > ROUTE_MAX_POINTS
+        kept.length + action.points.length > ROUTE_MAX_POINTS
       ) {
         return state;
       }
-      return change(state, [...state.points, ...action.points], null);
+      return change(state, [...kept, ...action.points], null);
+    }
     case "insert":
       if (state.points.length >= ROUTE_MAX_POINTS) return state;
       return change(
@@ -173,7 +182,7 @@ export function routeEditorReducer(
   }
 }
 
-export type RouteDrawMode = "points" | "freehand";
+export type RouteDrawMode = "points" | "freehand" | "suggest";
 
 /** Så mye kan forenklingen høyst flytte et frihåndsstrøk i terrenget. */
 const STROKE_MAX_DEVIATION_M = 10;

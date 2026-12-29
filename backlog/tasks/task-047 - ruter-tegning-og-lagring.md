@@ -12,6 +12,10 @@ dependencies:
   - task-018
   - task-021
   - task-045
+roadmap: true
+roadmap_title: "Tegne og lagre skiruter"
+roadmap_summary: "Tegn din egen skirute i kartet, se lengde og høydeprofil, og del den som lenke eller GPX-fil. Rutene lagres i nettleseren din."
+roadmap_order: 5
 ---
 
 ## Description

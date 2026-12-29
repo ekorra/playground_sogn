@@ -49,11 +49,12 @@ describe("feature switch (Spec 23)", () => {
   });
 
   it("er synlig når den er sluppet eller slått på lokalt", () => {
-    expect(FEATURES.ruter.released).toBe(false);
+    expect(FEATURES.ruter.released).toBe(true);
     expect(FEATURES.konto.released).toBe(false);
-    expect(isFeatureVisible("ruter", [])).toBe(false);
-    expect(isFeatureVisible("ruter", ["ruter"])).toBe(true);
-    expect(isFeatureVisible("ruter", [], true)).toBe(true);
+    expect(isFeatureVisible("ruter", [])).toBe(true);
+    expect(isFeatureVisible("konto", [])).toBe(false);
+    expect(isFeatureVisible("konto", ["konto"])).toBe(true);
+    expect(isFeatureVisible("konto", [], true)).toBe(true);
     expect(isFeatureVisible("konto", [])).toBe(false);
     expect(isFeatureVisible("konto", ["konto"])).toBe(true);
     expect(isFeatureVisible("konto", [], true)).toBe(true);

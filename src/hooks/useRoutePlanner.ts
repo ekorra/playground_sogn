@@ -385,6 +385,8 @@ export function useRoutePlanner({
     enabled,
     open: panelOpen,
     drawing,
+    /** Høydedata for ruta er i bruk, så kilden skal krediteres. */
+    usesElevation: elevation.status !== "idle",
     handleToggle,
     handleClose,
     handleRouteClick,

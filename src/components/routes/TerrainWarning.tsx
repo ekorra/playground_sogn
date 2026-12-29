@@ -5,18 +5,18 @@ import { formatNumber } from "@/lib/format";
 import {
   TERRAIN_HITS_NOTE,
   TERRAIN_NO_HITS_TEXT,
+  TERRAIN_MARK_COLOR,
   describeTerrain,
   type TerrainMark,
 } from "@/lib/routes/terrain-check";
 import { joinClasses } from "@/lib/ui/primitives";
 
-/** Mønstrene skiller seg uten farge, og er de samme i kartet og høydeprofilen. */
-export const TERRAIN_MARK_CLASS: Record<TerrainMark, string> = {
-  steep: "bg-ink",
-  runout:
-    "bg-[repeating-linear-gradient(90deg,var(--color-ink)_0_5px,var(--color-surface)_5px_9px)]",
-  unchecked: "border border-outline bg-surface",
-};
+/** Samme farger i kartet, varselet og høydeprofilen. Stiplet betyr ikke kontrollert. */
+export function terrainMarkBackground(mark: TerrainMark): string {
+  return mark === "unchecked"
+    ? "repeating-linear-gradient(90deg, var(--color-ink) 0 5px, var(--color-surface) 5px 9px)"
+    : TERRAIN_MARK_COLOR[mark];
+}
 
 /** Hele titalls meter, siden kartene ikke er mer nøyaktige enn det. */
 function formatMeters(meters: number): string {
@@ -36,7 +36,7 @@ export function TerrainWarning({
   const { status, result, retry } = terrain;
   if (status === "idle") return null;
   const findings = result ? describeTerrain(result) : [];
-  const hit = findings.some(({ mark }) => mark !== "unchecked");
+  const hit = result !== null && result.steepM + result.runoutM > 0;
 
   return (
     <section
@@ -64,10 +64,8 @@ export function TerrainWarning({
               <li key={mark} className="flex items-start gap-2 text-sm text-ink">
                 <span
                   aria-hidden="true"
-                  className={joinClasses(
-                    "mt-1.5 h-2 w-6 shrink-0 rounded-sm",
-                    TERRAIN_MARK_CLASS[mark],
-                  )}
+                  className="mt-1.5 h-2.5 w-6 shrink-0 rounded-full border border-ink"
+                  style={{ background: terrainMarkBackground(mark) }}
                 />
                 <span className="min-w-0 flex-1 leading-snug">{text}</span>
                 <span className="shrink-0 font-semibold">{formatMeters(meters)}</span>
@@ -77,7 +75,7 @@ export function TerrainWarning({
         ) : null}
         {result ? (
           <p className="text-[13px] leading-snug text-muted">
-            {findings.length > 0 ? TERRAIN_HITS_NOTE : TERRAIN_NO_HITS_TEXT}
+            {hit || result.uncheckedM > 0 ? TERRAIN_HITS_NOTE : TERRAIN_NO_HITS_TEXT}
           </p>
         ) : null}
       </div>

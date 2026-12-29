@@ -1,14 +1,13 @@
 "use client";
 
 import { type KeyboardEvent, type PointerEvent, useId, useMemo, useState } from "react";
-import { TERRAIN_MARK_CLASS } from "@/components/routes/TerrainWarning";
+import { terrainMarkBackground } from "@/components/routes/TerrainWarning";
 import { StatusNote } from "@/components/ui/StatusNote";
 import type { ElevationProfileState } from "@/hooks/useElevationProfile";
 import { formatNumber } from "@/lib/format";
 import type { RoutePoint } from "@/lib/preferences/routes";
 import type { ElevationProfile, ElevationSample } from "@/lib/routes/elevation";
 import type { TerrainCheck } from "@/lib/routes/terrain-check";
-import { joinClasses } from "@/lib/ui/primitives";
 
 const WIDTH = 300;
 const HEIGHT = 72;
@@ -141,15 +140,18 @@ function Chart({
           ) : null}
         </svg>
         {terrain && terrain.sections.length > 0 ? (
-          <div aria-hidden="true" className="relative h-2 w-full overflow-hidden bg-fill">
+          <div
+            aria-hidden="true"
+            className="relative h-2.5 w-full overflow-hidden border-y border-ink"
+          >
             {terrain.sections.map(({ mark, startKm, endKm }) => (
               <span
                 key={startKm}
-                className={joinClasses(
-                  "absolute inset-y-0 min-w-0.5",
-                  TERRAIN_MARK_CLASS[mark],
-                )}
+                className={
+                  mark === "clear" ? "absolute inset-y-0" : "absolute inset-y-0 min-w-0.5"
+                }
                 style={{
+                  background: terrainMarkBackground(mark),
                   left: `${(startKm / terrain.totalKm) * 100}%`,
                   width: `${((endKm - startKm) / terrain.totalKm) * 100}%`,
                 }}

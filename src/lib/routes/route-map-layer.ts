@@ -1,7 +1,7 @@
 import type maplibregl from "maplibre-gl";
 import type { RoutePoint } from "@/lib/preferences/routes";
 import type { ScreenPoint } from "@/lib/routes/editor";
-import type { TerrainSection } from "@/lib/routes/terrain-check";
+import { TERRAIN_MARK_COLOR, type TerrainSection } from "@/lib/routes/terrain-check";
 
 export const ROUTE_SOURCE_ID = "route-source";
 export const ROUTE_CASING_LAYER_ID = "route-casing-layer";
@@ -10,14 +10,13 @@ export const ROUTE_MIDPOINT_LAYER_ID = "route-midpoint-layer";
 export const ROUTE_POINT_LAYER_ID = "route-point-layer";
 export const ROUTE_TERRAIN_SOURCE_ID = "route-terrain-source";
 export const ROUTE_TERRAIN_STEEP_LAYER_ID = "route-terrain-steep-layer";
-export const ROUTE_TERRAIN_RUNOUT_LAYER_ID = "route-terrain-runout-layer";
+export const ROUTE_TERRAIN_COLOR_LAYER_ID = "route-terrain-color-layer";
 export const ROUTE_TERRAIN_UNCHECKED_LAYER_ID = "route-terrain-unchecked-layer";
 export const ROUTE_HIGHLIGHT_SOURCE_ID = "route-highlight-source";
 export const ROUTE_HIGHLIGHT_LAYER_ID = "route-highlight-layer";
 
-/** Magenta finnes ikke i bratthets-, utløps- eller snøskalaene. */
-export const ROUTE_COLOR = "#c4007a";
-const INK_COLOR = "#12242b";
+/** Kanten og punktene. Ruta er mørk til terrenget er kontrollert, og får så farger oppå. */
+export const ROUTE_COLOR = "#12242b";
 const CASING_COLOR = "#ffffff";
 
 type GeoJsonData = Exclude<Parameters<maplibregl.GeoJSONSource["setData"]>[0], string>;
@@ -118,7 +117,7 @@ export function syncRouteMapLayer(
       source: ROUTE_SOURCE_ID,
       filter: ["==", ["get", "kind"], "line"],
       layout,
-      paint: { "line-color": CASING_COLOR, "line-width": 8 },
+      paint: { "line-color": CASING_COLOR, "line-width": 13 },
     },
     beforeLayerId,
   );
@@ -129,7 +128,7 @@ export function syncRouteMapLayer(
       source: ROUTE_SOURCE_ID,
       filter: ["==", ["get", "kind"], "line"],
       layout,
-      paint: { "line-color": ROUTE_COLOR, "line-width": 4 },
+      paint: { "line-color": ROUTE_COLOR, "line-width": 10 },
     },
     beforeLayerId,
   );
@@ -155,7 +154,15 @@ export function syncRouteMapLayer(
       source: ROUTE_SOURCE_ID,
       filter: ["==", ["get", "kind"], "vertex"],
       paint: {
-        "circle-radius": ["case", ["get", "selected"], 11, 8],
+        // Punktene underveis er små, så fargene på ruta synes. Trykkflaten er den samme.
+        "circle-radius": [
+          "case",
+          ["get", "selected"],
+          11,
+          ["==", ["get", "end"], "none"],
+          5,
+          8,
+        ],
         "circle-color": [
           "case",
           ["get", "selected"],
@@ -170,7 +177,7 @@ export function syncRouteMapLayer(
           ROUTE_COLOR,
           CASING_COLOR,
         ],
-        "circle-stroke-width": 3,
+        "circle-stroke-width": ["case", ["==", ["get", "end"], "none"], 2, 3],
       },
     },
     beforeLayerId,
@@ -178,8 +185,8 @@ export function syncRouteMapLayer(
 }
 
 /**
- * Markerer skredterreng langs ruta: bred mørk kant der det er bratt, mørke striper i
- * utløpssoner og hvit midtlinje der ruta ikke er kontrollert. Tom liste fjerner alt.
+ * Farger ruta etter terrenget (Spec 23, del 7): rødt og bredere i skredterreng, NVEs blåfarger i
+ * utløpssoner, lys grå uten treff og stiplet der den ikke er kontrollert. Tom liste fjerner alt.
  */
 export function syncRouteTerrain(
   map: maplibregl.Map,
@@ -189,7 +196,10 @@ export function syncRouteTerrain(
     type: "FeatureCollection",
     features: sections.map(({ mark, points }) => ({
       type: "Feature",
-      properties: { mark },
+      properties: {
+        mark,
+        color: mark === "unchecked" ? null : TERRAIN_MARK_COLOR[mark],
+      },
       geometry: {
         type: "LineString",
         coordinates: points.map((p) => [p.lng, p.lat]),
@@ -212,17 +222,21 @@ export function syncRouteTerrain(
       source: ROUTE_TERRAIN_SOURCE_ID,
       filter: ["==", ["get", "mark"], "steep"],
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": INK_COLOR, "line-width": 16 },
+      paint: { "line-color": ROUTE_COLOR, "line-width": 14 },
     },
     ROUTE_CASING_LAYER_ID,
   );
   map.addLayer(
     {
-      id: ROUTE_TERRAIN_RUNOUT_LAYER_ID,
+      id: ROUTE_TERRAIN_COLOR_LAYER_ID,
       type: "line",
       source: ROUTE_TERRAIN_SOURCE_ID,
-      filter: ["==", ["get", "mark"], "runout"],
-      paint: { "line-color": INK_COLOR, "line-width": 8, "line-dasharray": [0.6, 0.9] },
+      filter: ["!=", ["get", "mark"], "unchecked"],
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": ["get", "color"],
+        "line-width": ["case", ["==", ["get", "mark"], "steep"], 10, 7],
+      },
     },
     ROUTE_MIDPOINT_LAYER_ID,
   );
@@ -232,7 +246,11 @@ export function syncRouteTerrain(
       type: "line",
       source: ROUTE_TERRAIN_SOURCE_ID,
       filter: ["==", ["get", "mark"], "unchecked"],
-      paint: { "line-color": CASING_COLOR, "line-width": 2 },
+      paint: {
+        "line-color": CASING_COLOR,
+        "line-width": 7,
+        "line-dasharray": [0.8, 0.9],
+      },
     },
     ROUTE_MIDPOINT_LAYER_ID,
   );

@@ -11,7 +11,7 @@ export interface FeatureConfig {
 }
 
 export const FEATURES: Readonly<Record<FeatureId, FeatureConfig>> = {
-  ruter: { id: "ruter", released: false },
+  ruter: { id: "ruter", released: true },
   konto: { id: "konto", released: false },
   terreng: { id: "terreng", released: true },
 };

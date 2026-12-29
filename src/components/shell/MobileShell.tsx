@@ -39,6 +39,8 @@ export interface MobileShellProps {
   readonly onSelectTheme: (theme: MapThemeId) => void;
   readonly snap: SheetSnap;
   readonly onSnapChange: (snap: SheetSnap) => void;
+  /** `false` mens arket har verktøy som må være framme, f.eks. rutetegning. */
+  readonly sheetDismissible?: boolean;
   readonly heights: SheetHeights;
   readonly viewport: VisualViewportState;
   readonly landscapeCollapsed: boolean;
@@ -88,6 +90,7 @@ export function MobileShell({
   onSelectTheme,
   snap,
   onSnapChange,
+  sheetDismissible = true,
   heights,
   viewport,
   landscapeCollapsed,
@@ -501,6 +504,7 @@ export function MobileShell({
       <BottomSheet
         snap={snap}
         onSnapChange={onSnapChange}
+        dismissible={sheetDismissible}
         heights={heights}
         layoutMode={layoutMode}
         landscapeCollapsed={landscapeCollapsed}

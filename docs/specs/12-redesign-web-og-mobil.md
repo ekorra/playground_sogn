@@ -227,7 +227,7 @@ Valget gjøres med en `useMediaQuery`-hook basert på `useSyncExternalStore`, me
 
 - Start: tema Skred, lav høyde.
 - Trykk på et tema: åpner halv hvis arket er lavt, ellers beholdes høyden. Trykk på valgt tema når arket er halvt eller helt: lav.
-- Dra i håndtaket eller i arkets topp. Slipp velger nærmeste høyde, og et raskt sveip (> 0,5 px/ms) går ett steg i sveipretningen. Bruk pointer-events, `transform` for bevegelse og `touch-action: none` på håndtaket.
+- Dra i håndtaket eller i arkets topp. Slipp velger nærmeste høyde, og et raskt sveip (> 0,5 px/ms) går ett steg i sveipretningen. Fra lav høyde sveipes arket helt bort (Spec 18, `task-068`). Bruk pointer-events, `transform` for bevegelse og `touch-action: none` på håndtaket.
 - Innhold som ruller: når innholdet er rullet til toppen og brukeren drar ned, flyttes arket. Ellers ruller innholdet. `overscroll-behavior: contain`.
 - Håndtaket er en `<button>` med `aria-expanded` og navnet «Gjør panelet større» / «Gjør panelet mindre». Enter, mellomrom og pil opp/ned bytter høyde. `Escape` går til lav.
 - `prefers-reduced-motion`: bytt høyde uten animasjon.

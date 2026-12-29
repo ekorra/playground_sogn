@@ -37,7 +37,8 @@ interface UseMobileShellStateParams {
 export interface UseMobileShellStateResult {
   readonly mobileViewport: VisualViewportState;
   readonly sheetSnap: SheetSnap;
-  readonly setSheetSnap: (snap: SheetSnap) => void;
+  /** Ny høyde fra arket selv (dra, sveip, tastatur). Rydder opp når arket sveipes bort. */
+  readonly handleSheetSnapChange: (snap: SheetSnap) => void;
   readonly sheetHeights: SheetHeights;
   readonly landscapeCollapsed: boolean;
   readonly handleToggleLandscapeCollapsed: () => void;
@@ -134,17 +135,33 @@ export function useMobileShellState({
     }
   }, [isDesktop]);
 
+  // Et valgt punkt beholdes, slik at markøren står i kartet og kortet kan åpnes igjen.
+  const clearMarkerSelection = useCallback(() => {
+    if (
+      selection.kind !== "none" &&
+      selection.kind !== "camera" &&
+      selection.kind !== "point"
+    ) {
+      clearSelection();
+    }
+  }, [clearSelection, selection.kind]);
+
+  const handleSheetSnapChange = useCallback(
+    (snap: SheetSnap) => {
+      setSheetSnap(snap);
+      if (snap === "collapsed") {
+        setKartvalgOpen(false);
+        clearMarkerSelection();
+      }
+    },
+    [clearMarkerSelection],
+  );
+
   const handleSelectMobileTheme = useCallback(
     (targetTheme: MapThemeId) => {
       setMobileFullscreen(false);
       setKartvalgOpen(false);
-      if (
-        selection.kind !== "none" &&
-        selection.kind !== "camera" &&
-        selection.kind !== "point"
-      ) {
-        clearSelection();
-      }
+      clearMarkerSelection();
       if (mobileViewport.layoutMode === "landscape") {
         setLandscapeCollapsed((prev) => (targetTheme === activeTheme ? !prev : false));
         setTheme(targetTheme);
@@ -156,9 +173,8 @@ export function useMobileShellState({
     },
     [
       activeTheme,
-      clearSelection,
+      clearMarkerSelection,
       mobileViewport.layoutMode,
-      selection.kind,
       setTheme,
       sheetSnap,
     ],
@@ -260,7 +276,7 @@ export function useMobileShellState({
   return {
     mobileViewport,
     sheetSnap,
-    setSheetSnap,
+    handleSheetSnapChange,
     sheetHeights,
     landscapeCollapsed,
     handleToggleLandscapeCollapsed,

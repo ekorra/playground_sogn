@@ -1,6 +1,6 @@
 # Spec 23: Tegne og lagre skiruter uten innlogging
 
-**Status:** Approved / Ready for implementation  
+**Status:** Sluppet til alle (`released: true`). Ruteforslag (`task-053`) gjenstår  
 **Fase:** 2 (UX & lokal lagring)  
 **Backlog:** `task-047` (bryter, tegning og lagring), `task-048` (GPX og delbar lenke), `task-049` (høydeprofil), `task-050` (frihåndstegning), `task-051` (terrengvarsel), `task-052` (tidsanslag)  
 **Bygger videre i:** Spec 24, ruteforslag mellom to punkter (`task-053`)  
@@ -198,10 +198,14 @@ Rutepanelet viser `AVALANCHE_DISCLAIMER`. Ordene `trygg`, `anbefalt` og `lav ris
 - **Grensen er 30 grader, ikke 30 prosent.** 30 % er bare omtrent 17°. Bratthetskartet i appen bruker grader, og klassen «flakskred mulig» starter på 30°.
 - Berørte deler markeres på ruta i kartet og i høydeprofilen. Markeringen bruker også mønster eller tykkelse, ikke bare farge.
 - Varselet oppdateres under tegning og vises igjen når ruta lagres. Det hindrer ikke lagring.
+- I kartet har bratt terreng en bred mørk kant, utløpssoner mørke striper og deler uten data en hvit midtlinje. Der det er både bratt og utløpssone, vises det som bratt, men begge telles i meter.
+- På mobil står «Skredterreng» også øverst i verktøylinjen, siden selve varselet ligger under knappene i det lave arket.
 
 ### Datakilde
 - Samme NVE-fliser som vises i kartet: `Bratthet_2024` og KAST-utløp via `/api/tiles/nve-runout`. Da stemmer varselet med det brukeren ser når lagene er på.
-- Pikselfargene leses på et fast zoomnivå, med prøver minst hver 10. meter langs ruta.
+- Pikselfargene leses på et fast zoomnivå, med prøver minst hver 10. meter langs ruta. Zoomnivået er 14, omtrent 5 m per piksel.
+- Ruter som er lengre enn 100 km eller trenger mer enn 60 fliser per kart, meldes som «Ikke kontrollert».
+- NVE gir gjennomsiktige fliser også utenfor Norge. De kan ikke skilles fra terreng uten treff, og derfor sier teksten at kartene bare gjelder Norge.
 - **Kontrollert 2026-12-28:** Flisene tillater lesing i nettleseren (CORS), og fargene er rene uten mellomtoner. Prøven gjaldt fliser rundt Sogndal.
 
 | Lag | Farger i flisene |
@@ -214,7 +218,7 @@ Rutepanelet viser `AVALANCHE_DISCLAIMER`. Ordene `trygg`, `anbefalt` og `lav ris
 - Fargene er de samme som i `STEEPNESS_LEGEND` og `RUNOUT_LEGEND` (rettet i `task-054`), og bør leses derfra.
 
 ### Språk
-- Ingen treff gir teksten «Ingen treff i NVEs kart over bratthet og utløp. Kartene kan ta feil, og du må vurdere forholdene selv.» Appen sier aldri at en rute er trygg eller klarert.
+- Ingen treff gir teksten «Ingen treff i NVEs kart over bratthet og utløp. Kartene gjelder bare Norge og kan ta feil, og du må vurdere forholdene selv.» Appen sier aldri at en rute er trygg eller klarert.
 - Varselet lenker til dagens skredvarsel i appen, som er egen informasjon og ikke blandes inn i terrengvarselet.
 
 ---

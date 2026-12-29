@@ -1,6 +1,6 @@
 # Spec 18: Skjulbart temapanel og fullskjerm kart
 
-**Status:** Godkjent og implementert (`task-040`)
+**Status:** Godkjent og implementert (`task-040`, sveip for å skjule i `task-068`)
 
 ## Mål
 Gjøre det enkelt å vise mest mulig av kartet på både web og mobil uten å endre URL-kontrakt eller remontere MapLibre-instansen.
@@ -30,6 +30,13 @@ Gjøre det enkelt å vise mest mulig av kartet på både web og mobil uten å en
   - Når `snap === "collapsed"` skjules arket helt (`pointer-events-none`, `aria-hidden="true"`, `inert`), og kartknappene følger ned rett over bunnmenyen.
   - Åpning av `Kartvalg` eller valg av et objekt/punkt i kartet åpner automatisk arket fra `"collapsed"` til `"half"`.
   - `BottomNav` viser ingen knapp som aktiv (`aria-pressed={false}`) når arket er skjult (i landskap når `landscapeCollapsed === true`).
+- **Sveip arket bort (`task-068`):**
+  - Arket kan dras eller sveipes helt ned til `"collapsed"`, fra håndtaket, toppen av arket (også når sveipet starter på en dag i `DayStrip`) eller innholdet når det står øverst. Tidligere stoppet det på `"low"`, så sveip fra lav høyde ga ingen respons.
+  - Raskt sveip (> 0,5 px/ms) går ett steg ned fra der fingeren slipper: `"full"` → `"half"` → `"low"` → `"collapsed"`. Et langt drag kan gå rett til `"collapsed"`. Rolig drag velger nærmeste høyde, og skjuler arket når det slippes 64 px eller mer under `"low"`.
+  - Arket hentes fram igjen med en temaknapp i `BottomNav`, som før. Sveip rydder likt som trykk på aktiv fane: `Kartvalg`, «Ruter» og valgt stasjon/observasjon lukkes, mens et valgt punkt beholdes med markør i kartet.
+  - Under rutetegning (Spec 23) stopper arket på `"low"`, fordi verktøylinjen ligger der (`dismissible={false}`).
+  - Vannrett sveip (f.eks. timevarselet) og rulling i egne lister inne i arket flytter ikke arket.
+  - Pil ned og `Escape` på tastatur stopper fortsatt på `"low"`. Temaknappen skjuler arket uten sveip, også for skjermlesere.
 - **Egen fullskjerm-modus (`mobileFullscreen`):**
   - På mobil (`< 1024 px`) legges en tydelig knapp (`Icon name="maximize"`, `aria-label="Fullskjerm kart"`) sammen med kartknappene til høyre.
   - Når fullskjerm er aktiv:
@@ -40,5 +47,5 @@ Gjøre det enkelt å vise mest mulig av kartet på både web og mobil uten å en
   - `mapPadding` settes til `{ top: 0, right: 0, bottom: 0, left: 0 }` i fullskjerm slik at kartet utnytter hele skjermen.
 
 ## 3. Verifikasjon
-- Enhetstester i `tests/unit/sheet.test.ts` dekker `collapsed`-høyde, `resolveThemeNavAction`, `getMapPaddingForSheet` og `resolveDesktopThemeNavAction`.
+- Enhetstester i `tests/unit/sheet.test.ts` dekker `collapsed`-høyde, sveip til `collapsed`, lås under rutetegning, `resolveThemeNavAction`, `getMapPaddingForSheet` og `resolveDesktopThemeNavAction`.
 - Eksisterende E2E-tester for mobilarkets tastaturnavigasjon (`low → half → full → Escape til low`) bevares.

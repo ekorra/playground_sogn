@@ -1,6 +1,6 @@
 # Playground Sogn — Ski-app for Sogndal
 
-Kartbasert webapplikasjon (web og mobil med fire temaer: **Skred**, **Snø**, **Vær** og **Kamera**) for skikjøring i **Sogndal-området** med stedssøk (Kartverket Stedsnavn + lokale skisteder), felles 10-dagers dagvelger (`?dag=YYYY-MM-DD`), samlet punktkort (vær, snødybde og høydevurdert skredvarsel ved ett trykk i kartet), live «Min posisjon» i nettleser (kun etter trykk, uten lagring eller URL-sporing), 3D-terreng og PC-/berøringsnavigasjon, bratthetskart, utløpssoner for skred, snøkart fra NVE seNorge (snødybde, nysnø per døgn, avspilling og punkt-snødybde), værvarsel, live målestasjoner, webkameraer og Varsom/Regobs-integrasjon.
+Kartbasert webapplikasjon (web og mobil med fire temaer: **Skred**, **Snø**, **Vær** og **Kamera**) for skikjøring i **Sogndal-området** med stedssøk (Kartverket Stedsnavn + lokale skisteder), felles 10-dagers dagvelger (`?dag=YYYY-MM-DD`), samlet punktkort (vær, snødybde og høydevurdert skredvarsel ved ett trykk i kartet), live «Min posisjon» i nettleser (kun etter trykk, uten lagring eller URL-sporing), 3D-terreng og PC-/berøringsnavigasjon, bratthetskart, utløpssoner for skred, snøkart fra NVE seNorge (snødybde, nysnø per døgn, avspilling og punkt-snødybde), værvarsel, live målestasjoner, tegning og deling av skiruter med høydeprofil og varsel om skredterreng (lagret i nettleseren), webkameraer og Varsom/Regobs-integrasjon.
 
 ## Teknologistack (gratis-først)
 - **Web & API:** Next.js (App Router, TypeScript) + Tailwind CSS v4 (`Schibsted Grotesk`, egne `@theme`-tokens)

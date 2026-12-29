@@ -28,6 +28,8 @@ interface BottomSheetProps {
   readonly onToggleLandscapeCollapsed: () => void;
   readonly ariaLabel: string;
   readonly escapeDisabled?: boolean;
+  /** `false` hindrer at arket sveipes helt bort. */
+  readonly dismissible?: boolean;
   readonly sheetTopContent?: ReactNode;
   readonly children: ReactNode;
 }
@@ -51,8 +53,22 @@ function computeVelocity(samples: readonly VelocitySample[]): number {
   return (last.height - anchor.height) / dt;
 }
 
+function isHorizontalSwipe(deltaX: number, deltaY: number): boolean {
+  return Math.abs(deltaX) > CLICK_DRAG_THRESHOLD_PX && Math.abs(deltaX) > Math.abs(deltaY);
+}
+
+/** Sant når berøringen starter i en egen rulleliste inne i arket som ikke står øverst. */
+function startsInScrolledList(target: EventTarget | null, scrollEl: Element): boolean {
+  let el = target instanceof Element ? target : null;
+  while (el && el !== scrollEl) {
+    if (el.scrollTop > 0) return true;
+    el = el.parentElement;
+  }
+  return false;
+}
+
 /**
- * Ark i tre høyder (lav / halv / hel) med pointer-events, `setPointerCapture`,
+ * Ark i tre høyder (lav / halv / hel) som også kan sveipes helt bort, med pointer-events, `setPointerCapture`,
  * GPU-transform (`translateY`) og overgang fra topp-rulling til ned-drag.
  */
 export function BottomSheet({
@@ -64,6 +80,7 @@ export function BottomSheet({
   onToggleLandscapeCollapsed,
   ariaLabel,
   escapeDisabled = false,
+  dismissible = true,
   sheetTopContent,
   children,
 }: BottomSheetProps) {
@@ -74,6 +91,7 @@ export function BottomSheet({
 
   const dragStateRef = useRef<{
     pointerId: number;
+    startX: number;
     startY: number;
     startHeight: number;
     lastHeight: number;
@@ -83,6 +101,7 @@ export function BottomSheet({
   } | null>(null);
 
   const touchDragRef = useRef<{
+    startX: number;
     startY: number;
     startHeight: number;
     lastHeight: number;
@@ -92,10 +111,12 @@ export function BottomSheet({
 
   const heightsRef = useRef(heights);
   const snapRef = useRef(snap);
+  const dismissibleRef = useRef(dismissible);
   const onSnapChangeRef = useRef(onSnapChange);
   useEffect(() => {
     heightsRef.current = heights;
     snapRef.current = snap;
+    dismissibleRef.current = dismissible;
     onSnapChangeRef.current = onSnapChange;
   });
 
@@ -133,13 +154,14 @@ export function BottomSheet({
       if (target instanceof Element && target.closest(DRAG_IGNORE_SELECTOR)) {
         return;
       }
-      if (scrollEl.scrollTop > 0) {
+      if (scrollEl.scrollTop > 0 || startsInScrolledList(target, scrollEl)) {
         touchDragRef.current = null;
         return;
       }
       const y = event.touches[0].clientY;
       const startHeight = heightsRef.current[snapRef.current];
       touchDragRef.current = {
+        startX: event.touches[0].clientX,
         startY: y,
         startHeight,
         lastHeight: startHeight,
@@ -154,6 +176,11 @@ export function BottomSheet({
 
       const deltaY = event.touches[0].clientY - drag.startY;
       if (!drag.active) {
+        // Vannrett sveip (f.eks. i timevarselet) skal aldri flytte arket.
+        if (isHorizontalSwipe(event.touches[0].clientX - drag.startX, deltaY)) {
+          touchDragRef.current = null;
+          return;
+        }
         if (deltaY > CLICK_DRAG_THRESHOLD_PX && scrollEl.scrollTop <= 0) {
           drag.active = true;
         } else if (deltaY < -CLICK_DRAG_THRESHOLD_PX || scrollEl.scrollTop > 0) {
@@ -170,6 +197,7 @@ export function BottomSheet({
       const nextHeight = clampSheetHeight(
         drag.startHeight - deltaY,
         heightsRef.current,
+        dismissibleRef.current,
       );
       drag.lastHeight = nextHeight;
       drag.samples.push({ height: nextHeight, time: performance.now() });
@@ -189,6 +217,7 @@ export function BottomSheet({
         height: drag.lastHeight,
         velocity,
         heights: heightsRef.current,
+        dismissible: dismissibleRef.current,
       });
       applyTransform(heightsRef.current[nextSnap], false);
       onSnapChangeRef.current(nextSnap);
@@ -267,11 +296,9 @@ export function BottomSheet({
   const handlePointerDown = (event: React.PointerEvent<HTMLElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     const target = event.target;
-    if (
-      target instanceof Element &&
-      !target.closest('[data-testid="sheet-handle"]') &&
-      target.closest('button, a, input, select, textarea, [role="slider"]')
-    ) {
+    // Knapper (f.eks. dagene i `DayStrip`) kan også være starten på et sveip.
+    // Et trykk beveger seg for lite til å bli et drag.
+    if (target instanceof Element && target.closest(DRAG_IGNORE_SELECTOR)) {
       return;
     }
     const sheetEl = sheetRef.current;
@@ -280,6 +307,7 @@ export function BottomSheet({
     const startHeight = heightsRef.current[snapRef.current];
     dragStateRef.current = {
       pointerId: event.pointerId,
+      startX: event.clientX,
       startY: event.clientY,
       startHeight,
       lastHeight: startHeight,
@@ -295,8 +323,12 @@ export function BottomSheet({
     if (!drag || drag.pointerId !== event.pointerId || !sheetEl) return;
 
     const deltaY = event.clientY - drag.startY;
-    if (!drag.moved && Math.abs(deltaY) <= CLICK_DRAG_THRESHOLD_PX) {
-      return;
+    if (!drag.moved) {
+      if (isHorizontalSwipe(event.clientX - drag.startX, deltaY)) {
+        dragStateRef.current = null;
+        return;
+      }
+      if (Math.abs(deltaY) <= CLICK_DRAG_THRESHOLD_PX) return;
     }
     if (!drag.captured) {
       drag.moved = true;
@@ -311,7 +343,11 @@ export function BottomSheet({
         }
       }
     }
-    const nextHeight = clampSheetHeight(drag.startHeight - deltaY, heightsRef.current);
+    const nextHeight = clampSheetHeight(
+      drag.startHeight - deltaY,
+      heightsRef.current,
+      dismissible,
+    );
     drag.lastHeight = nextHeight;
     drag.samples.push({ height: nextHeight, time: performance.now() });
     if (drag.samples.length > 10) {
@@ -359,6 +395,7 @@ export function BottomSheet({
       height: drag.lastHeight,
       velocity,
       heights: heightsRef.current,
+      dismissible,
     });
     if (sheetEl) {
       sheetEl.style.transition = "";

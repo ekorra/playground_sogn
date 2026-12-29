@@ -4,11 +4,14 @@ import { type Dispatch, type FormEvent, useId, useRef, useState } from "react";
 import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
 import { FEATURES } from "@/config/features";
 import { ElevationProfileChart } from "@/components/routes/ElevationProfileChart";
+import { TerrainWarning } from "@/components/routes/TerrainWarning";
+import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StatusNote } from "@/components/ui/StatusNote";
 import type { ElevationProfileState } from "@/hooks/useElevationProfile";
 import { useIsCoarsePointer } from "@/hooks/useMediaQuery";
+import type { TerrainCheckState } from "@/hooks/useTerrainCheck";
 import { formatDateTimeOslo, formatNumber } from "@/lib/format";
 import {
   ROUTE_MAX_POINTS,
@@ -53,6 +56,9 @@ export interface RoutesPanelProps {
   readonly onCloseShared: () => void;
   /** Høyder for ruta som tegnes eller vises. */
   readonly elevation: ElevationProfileState;
+  /** Skredterreng langs den samme ruta. */
+  readonly terrain: TerrainCheckState;
+  readonly onShowForecast: () => void;
   readonly onHighlight: (point: RoutePoint | null) => void;
 }
 
@@ -125,6 +131,7 @@ function DrawingTools({
   onSave,
   onCancel,
   elevation,
+  terrain,
   onHighlight,
 }: Pick<
   RoutesPanelProps,
@@ -137,6 +144,7 @@ function DrawingTools({
   | "onSave"
   | "onCancel"
   | "elevation"
+  | "terrain"
   | "onHighlight"
 >) {
   const [step, setStep] = useState<"draw" | "name" | "confirmCancel">("draw");
@@ -172,12 +180,16 @@ function DrawingTools({
         <h2 className="min-w-0 truncate text-base font-bold text-ink">
           {editingId ? `Rediger ${name}` : "Tegn ny rute"}
         </h2>
-        <p
-          data-testid="route-drawing-length"
-          className="shrink-0 text-sm font-semibold text-ink"
-        >
-          {formatLength(points)}
-        </p>
+        <div className="flex shrink-0 items-center gap-2 text-sm font-semibold text-ink">
+          {/* Varselet under knappene er skjult i det lave arket på mobil. */}
+          {terrain.result && terrain.result.steepM + terrain.result.runoutM > 0 ? (
+            <span className="inline-flex items-center gap-1">
+              <Icon name="alert" size={16} />
+              Skredterreng
+            </span>
+          ) : null}
+          <span data-testid="route-drawing-length">{formatLength(points)}</span>
+        </div>
       </div>
 
       {error ? <StatusNote tone="error">{error}</StatusNote> : null}
@@ -188,7 +200,10 @@ function DrawingTools({
       ) : null}
 
       {step === "name" ? (
-        <NameForm initialName={name} onSubmit={onSave} onCancel={() => setStep("draw")} />
+        <>
+          <NameForm initialName={name} onSubmit={onSave} onCancel={() => setStep("draw")} />
+          <TerrainWarning terrain={terrain} />
+        </>
       ) : step === "confirmCancel" ? (
         <div role="alertdialog" aria-label="Forkast endringene" className="space-y-2">
           <p className="text-sm text-ink">
@@ -275,7 +290,12 @@ function DrawingTools({
               Lagre
             </button>
           </div>
-          <ElevationProfileChart elevation={elevation} onHighlight={onHighlight} />
+          <TerrainWarning terrain={terrain} />
+          <ElevationProfileChart
+            elevation={elevation}
+            terrain={terrain.result}
+            onHighlight={onHighlight}
+          />
         </>
       )}
     </div>
@@ -372,13 +392,15 @@ function SharedRoutePreview({
   onSave,
   onClose,
   elevation,
+  terrain,
+  onShowForecast,
   onHighlight,
 }: {
   readonly route: RouteContent;
   readonly error: string | null;
   readonly onSave: () => void;
   readonly onClose: () => void;
-} & Pick<RoutesPanelProps, "elevation" | "onHighlight">) {
+} & Pick<RoutesPanelProps, "elevation" | "terrain" | "onShowForecast" | "onHighlight">) {
   return (
     <div data-testid="shared-route-preview" className="space-y-3">
       <div>
@@ -396,7 +418,12 @@ function SharedRoutePreview({
           Lagre i mine ruter
         </button>
       </div>
-      <ElevationProfileChart elevation={elevation} onHighlight={onHighlight} />
+      <TerrainWarning terrain={terrain} onShowForecast={onShowForecast} />
+      <ElevationProfileChart
+        elevation={elevation}
+        terrain={terrain.result}
+        onHighlight={onHighlight}
+      />
       <p className="border-t border-line pt-3 text-[13px] leading-snug text-muted">
         {AVALANCHE_DISCLAIMER}
       </p>
@@ -412,13 +439,22 @@ function RouteRow({
   onRename,
   onDelete,
   elevation,
+  terrain,
+  onShowForecast,
   onHighlight,
 }: {
   readonly route: SavedRoute;
   readonly shown: boolean;
 } & Pick<
   RoutesPanelProps,
-  "onShow" | "onStart" | "onRename" | "onDelete" | "elevation" | "onHighlight"
+  | "onShow"
+  | "onStart"
+  | "onRename"
+  | "onDelete"
+  | "elevation"
+  | "terrain"
+  | "onShowForecast"
+  | "onHighlight"
 >) {
   const [renaming, setRenaming] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -497,8 +533,13 @@ function RouteRow({
         </button>
       </div>
       {shown ? (
-        <div className="px-3 pb-3">
-          <ElevationProfileChart elevation={elevation} onHighlight={onHighlight} />
+        <div className="space-y-3 px-3 pb-3">
+          <TerrainWarning terrain={terrain} onShowForecast={onShowForecast} />
+          <ElevationProfileChart
+            elevation={elevation}
+            terrain={terrain.result}
+            onHighlight={onHighlight}
+          />
         </div>
       ) : null}
       {sharing ? <ShareTools route={route} /> : null}
@@ -530,6 +571,8 @@ export function RoutesPanel({
   onSaveShared,
   onCloseShared,
   elevation,
+  terrain,
+  onShowForecast,
   onHighlight,
 }: RoutesPanelProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -546,6 +589,7 @@ export function RoutesPanel({
         onSave={onSave}
         onCancel={onCancel}
         elevation={elevation}
+        terrain={terrain}
         onHighlight={onHighlight}
       />
     );
@@ -559,6 +603,8 @@ export function RoutesPanel({
         onSave={onSaveShared}
         onClose={onCloseShared}
         elevation={elevation}
+        terrain={terrain}
+        onShowForecast={onShowForecast}
         onHighlight={onHighlight}
       />
     );
@@ -641,6 +687,8 @@ export function RoutesPanel({
               onRename={onRename}
               onDelete={onDelete}
               elevation={elevation}
+              terrain={terrain}
+              onShowForecast={onShowForecast}
               onHighlight={onHighlight}
             />
           ))}

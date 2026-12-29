@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
 import { getThemeConfig, type MapThemeId } from "@/config/themes";
@@ -80,6 +80,11 @@ export interface MobileShellProps {
   readonly buildInfo: BuildInfo | null;
 }
 
+/** Knapperaden (48 px) med luft på begge sider. */
+const MAP_BUTTONS_COLUMN_PX = 68;
+/** To knapper i høyden. */
+const MIN_MAP_BUTTONS_HEIGHT_PX = 104;
+
 /**
  * Mobilskall for `< 1024 px` (Spec 12 / Spec 18 / Spec 19):
  * kart fyller skjermen, fire temaer + Om i bunnmeny (eller sidemeny på tvers),
@@ -132,6 +137,8 @@ export function MobileShell({
   const authButtonRef = useRef<HTMLButtonElement | null>(null);
   const kartvalgButtonRef = useRef<HTMLButtonElement | null>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement | null>(null);
+  const overlayRootRef = useRef<HTMLDivElement | null>(null);
+  const [topOverlayBottom, setTopOverlayBottom] = useState(0);
 
   const { layoutMode, safeBottom, safeLeft, height: viewportHeight } = viewport;
   const isLandscape = layoutMode === "landscape";
@@ -202,6 +209,37 @@ export function MobileShell({
 
   const sheetTopContent = !kartvalgOpen && !hasDetailSelection && !routes?.open ? sheetHeaderExtra : undefined;
   const availableMapHeight = Math.max(160, viewportHeight - sheetBottomEdge - 96);
+  // Kartknappene skal verken dekkes av søkefeltet, tegnforklaringen eller varsler øverst.
+  const mapButtonsMaxHeight = Math.max(
+    MIN_MAP_BUTTONS_HEIGHT_PX,
+    viewportHeight - sheetBottomEdge - 12 - Math.max(84, topOverlayBottom + 8),
+  );
+
+  // Uten avhengigheter: det øverste i kartet skifter med lag, varsler og tekstlengde.
+  useLayoutEffect(() => {
+    const root = overlayRootRef.current;
+    if (!root) return;
+    const measure = () => {
+      const bounds = root.getBoundingClientRect();
+      const columnLeft = bounds.right - MAP_BUTTONS_COLUMN_PX;
+      let bottom = 0;
+      for (const element of root.querySelectorAll("[data-top-overlay]")) {
+        const clip = element.getBoundingClientRect().bottom;
+        for (const child of element.children) {
+          const rect = child.getBoundingClientRect();
+          if (rect.right <= columnLeft) continue;
+          bottom = Math.max(bottom, Math.min(clip, rect.bottom) - bounds.top);
+        }
+      }
+      setTopOverlayBottom(Math.round(bottom));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const element of root.querySelectorAll("[data-top-overlay]")) {
+      observer.observe(element);
+    }
+    return () => observer.disconnect();
+  });
 
   if (fullscreen) {
     return (
@@ -232,7 +270,10 @@ export function MobileShell({
   }
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden overscroll-none">
+    <div
+      ref={overlayRootRef}
+      className="pointer-events-none absolute inset-0 z-20 overflow-clip overscroll-none"
+    >
       {/* Topplinje: tittel (eller fremtidig søk) + innlogging + tegnforklaring */}
       {!isLandscape && !isPhoneFull ? (
         <div className="pointer-events-none absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-30 flex flex-col gap-2">
@@ -266,7 +307,10 @@ export function MobileShell({
             ) : null}
           </div>
 
-          <div className="pointer-events-none flex max-h-[28dvh] w-full flex-col items-start gap-2 overflow-y-auto">
+          <div
+            data-top-overlay
+            className="pointer-events-none flex max-h-[28dvh] w-full flex-col items-start gap-2 overflow-y-auto"
+          >
             <MapLegend
               activeLayers={activeLayers}
               snowEnabled={snowEnabled}
@@ -343,6 +387,7 @@ export function MobileShell({
       {/* Flisfeil-varsel */}
       {tileWarning && !isPhoneFull ? (
         <div
+          data-top-overlay={isLandscape ? undefined : true}
           role="status"
           aria-live="polite"
           style={isLandscape ? { left: `${landscapeLeftEdge + 12}px` } : undefined}
@@ -382,8 +427,8 @@ export function MobileShell({
               ? undefined
               : {
                   bottom: `${sheetBottomEdge + 12}px`,
-                  // Med «Ruter» er det fem knapper. På lave skjermer brytes de til en kolonne til.
-                  maxHeight: routes ? `${availableMapHeight}px` : undefined,
+                  // Med «Ruter» er det fem knapper. Når plassen er for lav, brytes de til en kolonne til.
+                  maxHeight: routes ? `${mapButtonsMaxHeight}px` : undefined,
                 }
           }
           className={joinClasses(

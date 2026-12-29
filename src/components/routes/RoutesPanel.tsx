@@ -4,6 +4,7 @@ import { type Dispatch, type FormEvent, useId, useRef, useState } from "react";
 import { AVALANCHE_DISCLAIMER } from "@/config/avalanche";
 import { FEATURES } from "@/config/features";
 import { ElevationProfileChart } from "@/components/routes/ElevationProfileChart";
+import { RouteTimeEstimate } from "@/components/routes/RouteTimeEstimate";
 import { TerrainWarning } from "@/components/routes/TerrainWarning";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
@@ -296,6 +297,7 @@ function DrawingTools({
             terrain={terrain.result}
             onHighlight={onHighlight}
           />
+          <RouteTimeEstimate profile={elevation.result} />
         </>
       )}
     </div>
@@ -424,6 +426,7 @@ function SharedRoutePreview({
         terrain={terrain.result}
         onHighlight={onHighlight}
       />
+      <RouteTimeEstimate profile={elevation.result} />
       <p className="border-t border-line pt-3 text-[13px] leading-snug text-muted">
         {AVALANCHE_DISCLAIMER}
       </p>
@@ -540,6 +543,7 @@ function RouteRow({
             terrain={terrain.result}
             onHighlight={onHighlight}
           />
+          <RouteTimeEstimate profile={elevation.result} />
         </div>
       ) : null}
       {sharing ? <ShareTools route={route} /> : null}

@@ -1,7 +1,7 @@
 ---
 id: task-052
 title: Tidsanslag for skiruter med egen fart
-status: To Do
+status: Done
 priority: medium
 labels:
   - ux
@@ -22,8 +22,8 @@ Se fullstendig spesifikasjon: `docs/specs/23-ruter-tegning-og-lagring.md` (del 8
 - Ikke sett `roadmap: true` før funksjonen slippes.
 
 ## Acceptance Criteria
-- [ ] Brukeren kan sette fart på flatt og oppover og fart ned, og valgene huskes
-- [ ] Anslaget vises for opp, ned og samlet, og er merket «ca.» og «uten pauser»
-- [ ] Anslaget oppdateres når ruta eller farten endres
-- [ ] Anslag vises ikke når høydedata mangler
-- [ ] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`
+- [x] Brukeren kan sette fart på flatt og oppover og fart ned, og valgene huskes
+- [x] Anslaget vises for opp, ned og samlet, og er merket «ca.» og «uten pauser»
+- [x] Anslaget oppdateres når ruta eller farten endres
+- [x] Anslag vises ikke når høydedata mangler
+- [x] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`

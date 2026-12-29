@@ -46,10 +46,10 @@ const KEYBOARD_SHORTCUTS = KEYBOARD_SHORTCUT_ITEMS.filter(
   (item) => item.group === "keyboard",
 );
 
-const TOUCH_HELP_TEXT =
+export const TOUCH_HELP_TEXT =
   "Vri med to fingre for å rotere. Dra to fingre opp eller ned for å vippe.";
 
-function ExaggerationControl({
+export function ExaggerationControl({
   exaggeration,
   onChangeExaggeration,
   touchSizing,

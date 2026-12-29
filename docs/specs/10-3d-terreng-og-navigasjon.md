@@ -62,10 +62,12 @@ Standard MapLibre-navigasjon (`Høyreklikk + dra` / `Ctrl + dra`) er tungvint p�
 ## Mobil og berøringsskjerm (`(pointer: coarse)` — `task-026`)
 - `MapCanvas` aktiverer eksplisitt MapLibres `touchZoomRotate: true` og `touchPitch: true`.
 - `useTerrain3D` deaktiverer Orbit-modus (`Roter & vipp`) og `Space`-bytte når `(pointer: coarse)` gjelder, slik at `dragPan` aldri slås av på berøringsskjerm. I tillegg ignorerer `bindOrbitDrag` alltid `event.pointerType === "touch"` (beskyttelse også på hybride berøringslaptoper).
-- I `Terrain3DControls` under `(pointer: coarse)`:
-  - **Viser:** himmelretning, **Nord opp**, **360°**, vinkel-hurtigvalg (**Topp 0°**, **Skrå 55°**, **Horisont 75°**), **Mer**-seksjon med `1.0x` / `1.3x` (inkl. forklaringstekst) og hjelp som sier: *«Vri med to fingre for å rotere. Dra to fingre opp eller ned for å vippe.»*
-  - **Skjuler:** `Venstreklikk-modus` (`Panorer` / `Roter & vipp`), `±45°`-knappene, pitch-slideren samt mus-/tastatursnarveiene.
-  - Alle berøringsknapper har minst `44 × 44 px` trykkflate (`min-h-11` / `h-11 w-11`).
+- I mobilskallet vises ikke 3D-kortet under `(pointer: coarse)`, fordi det dekket kartet (`task-067`). I stedet:
+  - **Kompasspil** (`CompassButton`) blant kartknappene når 3D er på eller kartet er dreid. Trykk gir nord opp.
+  - **3D-visning i Kartvalg** (`Terrain3DTouchSection`) når 3D er på: vinkel (**Topp 0°**, **Skrå 55°**, **Horisont 75°**), retning (`±45°`), **360° sveip** og `1.0x` / `1.3x`. Knappene er også alternativet for dem som ikke kan bruke to fingre.
+  - **Kort hjelp første gang** (`useTouch3DHint`, 8 s, lagres i `playground_sogn:3d-hint:v1`): *«Vri med to fingre for å rotere. Dra to fingre opp eller ned for å vippe.»* Den samme teksten ligger fast i Kartvalg.
+  - Alle knapper har minst `44 × 44 px` trykkflate.
+- På PC-bredde (`>= 1024 px`) og i mobilskallet med mus brukes fortsatt `Terrain3DControls`. Under `(pointer: coarse)` skjuler kortet dra-modus, `±45°`, skyvekontroll og hurtigtaster.
 - **Punktvalg i 3D:** `map.on("click")` bruker MapLibre GL JS v5 sitt innebygde `event.lngLat`, som strålekaster (ray-caster) mot aktiv terrengmodell også ved `75°` vinkel.
 - **Ytelsesforbehold (`maxPitch`):** `maxPitch` er beholdt på `80°` på både web og mobil. Måling av bildefrekvens (FPS) på fysisk mellomklasse Android-telefon er **ikke utført** i dette CI-/VM-miljøet; dersom ytelsen faller under 30 FPS på reell enhet, bør `maxPitch` senkes til `60°` for mobil og dokumenteres her.
 

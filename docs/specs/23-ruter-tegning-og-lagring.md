@@ -191,14 +191,27 @@ Rutepanelet viser `AVALANCHE_DISCLAIMER`. Ordene `trygg`, `anbefalt` og `lav ris
 ### Hva det varsles om
 | Treff på ruta | Varsel |
 | --- | --- |
-| Terreng på 30° eller brattere | «Ruta går gjennom terreng brattere enn 30°» med antall meter |
-| Utløpssone (kort, middels eller lang) | «Ruta går gjennom utløpssone for snøskred» med antall meter |
+| Terreng på 30° eller brattere | «Skredterreng, 30° eller brattere» med antall meter |
+| Utløpssone | «Kort», «Middels» eller «Lang utløpssone for snøskred», med antall meter for hver |
 | Data mangler for en del av ruta | «Ikke kontrollert» med antall meter |
+| Ingen treff | «Ingen treff i kartene» med antall meter |
 
 - **Grensen er 30 grader, ikke 30 prosent.** 30 % er bare omtrent 17°. Bratthetskartet i appen bruker grader, og klassen «flakskred mulig» starter på 30°.
 - Berørte deler markeres på ruta i kartet og i høydeprofilen. Markeringen bruker også mønster eller tykkelse, ikke bare farge.
 - Varselet oppdateres under tegning og vises igjen når ruta lagres. Det hindrer ikke lagring.
-- I kartet har bratt terreng en bred mørk kant, utløpssoner mørke striper og deler uten data en hvit midtlinje. Der det er både bratt og utløpssone, vises det som bratt, men begge telles i meter.
+- Ruta er en tykk strek med tynn mørk kant, farget etter terrenget (`task-069`, Espen 2026-12-29):
+
+| Del av ruta | Farge |
+| --- | --- |
+| 30° eller brattere | Rød `#d7191c`, uten gradering, og bredere enn resten |
+| Utløpssone | NVEs blåfarger for kort, middels og langt utløp |
+| Ingen treff | Lys grå `#eef1f2` |
+| Ikke kontrollert | Stiplet i svart og hvitt |
+
+- Høydeprofilen har de samme fargene på selve kurven, ikke i en linje under (Espen, 2026-12-30). Bratte partier er korte langs aksen, men lange på kurven, så rødt blir lettere å se.
+- Grønt brukes ikke, fordi det kan leses som at det er trygt å gå. Rødt og blått kan skilles ved rødgrønn fargeblindhet (kontrollert med simulert protanopi og deuteranopi). Bredden og meterne i varselet gjør at fargen ikke er alene om å gi beskjed.
+- Til ruta er kontrollert, er streken mørk uten farge, så den ikke ser ut som den er uten treff.
+- Der det er både bratt og utløpssone, vises det som bratt, men begge telles i meter.
 - På mobil står «Skredterreng» også øverst i verktøylinjen, siden selve varselet ligger under knappene i det lave arket.
 
 ### Datakilde

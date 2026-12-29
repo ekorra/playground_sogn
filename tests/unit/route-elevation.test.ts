@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { routeLengthKm, type RoutePoint } from "@/lib/preferences/routes";
 import {
   buildElevationProfile,
+  sliceProfile,
   chooseTilePositions,
   decodeTerrarium,
   readElevation,
@@ -108,5 +109,20 @@ describe("høyder langs ruta (Spec 23, del 5)", () => {
     );
     expect(profile).toBeNull();
     expect(await buildElevationProfile(route.slice(0, 1), async () => null)).toBeNull();
+  });
+
+  it("klipper ut en del av høydekurven med beregnede ender", () => {
+    const samples = [0, 1, 2, 3].map((km) => ({
+      lat: 61,
+      lng: 7,
+      distanceKm: km,
+      elevationM: km * 100,
+    }));
+    const part = sliceProfile(samples, 0.5, 2.25);
+    expect(part.map(({ distanceKm }) => distanceKm)).toEqual([0.5, 1, 2, 2.25]);
+    expect(part.map(({ elevationM }) => elevationM)).toEqual([50, 100, 200, 225]);
+    expect(sliceProfile(samples, 0, 3)).toHaveLength(4);
+    // Terrengvarselet kan ha en ørliten avrundingsforskjell på slutten av ruta.
+    expect(sliceProfile(samples, 2.5, 3.0000001).at(-1)!.elevationM).toBe(300);
   });
 });

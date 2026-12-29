@@ -1,17 +1,34 @@
 "use client";
 
 import { type KeyboardEvent, type PointerEvent, useId, useMemo, useState } from "react";
-import { TERRAIN_MARK_CLASS } from "@/components/routes/TerrainWarning";
 import { StatusNote } from "@/components/ui/StatusNote";
 import type { ElevationProfileState } from "@/hooks/useElevationProfile";
 import { formatNumber } from "@/lib/format";
 import type { RoutePoint } from "@/lib/preferences/routes";
-import type { ElevationProfile, ElevationSample } from "@/lib/routes/elevation";
-import type { TerrainCheck } from "@/lib/routes/terrain-check";
-import { joinClasses } from "@/lib/ui/primitives";
+import {
+  sliceProfile,
+  type ElevationProfile,
+  type ElevationSample,
+} from "@/lib/routes/elevation";
+import {
+  TERRAIN_MARK_COLOR,
+  type TerrainCheck,
+  type TerrainMark,
+} from "@/lib/routes/terrain-check";
 
 const WIDTH = 300;
-const HEIGHT = 72;
+const HEIGHT = 84;
+/** Plass til den tykke streken øverst og nederst. */
+const PADDING = 7;
+/** Tegnes i denne rekkefølgen, så skredterreng alltid ligger øverst. */
+const MARKS: readonly TerrainMark[] = [
+  "clear",
+  "runout-long",
+  "runout-medium",
+  "runout-short",
+  "unchecked",
+  "steep",
+];
 /** Minste høydeforskjell på aksen, så en flat tur ikke ser bratt ut. */
 const MIN_RANGE_M = 100;
 
@@ -46,19 +63,34 @@ function Chart({
   const totalKm = samples[samples.length - 1].distanceKm;
   const range = Math.max(MIN_RANGE_M, highestM - lowestM);
   const toX = (km: number) => (totalKm > 0 ? (km / totalKm) * WIDTH : 0);
-  const toY = (m: number) => HEIGHT - 4 - ((m - lowestM) / range) * (HEIGHT - 10);
+  const toY = (m: number) =>
+    HEIGHT - PADDING - ((m - lowestM) / range) * (HEIGHT - 2 * PADDING);
 
+  const toPath = (part: ReturnType<typeof sliceProfile>) =>
+    part
+      .map(
+        ({ distanceKm, elevationM }, i) =>
+          `${i === 0 ? "M" : "L"}${toX(distanceKm).toFixed(2)} ${toY(elevationM).toFixed(1)}`,
+      )
+      .join("");
   const line = useMemo(
-    () =>
-      samples
-        .map(
-          (sample, i) =>
-            `${i === 0 ? "M" : "L"}${toX(sample.distanceKm).toFixed(1)} ${toY(sample.elevationM).toFixed(1)}`,
-        )
-        .join(""),
+    () => toPath(samples),
     // Skalaen følger av `profile`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [profile],
+  );
+
+  const markPaths = useMemo(
+    () =>
+      MARKS.map((mark) => ({
+        mark,
+        path: (terrain?.sections ?? [])
+          .filter((section) => section.mark === mark)
+          .map(({ startKm, endKm }) => toPath(sliceProfile(samples, startKm, endKm)))
+          .join(""),
+      })).filter(({ path }) => path !== ""),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [profile, terrain],
   );
 
   const highlight = (next: number | null) => {
@@ -113,7 +145,7 @@ function Chart({
           aria-hidden="true"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           preserveAspectRatio="none"
-          className="block h-[72px] w-full text-ink"
+          className="block h-[84px] w-full text-ink"
         >
           <path
             d={`${line}L${WIDTH} ${HEIGHT}L0 ${HEIGHT}Z`}
@@ -124,10 +156,30 @@ function Chart({
             d={line}
             fill="none"
             stroke="currentColor"
-            strokeWidth={2}
+            strokeWidth={markPaths.length > 0 ? 7 : 2}
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
           />
+          {/* Samme farger som på ruta i kartet: mørk kant, og bredere i skredterreng. */}
+          {markPaths.map(({ mark, path }) => (
+            <g key={mark} fill="none" strokeLinejoin="round">
+              {mark === "steep" ? (
+                <path
+                  d={path}
+                  stroke="currentColor"
+                  strokeWidth={10}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ) : null}
+              <path
+                d={path}
+                stroke={mark === "unchecked" ? "#ffffff" : TERRAIN_MARK_COLOR[mark]}
+                strokeWidth={mark === "steep" ? 7 : 4.5}
+                strokeDasharray={mark === "unchecked" ? "5 5" : undefined}
+                vectorEffect="non-scaling-stroke"
+              />
+            </g>
+          ))}
           {active ? (
             <line
               x1={toX(active.distanceKm)}
@@ -140,23 +192,6 @@ function Chart({
             />
           ) : null}
         </svg>
-        {terrain && terrain.sections.length > 0 ? (
-          <div aria-hidden="true" className="relative h-2 w-full overflow-hidden bg-fill">
-            {terrain.sections.map(({ mark, startKm, endKm }) => (
-              <span
-                key={startKm}
-                className={joinClasses(
-                  "absolute inset-y-0 min-w-0.5",
-                  TERRAIN_MARK_CLASS[mark],
-                )}
-                style={{
-                  left: `${(startKm / terrain.totalKm) * 100}%`,
-                  width: `${((endKm - startKm) / terrain.totalKm) * 100}%`,
-                }}
-              />
-            ))}
-          </div>
-        ) : null}
       </div>
       <p className="mt-1 text-[13px] text-muted">
         {active ? (

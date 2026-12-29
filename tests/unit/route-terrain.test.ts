@@ -4,6 +4,7 @@ import { routeLengthKm, type RoutePoint } from "@/lib/preferences/routes";
 import { toTilePosition, type TilePixels } from "@/lib/routes/elevation";
 import {
   TERRAIN_HITS_NOTE,
+  TERRAIN_MARK_COLOR,
   TERRAIN_NO_HITS_TEXT,
   checkTerrain,
   classifyPixel,
@@ -66,8 +67,28 @@ describe("terrengvarsel (Spec 23, del 7)", () => {
     expect(check!.steepM).toBeLessThan(50 * perPixel + 11);
     expect(Math.abs(check!.runoutM - 70 * perPixel)).toBeLessThan(11);
     expect(check!.uncheckedM).toBe(0);
-    expect(check!.sections.map(({ mark }) => mark)).toEqual(["steep", "runout"]);
-    expect(check!.sections[0].endKm).toBe(check!.sections[1].startKm);
+    expect(check!.sections.map(({ mark }) => mark)).toEqual([
+      "clear",
+      "steep",
+      "runout-short",
+      "clear",
+    ]);
+    check!.sections.slice(1).forEach(({ startKm }, i) => {
+      expect(startKm).toBe(check!.sections[i].endKm);
+    });
+    expect(check!.sections.at(-1)!.endKm).toBeCloseTo(check!.totalKm, 6);
+  });
+
+  it("skiller mellom korte, middels og lange utløp", async () => {
+    for (const [i, reach] of (["short", "medium", "long"] as const).entries()) {
+      const check = await checkTerrain(route, async (layer) =>
+        layer === "steep" ? tile(null) : tile(RUNOUT_LEGEND[i].color),
+      );
+      expect(check!.sections.map(({ mark }) => mark)).toEqual([`runout-${reach}`]);
+      expect(check!.runoutByReachM[reach]).toBeCloseTo(lengthM, 3);
+      expect(check!.runoutM).toBeCloseTo(lengthM, 3);
+      expect(TERRAIN_MARK_COLOR[`runout-${reach}`]).toBe(RUNOUT_LEGEND[i].color);
+    }
   });
 
   it("melder deler uten data som ikke kontrollert, uten å miste treff", async () => {
@@ -102,15 +123,16 @@ describe("terrengvarsel (Spec 23, del 7)", () => {
 
   it("bruker aldri trygghetsord, heller ikke uten treff", async () => {
     const clear = await checkTerrain(route, async () => tile(null));
-    expect(describeTerrain(clear!)).toEqual([]);
+    expect(describeTerrain(clear!).map(({ mark }) => mark)).toEqual(["clear"]);
     const all = describeTerrain({
       steepM: 1,
-      runoutM: 1,
+      runoutM: 3,
+      runoutByReachM: { short: 1, medium: 1, long: 1 },
       uncheckedM: 1,
       totalKm: 1,
-      sections: [],
+      sections: [{ mark: "clear", startKm: 0, endKm: 1, points: route }],
     });
-    expect(all).toHaveLength(3);
+    expect(all).toHaveLength(6);
     const texts = [...all.map(({ text }) => text), TERRAIN_HITS_NOTE, TERRAIN_NO_HITS_TEXT];
     expect(texts.join(" ")).not.toMatch(/trygg|sikker|anbefal|lav risiko|klarert/i);
   });

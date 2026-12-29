@@ -100,7 +100,7 @@ describe("map-url serialization", () => {
     expect(
       serializeMapStateToSearchParams({
         ...DEFAULT_MAP_VIEW_STATE,
-        hillshade: false,
+        hillshade: undefined,
       }).toString(),
     ).toBe("");
 
@@ -114,6 +114,11 @@ describe("map-url serialization", () => {
     expect(resolveHillshade(parseMapStateFromSearchParams("skygge=1"))).toBe(true);
     expect(resolveHillshade(parseMapStateFromSearchParams("skygge=true"))).toBe(true);
     expect(resolveHillshade(parseMapStateFromSearchParams("skygge=0"))).toBe(false);
+    expect(resolveHillshade(parseMapStateFromSearchParams("skygge=0"), true)).toBe(false);
+    expect(resolveHillshade(DEFAULT_MAP_VIEW_STATE, true)).toBe(true);
+    expect(
+      serializeMapStateToSearchParams({ ...DEFAULT_MAP_VIEW_STATE, hillshade: false }).toString(),
+    ).toBe("skygge=0");
     expect(parseMapStateFromSearchParams("skygge=invalid")).toEqual(
       DEFAULT_MAP_VIEW_STATE,
     );

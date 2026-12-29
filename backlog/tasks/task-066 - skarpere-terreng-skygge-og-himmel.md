@@ -1,7 +1,7 @@
 ---
 id: task-066
 title: Skarpere terreng, terrengskygge i 2D og 3D, himmel og dis
-status: In Progress
+status: Done
 priority: high
 labels:
   - map
@@ -22,10 +22,10 @@ Se fullstendig spesifikasjon: `docs/specs/27-bedre-terreng-og-skygge.md`.
 - Høydeprofilen for ruter skal fortsatt bruke dagens terrengkilde.
 
 ## Acceptance Criteria
-- [ ] 3D og terrengskygge bruker 1 m-data når `terreng` er på, og dagens terreng når kilden feiler
-- [ ] Terrengskygge er på som standard i 2D og 3D, kan slås av, og valget huskes
-- [ ] Himmel og dis vises i 3D
-- [ ] Kartet er uendret når `terreng` er av
-- [ ] Høydeprofilen gir samme tall som før
-- [ ] Kilden er kreditert
-- [ ] Enhetstester etter Spec 27, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`
+- [x] 3D og terrengskygge bruker 1 m-data når `terreng` er på, og dagens terreng når kilden feiler
+- [x] Terrengskygge er på som standard i 2D og 3D, kan slås av, og valget huskes
+- [x] Himmel og dis vises i 3D
+- [x] Kartet er uendret når `terreng` er av
+- [x] Høydeprofilen gir samme tall som før
+- [x] Kilden er kreditert
+- [x] Enhetstester etter Spec 27, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`

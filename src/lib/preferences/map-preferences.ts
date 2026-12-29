@@ -51,6 +51,8 @@ export interface MapPreferences {
   readonly runoutOpacity: number;
   readonly featureLayers: readonly "stations"[];
   readonly hillshadeEnabled: boolean;
+  /** Bevisst avslått. `hillshadeEnabled: false` betyr bare «ikke valgt» (Spec 27). */
+  readonly hillshadeOff?: true;
   readonly theme: MapThemeId;
   readonly regobsEnabled: boolean;
   readonly regobsDays: RegobsDaysPreference;
@@ -138,6 +140,7 @@ export function sanitizeMapPreferences(raw: unknown): MapPreferences | null {
     runoutOpacity: pickOpacity(raw.runoutOpacity, d.runoutOpacity),
     featureLayers: stations ? ["stations"] : [],
     hillshadeEnabled: pickBool(raw.hillshadeEnabled, d.hillshadeEnabled),
+    ...(raw.hillshadeOff === true ? { hillshadeOff: true as const } : {}),
     theme: pickOneOf(raw.theme, THEMES, d.theme),
     regobsEnabled: pickBool(raw.regobsEnabled, d.regobsEnabled),
     regobsDays: pickOneOf(raw.regobsDays, REGOBS_DAYS, d.regobsDays),
@@ -217,6 +220,7 @@ export function extractMapPreferences(
     runoutOpacity: pickOpacity(v.runoutOpacity, DEFAULT_OVERLAY_OPACITY),
     featureLayers: has("stations") ? ["stations"] : [],
     hillshadeEnabled: Boolean(v.hillshade),
+    ...(v.hillshade === false ? { hillshadeOff: true as const } : {}),
     theme: v.theme ?? DEFAULT_MAP_THEME,
     regobsEnabled: has("regobs"),
     regobsDays: pickOneOf(input.regobsDays, REGOBS_DAYS, DEFAULT_MAP_PREFERENCES.regobsDays),
@@ -300,7 +304,8 @@ export function mergeUrlWithPreferences(
   });
 
   const terrain3d = params.has("3d") ? fromUrl.terrain3d : prefs.terrain3d;
-  const hillshade = params.has("skygge") ? Boolean(fromUrl.hillshade) : prefs.hillshadeEnabled;
+  const savedHillshade = prefs.hillshadeEnabled || (prefs.hillshadeOff ? false : undefined);
+  const hillshade = params.has("skygge") ? fromUrl.hillshade : savedHillshade;
   const theme: MapThemeId = params.has("tema")
     ? (fromUrl.theme ?? DEFAULT_MAP_THEME)
     : prefs.theme;
@@ -323,7 +328,7 @@ export function mergeUrlWithPreferences(
     terrain3d,
     pitch,
     bearing: fromUrl.bearing,
-    ...(hillshade ? { hillshade: true } : {}),
+    ...(hillshade !== undefined ? { hillshade } : {}),
     ...(theme !== DEFAULT_MAP_THEME ? { theme } : {}),
     ...(fromUrl.selectedDay ? { selectedDay: fromUrl.selectedDay } : {}),
   };

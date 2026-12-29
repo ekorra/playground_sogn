@@ -1,6 +1,6 @@
 # Spec 27: Skarpere terreng, terrengskygge, himmel og dis
 
-**Status:** Godkjent av Espen 2026-12-29
+**Status:** Implementert bak `?labs=terreng` (test på ekte telefon gjenstår)
 **Backlog:** `task-066`
 **Bygger på:** Spec 10 (3D-terreng), Spec 16 (lagring av preferanser), Spec 23 del om `?labs=`
 

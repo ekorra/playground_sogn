@@ -31,6 +31,7 @@ import type { MapViewState } from "@/lib/map-url";
 
 export interface TerrainMapRefs {
   readonly hillshadeEnabledRef: RefObject<boolean>;
+  readonly highResTerrainRef: RefObject<boolean>;
   readonly terrainExaggerationRef: RefObject<TerrainExaggeration>;
   readonly orbitPlayingRef: RefObject<boolean>;
   readonly isContinuousCameraMotionRef: RefObject<boolean>;
@@ -45,6 +46,8 @@ interface UseTerrain3DParams {
   readonly stateRef: RefObject<MapViewState>;
   readonly terrain3d: boolean;
   readonly hillshadeEnabled: boolean;
+  /** Skarpere terreng og himmel (Spec 27). */
+  readonly highResTerrain: boolean;
   readonly onToggleHillshade: () => void;
   readonly basemap: BasemapId;
   readonly updateState: (updater: (prev: MapViewState) => MapViewState) => void;
@@ -61,6 +64,7 @@ export function useTerrain3D({
   stateRef,
   terrain3d,
   hillshadeEnabled,
+  highResTerrain,
   onToggleHillshade,
   basemap,
   updateState,
@@ -78,6 +82,7 @@ export function useTerrain3D({
   const [liveBearing, setLiveBearing] = useState(0);
 
   const hillshadeEnabledRef = useRef(hillshadeEnabled);
+  const highResTerrainRef = useRef(highResTerrain);
   const terrainExaggerationRef = useRef<TerrainExaggeration>(
     TERRAIN_DEFAULT_EXAGGERATION,
   );
@@ -94,10 +99,11 @@ export function useTerrain3D({
 
   useEffect(() => {
     hillshadeEnabledRef.current = hillshadeEnabled;
+    highResTerrainRef.current = highResTerrain;
     terrainExaggerationRef.current = terrainExaggeration;
     dragModeRef.current = dragMode;
     isCoarsePointerRef.current = isCoarsePointer;
-  }, [hillshadeEnabled, terrainExaggeration, dragMode, isCoarsePointer]);
+  }, [hillshadeEnabled, highResTerrain, terrainExaggeration, dragMode, isCoarsePointer]);
 
   /** Brukes ved oppstart for å hydrere lagrede preferanser (oppdaterer state og ref). */
   const applyTerrainPreferences = useCallback(
@@ -172,7 +178,8 @@ export function useTerrain3D({
         syncTerrain3D(map, {
           enabled: false,
           exaggeration: terrainExaggerationRef.current,
-          hillshadeEnabled: Boolean(stateRef.current.hillshade),
+          hillshadeEnabled: hillshadeEnabledRef.current,
+          highRes: highResTerrainRef.current,
           beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
         });
       }
@@ -192,7 +199,8 @@ export function useTerrain3D({
       syncTerrain3D(map, {
         enabled: true,
         exaggeration: terrainExaggerationRef.current,
-        hillshadeEnabled: Boolean(stateRef.current.hillshade),
+        hillshadeEnabled: hillshadeEnabledRef.current,
+          highRes: highResTerrainRef.current,
         beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
       });
     }
@@ -290,9 +298,10 @@ export function useTerrain3D({
       enabled: terrain3d,
       exaggeration: terrainExaggeration,
       hillshadeEnabled,
+      highRes: highResTerrain,
       beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
     });
-  }, [mapRef, styleLoadedRef, terrain3d, basemap, terrainExaggeration, hillshadeEnabled]);
+  }, [mapRef, styleLoadedRef, terrain3d, basemap, terrainExaggeration, hillshadeEnabled, highResTerrain]);
 
   // 360°-sveip rundt dagens kartsentrum i 3D-modus (uten URL-spam per frame)
   useEffect(() => {
@@ -457,6 +466,7 @@ export function useTerrain3D({
   const terrainMapRefs = useMemo<TerrainMapRefs>(
     () => ({
       hillshadeEnabledRef,
+      highResTerrainRef,
       terrainExaggerationRef,
       orbitPlayingRef,
       isContinuousCameraMotionRef,

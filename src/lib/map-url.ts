@@ -95,8 +95,12 @@ export function isFeatureLayerId(value: string): value is FeatureLayerId {
   return FEATURE_LAYER_SET.has(value);
 }
 
-export function resolveHillshade(state: Pick<MapViewState, "hillshade">): boolean {
-  return state.hillshade === true;
+/** Uten eget valg i URL eller preferanser gjelder standarden (på med `terreng`, Spec 27). */
+export function resolveHillshade(
+  state: Pick<MapViewState, "hillshade">,
+  defaultOn = false,
+): boolean {
+  return state.hillshade ?? defaultOn;
 }
 
 export interface MapViewState {
@@ -111,6 +115,7 @@ export interface MapViewState {
   readonly terrain3d: boolean;
   readonly pitch: number;
   readonly bearing: number;
+  /** Bare satt når brukeren har valgt noe annet enn standarden. */
   readonly hillshade?: boolean;
   readonly theme?: MapThemeId;
   readonly selectedDay?: string;
@@ -208,7 +213,8 @@ export function parseMapStateFromSearchParams(
     : DEFAULT_MAP_VIEW_STATE.bearing;
 
   const rawHillshade = params.get("skygge");
-  const hillshade = rawHillshade === "1" || rawHillshade === "true";
+  const hillshadeOn = rawHillshade === "1" || rawHillshade === "true";
+  const hillshadeOff = rawHillshade === "0" || rawHillshade === "false";
 
   const theme = parseThemeParam(params.get("tema"));
   const selectedDay = parseSelectedDayParam(params.get("dag"), todayOslo);
@@ -225,7 +231,7 @@ export function parseMapStateFromSearchParams(
     terrain3d,
     pitch,
     bearing,
-    ...(hillshade ? { hillshade: true } : {}),
+    ...(hillshadeOn || hillshadeOff ? { hillshade: hillshadeOn } : {}),
     ...(theme !== DEFAULT_MAP_THEME ? { theme } : {}),
     ...(selectedDay ? { selectedDay } : {}),
   };
@@ -284,8 +290,8 @@ export function serializeMapStateToSearchParams(
     params.set("b", String(roundedBearing));
   }
 
-  if (state.hillshade) {
-    params.set("skygge", "1");
+  if (state.hillshade !== undefined) {
+    params.set("skygge", state.hillshade ? "1" : "0");
   }
 
   const tema = serializeThemeParam(state.theme);

@@ -61,6 +61,24 @@ export const TERRAIN_DEM_CONFIG: TerrainDemSourceConfig = {
   attributionUrl: "https://registry.opendata.aws/terrain-tiles/",
 };
 
+/** MapLibre-protokoll for terrengfliser: Mapterhorn først, dagens terreng som reserve. */
+export const TERRAIN_TILE_PROTOCOL = "terrain-dem";
+export const TERRAIN_HIGH_RES_TILE_URL = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
+
+/**
+ * Terreng basert på Kartverkets DTM 1 m (Spec 27, bak `?labs=terreng`). Høydeprofilen
+ * for ruter bruker fortsatt `TERRAIN_DEM_CONFIG`, så stigningstallene er like.
+ */
+export const TERRAIN_HIGH_RES_CONFIG: TerrainDemSourceConfig = {
+  ...TERRAIN_DEM_CONFIG,
+  label: "Mapterhorn / Kartverket DTM 1 m",
+  tiles: [`${TERRAIN_TILE_PROTOCOL}://{z}/{x}/{y}`],
+  tileSize: 512,
+  maxzoom: 15,
+  attribution: "Terreng: © Kartverket / Mapterhorn",
+  attributionUrl: "https://mapterhorn.com/attribution",
+};
+
 export const TERRAIN_MIN_PITCH = 0;
 export const TERRAIN_MAX_PITCH = 80;
 export const TERRAIN_DEFAULT_PITCH_2D = 0;

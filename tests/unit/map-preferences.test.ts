@@ -234,6 +234,28 @@ describe("mergeUrlWithPreferences", () => {
     expect(m.hasExplicitUrlPreferenceOverrides).toBe(false);
   });
 
+  it("skiller bevisst avslått terrengskygge fra ikke valgt", () => {
+    const save = (hillshade?: boolean) =>
+      sanitizeMapPreferences(
+        extractMapPreferences({
+          viewState: { ...DEFAULT_MAP_VIEW_STATE, hillshade },
+          snowTheme: "sd",
+          snowOpacity: 70,
+          regobsDays: 3,
+          regobsCategory: "all",
+          terrainExaggeration: 1,
+        }),
+      );
+    for (const choice of [true, false, undefined]) {
+      expect(mergeUrlWithPreferences("", save(choice)).viewState.hillshade).toBe(choice);
+    }
+    // Eldre lagring med `false` betydde bare at skyggen ikke var valgt.
+    expect(
+      mergeUrlWithPreferences("", { ...DEFAULT_MAP_PREFERENCES, hillshadeEnabled: false })
+        .viewState.hillshade,
+    ).toBeUndefined();
+  });
+
   it("delvis URL (?dag=) bevarer lagrede kartlag", () => {
     const m = mergeUrlWithPreferences("?dag=2026-12-25", saved, TODAY);
     expect(m.viewState.selectedDay).toBe("2026-12-25");
@@ -256,7 +278,7 @@ describe("mergeUrlWithPreferences", () => {
     expect(m.viewState.theme).toBe("weather");
     expect(m.viewState.terrain3d).toBe(false);
     expect(m.viewState.pitch).toBe(0);
-    expect(m.viewState.hillshade).toBeUndefined();
+    expect(m.viewState.hillshade).toBe(false);
     expect(m.hasExplicitUrlPreferenceOverrides).toBe(true);
     // Felt uten URL-parameter arves fortsatt
     expect(m.snowTheme).toBe("sdfsw");

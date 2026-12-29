@@ -12,6 +12,7 @@ interface AboutDialogProps {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly showTerrainAttribution: boolean;
+  readonly highResTerrain?: boolean;
   readonly buildInfo: BuildInfo | null;
 }
 
@@ -24,6 +25,7 @@ export function AboutDialog({
   open,
   onClose,
   showTerrainAttribution,
+  highResTerrain,
   buildInfo,
 }: AboutDialogProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -87,6 +89,7 @@ export function AboutDialog({
           <MapAttribution
             positioning="inline"
             showTerrainAttribution={showTerrainAttribution}
+            highResTerrain={highResTerrain}
           />
         </section>
 

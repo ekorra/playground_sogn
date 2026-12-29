@@ -7,6 +7,7 @@ import {
   DEFAULT_MAP_THEME,
   DEFAULT_MAP_VIEW_STATE,
   FEATURE_LAYER_ORDER,
+  resolveHillshade,
   serializeMapStateToSearchParams,
   type FeatureLayerId,
   type MapThemeId,
@@ -137,12 +138,15 @@ export function useMapViewState() {
     [updateState],
   );
 
-  const toggleHillshade = useCallback(() => {
-    updateState((prev) => ({
-      ...prev,
-      hillshade: prev.hillshade ? undefined : true,
-    }));
-  }, [updateState]);
+  const toggleHillshade = useCallback(
+    (defaultOn: boolean) => {
+      updateState((prev) => {
+        const next = !resolveHillshade(prev, defaultOn);
+        return { ...prev, hillshade: next === defaultOn ? undefined : next };
+      });
+    },
+    [updateState],
+  );
 
   const resetCameraToSogndal = useCallback(() => {
     updateState((prev) => ({

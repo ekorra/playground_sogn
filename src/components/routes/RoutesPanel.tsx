@@ -8,10 +8,12 @@ import { RouteTimeEstimate } from "@/components/routes/RouteTimeEstimate";
 import { TerrainWarning } from "@/components/routes/TerrainWarning";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
+import { LayerSwitch } from "@/components/ui/LayerSwitch";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StatusNote } from "@/components/ui/StatusNote";
 import type { ElevationProfileState } from "@/hooks/useElevationProfile";
 import { useIsCoarsePointer } from "@/hooks/useMediaQuery";
+import type { RouteSuggestionState } from "@/hooks/useRouteSuggestion";
 import type { TerrainCheckState } from "@/hooks/useTerrainCheck";
 import { formatDateTimeOslo, formatNumber } from "@/lib/format";
 import {
@@ -29,6 +31,7 @@ import type {
 } from "@/lib/routes/editor";
 import { GPX_MIME_TYPE, buildGpx, gpxFileName, type RouteContent } from "@/lib/routes/gpx";
 import { buildShareLink } from "@/lib/routes/share-link";
+import { SUGGEST_MAX_KM, type SuggestError } from "@/lib/routes/suggest";
 import { joinClasses } from "@/lib/ui/primitives";
 
 export interface RoutesPanelProps {
@@ -43,7 +46,10 @@ export interface RoutesPanelProps {
   readonly dispatch: Dispatch<RouteEditorAction>;
   readonly mode: RouteDrawMode;
   readonly onChangeMode: (mode: RouteDrawMode) => void;
-  readonly onStart: (route?: SavedRoute) => void;
+  /** Ruteforslag er slått på (Spec 24). */
+  readonly canSuggest: boolean;
+  readonly suggestion: RouteSuggestionState;
+  readonly onStart: (route?: SavedRoute, mode?: RouteDrawMode) => void;
   readonly onCancel: () => void;
   /** Gir `false` når ruta ikke ble lagret. */
   readonly onSave: (name: string) => boolean;
@@ -67,6 +73,15 @@ const BUTTON_BASE =
   "ui-focus-ring inline-flex min-h-11 cursor-pointer items-center justify-center rounded-button border px-3 text-sm font-semibold transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-10";
 const PRIMARY = `${BUTTON_BASE} border-ink bg-ink text-surface hover:opacity-90`;
 const SECONDARY = `${BUTTON_BASE} border-outline bg-fill text-ink hover:bg-fill-strong`;
+
+const SUGGEST_ERRORS: Readonly<Record<SuggestError, string>> = {
+  "too-far": `Det er for langt til punktet. Sett det høyst ${SUGGEST_MAX_KM} km fra det forrige.`,
+  "missing-data":
+    "Vi mangler terrengdata for området, så vi lager ikke noe forslag. Prøv igjen, eller tegn ruta selv.",
+  "no-route":
+    "Vi fant ingen vei dit. Et av punktene kan ligge i sjøen. Prøv et annet sted.",
+  "too-many-points": "Ruta har ikke plass til forslaget. Lagre den og start en ny.",
+};
 
 function formatLength(points: readonly RoutePoint[]): string {
   return formatNumber(routeLengthKm(points), 1, "km");
@@ -129,6 +144,8 @@ function DrawingTools({
   dispatch,
   mode,
   onChangeMode,
+  canSuggest,
+  suggestion,
   onSave,
   onCancel,
   elevation,
@@ -142,6 +159,8 @@ function DrawingTools({
   | "dispatch"
   | "mode"
   | "onChangeMode"
+  | "canSuggest"
+  | "suggestion"
   | "onSave"
   | "onCancel"
   | "elevation"
@@ -153,19 +172,34 @@ function DrawingTools({
   const isCoarsePointer = useIsCoarsePointer();
   const full = points.length >= ROUTE_MAX_POINTS;
 
-  const hint = full
-    ? `Ruta har ${ROUTE_MAX_POINTS} punkter, som er det meste den kan ha.`
-    : selectedIndex !== null
-      ? `Punkt ${selectedIndex + 1} er valgt. Dra det for å flytte det.`
-      : mode === "freehand"
-        ? isCoarsePointer
-          ? "Dra i kartet for å tegne. Flytt kartet med to fingre."
-          : "Dra i kartet for å tegne. Hold Space for å flytte kartet."
-        : points.length === 0
-          ? "Trykk i kartet for å sette første punkt."
-          : points.length === 1
-            ? "Trykk i kartet for å fortsette ruta."
-            : "Trykk for å fortsette. Dra punktene for å endre ruta.";
+  // Forbeholdene skal følge forslaget også når brukeren tegner videre på en annen måte.
+  const [suggestUsed, setSuggestUsed] = useState(mode === "suggest");
+  const exposed =
+    terrain.result !== null && terrain.result.steepM + terrain.result.runoutM > 0;
+  const suggesting = suggestion.status === "loading";
+  const hint = suggesting
+    ? `Finner en rute … ${Math.round(suggestion.progress * 100)} %`
+    : full
+      ? `Ruta har ${ROUTE_MAX_POINTS} punkter, som er det meste den kan ha.`
+      : selectedIndex !== null
+        ? `Punkt ${selectedIndex + 1} er valgt. Dra det for å flytte det.`
+        : mode === "freehand"
+          ? isCoarsePointer
+            ? "Dra i kartet for å tegne. Flytt kartet med to fingre."
+            : "Dra i kartet for å tegne. Hold Space for å flytte kartet."
+          : mode === "suggest"
+            ? points.length === 0
+              ? "Trykk i kartet der ruta skal starte."
+              : points.length === 1
+                ? "Trykk der ruta skal gå. Appen foreslår veien."
+                : exposed && suggestion.avoidTerrain
+                  ? "Ruta går fortsatt gjennom skredterreng. Trykk på neste sted, eller dra punktene."
+                  : "Trykk på neste sted, eller dra punktene for å endre ruta."
+            : points.length === 0
+              ? "Trykk i kartet for å sette første punkt."
+              : points.length === 1
+                ? "Trykk i kartet for å fortsette ruta."
+                : "Trykk for å fortsette. Dra punktene for å endre ruta.";
 
   const handleSaveClick = () => {
     if (editingId && normalizeRouteName(name)) {
@@ -183,7 +217,7 @@ function DrawingTools({
         </h2>
         <div className="flex shrink-0 items-center gap-2 text-sm font-semibold text-ink">
           {/* Varselet under knappene er skjult i det lave arket på mobil. */}
-          {terrain.result && terrain.result.steepM + terrain.result.runoutM > 0 ? (
+          {exposed ? (
             <span className="inline-flex items-center gap-1">
               <Icon name="alert" size={16} />
               Skredterreng
@@ -194,6 +228,9 @@ function DrawingTools({
       </div>
 
       {error ? <StatusNote tone="error">{error}</StatusNote> : null}
+      {suggestion.error ? (
+        <StatusNote tone="error">{SUGGEST_ERRORS[suggestion.error]}</StatusNote>
+      ) : null}
       {sharedRoute ? (
         <p role="status" className="text-sm leading-snug text-ink">
           Den delte ruta vises når du har lagret eller avbrutt denne.
@@ -235,7 +272,15 @@ function DrawingTools({
                 : ""}
               {hint}
             </p>
-            {selectedIndex !== null ? (
+            {suggesting ? (
+              <button
+                type="button"
+                onClick={suggestion.cancel}
+                className={`${SECONDARY} shrink-0`}
+              >
+                Stopp
+              </button>
+            ) : selectedIndex !== null ? (
               <button
                 type="button"
                 onClick={() => dispatch({ type: "deleteSelected" })}
@@ -265,11 +310,16 @@ function DrawingTools({
               options={[
                 { value: "points", label: "Punkter" },
                 { value: "freehand", label: "Frihånd" },
+                ...(canSuggest ? [{ value: "suggest" as const, label: "Foreslå" }] : []),
               ]}
               value={mode}
-              onChange={onChangeMode}
+              onChange={(next) => {
+                if (next === "suggest") setSuggestUsed(true);
+                onChangeMode(next);
+              }}
               fullWidth
-              className="min-w-0 flex-1"
+              // Tre valg får bare plass på små skjermer med mindre luft.
+              className="min-w-0 flex-1 [&>button]:px-1 lg:[&>button]:px-0.5 lg:[&>button]:text-[13px]"
             />
           </div>
           <div className="flex gap-2">
@@ -291,6 +341,13 @@ function DrawingTools({
               Lagre
             </button>
           </div>
+          {mode === "suggest" ? (
+            <LayerSwitch
+              label="Prøv å unngå skredterreng"
+              checked={suggestion.avoidTerrain}
+              onChange={suggestion.setAvoidTerrain}
+            />
+          ) : null}
           <TerrainWarning terrain={terrain} />
           <ElevationProfileChart
             elevation={elevation}
@@ -298,6 +355,18 @@ function DrawingTools({
             onHighlight={onHighlight}
           />
           <RouteTimeEstimate profile={elevation.result} />
+          {suggestUsed ? (
+            <div className="space-y-2 border-t border-line pt-3 text-[13px] leading-snug text-muted">
+              <p>
+                {suggestion.avoidTerrain
+                  ? "Forslaget prøver å styre unna terreng på 30 grader eller mer og utløpssoner, men kan likevel gå gjennom slikt terreng."
+                  : "Forslaget tar bare hensyn til lengde og stigning, ikke til skredterreng."}{" "}
+                Det tar heller ikke hensyn til vann, elver, bre, skog, små klipper eller
+                dagens skredvarsel.
+              </p>
+              <p>{AVALANCHE_DISCLAIMER}</p>
+            </div>
+          ) : null}
         </>
       )}
     </div>
@@ -563,6 +632,8 @@ export function RoutesPanel({
   dispatch,
   mode,
   onChangeMode,
+  canSuggest,
+  suggestion,
   onStart,
   onCancel,
   onSave,
@@ -590,6 +661,8 @@ export function RoutesPanel({
         dispatch={dispatch}
         mode={mode}
         onChangeMode={onChangeMode}
+        canSuggest={canSuggest}
+        suggestion={suggestion}
         onSave={onSave}
         onCancel={onCancel}
         elevation={elevation}
@@ -660,6 +733,16 @@ export function RoutesPanel({
           }}
         />
       </div>
+
+      {canSuggest ? (
+        <button
+          type="button"
+          onClick={() => onStart(undefined, "suggest")}
+          className={`${SECONDARY} w-full`}
+        >
+          Foreslå rute
+        </button>
+      ) : null}
 
       {notice ? (
         <p role="status" className="rounded-control bg-fill px-3 py-2 text-sm text-ink">

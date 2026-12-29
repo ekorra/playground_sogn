@@ -11,6 +11,7 @@ import {
 } from "react";
 import type maplibregl from "maplibre-gl";
 import { useIsCoarsePointer } from "@/hooks/useMediaQuery";
+import { useRouteSuggestion } from "@/hooks/useRouteSuggestion";
 import { isEditableEventTarget, isInteractiveControlTarget } from "@/lib/map/keyboard-3d";
 import { getFirstMarkerLayerId } from "@/lib/map/layer-order";
 import {
@@ -120,6 +121,13 @@ export function useRouteDrawing({
   const restoreCheckedRef = useRef(false);
   const { active } = editor;
   const freehand = mode === "freehand";
+  const { suggestion, requestSuggestion } = useRouteSuggestion({
+    mapRef,
+    mapLoaded,
+    points: editor.points,
+    active: active && mode === "suggest",
+    dispatch,
+  });
   const hitOptions = useMemo<RouteHitOptions>(() => {
     const base = isCoarsePointer ? TOUCH_HIT : MOUSE_HIT;
     // På frihånd tegner et drag alltid, så midtpunktene kan ikke dras og vises ikke.
@@ -201,9 +209,14 @@ export function useRouteDrawing({
         return;
       }
       const point = toRoutePoint(event.lngLat.lat, event.lngLat.lng);
-      if (point) dispatch({ type: "add", point });
+      if (!point) return;
+      if (mode === "suggest" && current.points.length > 0) {
+        requestSuggestion(current.points, point);
+      } else {
+        dispatch({ type: "add", point });
+      }
     },
-    [mapRef, hitOptions],
+    [mapRef, hitOptions, mode, requestSuggestion],
   );
 
   useEffect(() => {
@@ -426,8 +439,11 @@ export function useRouteDrawing({
   useEffect(() => {
     if (!active) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || isEditableEventTarget(event.target))
-        return;
+      if (event.defaultPrevented || event.altKey) return;
+      // En avkryssingsboks har ingen egen angrefunksjon, så «Angre» gjelder ruta også der.
+      const onCheckbox =
+        event.target instanceof HTMLInputElement && event.target.type === "checkbox";
+      if (!onCheckbox && isEditableEventTarget(event.target)) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const key = event.key.toLowerCase();
       if (event.ctrlKey || event.metaKey) {
@@ -450,14 +466,26 @@ export function useRouteDrawing({
     return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [active]);
 
-  const startDrawing = useCallback((route?: SavedRoute) => {
-    setMode("points");
-    dispatch({ type: "start", route });
-  }, []);
+  const startDrawing = useCallback(
+    (route?: SavedRoute, initialMode: RouteDrawMode = "points") => {
+      setMode(initialMode);
+      dispatch({ type: "start", route });
+    },
+    [],
+  );
   const stopDrawing = useCallback(() => {
     persistDraft(null);
     dispatch({ type: "stop" });
   }, []);
 
-  return { editor, dispatch, mode, setMode, handleRouteClick, startDrawing, stopDrawing };
+  return {
+    editor,
+    dispatch,
+    mode,
+    setMode,
+    suggestion,
+    handleRouteClick,
+    startDrawing,
+    stopDrawing,
+  };
 }

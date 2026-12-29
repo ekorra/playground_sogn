@@ -1,6 +1,6 @@
 # Spec 23: Tegne og lagre skiruter uten innlogging
 
-**Status:** Sluppet til alle (`released: true`). Ruteforslag (`task-053`) gjenstår  
+**Status:** Sluppet til alle (`released: true`). Ruteforslag (`task-053`, Spec 24) ligger bak `?labs=ruteforslag`  
 **Fase:** 2 (UX & lokal lagring)  
 **Backlog:** `task-047` (bryter, tegning og lagring), `task-048` (GPX og delbar lenke), `task-049` (høydeprofil), `task-050` (frihåndstegning), `task-051` (terrengvarsel), `task-052` (tidsanslag)  
 **Bygger videre i:** Spec 24, ruteforslag mellom to punkter (`task-053`)  

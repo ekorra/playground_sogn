@@ -71,7 +71,11 @@ describe("rutetegning (Spec 23)", () => {
       createdAt: "2026-12-28T10:00:00.000Z",
       updatedAt: "2026-12-28T10:00:00.000Z",
     };
-    const state = run(IDLE_ROUTE_EDITOR, { type: "start", route }, { type: "add", point: p(2) });
+    const state = run(
+      IDLE_ROUTE_EDITOR,
+      { type: "start", route },
+      { type: "add", point: p(2) },
+    );
     expect(state).toMatchObject({ editingId: "route:1", name: "Togga", dirty: true });
     expect(route.points).toEqual([p(0), p(1)]);
     expect(run(state, { type: "stop" })).toBe(IDLE_ROUTE_EDITOR);
@@ -83,14 +87,20 @@ describe("rutetegning (Spec 23)", () => {
       { x: 100, y: 0 },
       { x: 130, y: 0 },
     ];
-    expect(hitTestRoute(screen, { x: 8, y: 0 }, MOUSE_HIT)).toEqual({ kind: "vertex", index: 0 });
+    expect(hitTestRoute(screen, { x: 8, y: 0 }, MOUSE_HIT)).toEqual({
+      kind: "vertex",
+      index: 0,
+    });
     expect(hitTestRoute(screen, { x: 50, y: 5 }, MOUSE_HIT)).toEqual({
       kind: "midpoint",
       index: 1,
     });
     expect(hitTestRoute(screen, { x: 115, y: 14 }, MOUSE_HIT)).toBeNull();
     expect(hitTestRoute(screen, { x: 20, y: 0 }, MOUSE_HIT)).toBeNull();
-    expect(hitTestRoute(screen, { x: 20, y: 0 }, TOUCH_HIT)).toEqual({ kind: "vertex", index: 0 });
+    expect(hitTestRoute(screen, { x: 20, y: 0 }, TOUCH_HIT)).toEqual({
+      kind: "vertex",
+      index: 0,
+    });
   });
 
   it("viser alle punkter under tegning, men bare start og slutt ellers", () => {
@@ -101,7 +111,14 @@ describe("rutetegning (Spec 23)", () => {
           features: { properties: { kind: string } | null }[];
         }
       ).features.map((feature) => feature.properties?.kind);
-    expect(kinds(true)).toEqual(["line", "midpoint", "midpoint", "vertex", "vertex", "vertex"]);
+    expect(kinds(true)).toEqual([
+      "line",
+      "midpoint",
+      "midpoint",
+      "vertex",
+      "vertex",
+      "vertex",
+    ]);
     expect(kinds(false)).toEqual(["line", "vertex", "vertex"]);
   });
 });
@@ -118,8 +135,13 @@ describe("frihåndstegning (Spec 23, del 6)", () => {
     const added = run(state, { type: "append", points: [p(5), p(6), p(7)] });
     expect(added.points).toEqual([p(0), p(1), p(5), p(6), p(7)]);
     expect(run(added, { type: "undo" }).points).toEqual(state.points);
+    const replaced = run(added, { type: "append", points: [p(8)], keep: 2 });
+    expect(replaced.points).toEqual([p(0), p(1), p(8)]);
+    expect(run(replaced, { type: "undo" }).points).toEqual(added.points);
     expect(run(state, { type: "append", points: [] })).toBe(state);
-    expect(run(drawn(499), { type: "append", points: [p(1), p(2)] }).points).toHaveLength(499);
+    expect(run(drawn(499), { type: "append", points: [p(1), p(2)] }).points).toHaveLength(
+      499,
+    );
   });
 
   it("forenkler strøket med høyst 10 m avvik", () => {

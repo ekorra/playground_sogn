@@ -4,11 +4,22 @@ const MAX_CACHED_TILES = 160;
 const cache = new Map<string, Promise<TilePixels | null>>();
 let canvasReliable: boolean | null = null;
 
-function getContext(width: number, height: number): CanvasRenderingContext2D | null {
+function getContext(
+  width: number,
+  height: number,
+): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null {
+  const options: CanvasRenderingContext2DSettings = {
+    willReadFrequently: true,
+    colorSpace: "srgb",
+  };
+  // Ruteforslaget leser fliser i en worker, som ikke har `document`.
+  if (typeof document === "undefined") {
+    return new OffscreenCanvas(width, height).getContext("2d", options);
+  }
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  return canvas.getContext("2d", { willReadFrequently: true, colorSpace: "srgb" });
+  return canvas.getContext("2d", options);
 }
 
 /**

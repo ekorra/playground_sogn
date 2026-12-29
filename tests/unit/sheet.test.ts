@@ -3,6 +3,7 @@ import {
   BOTTOM_NAV_HEIGHT_PX,
   LANDSCAPE_RAIL_WIDTH_PX,
   LANDSCAPE_SHEET_WIDTH_PX,
+  SHEET_DISMISS_DISTANCE_PX,
   SHEET_FLICK_VELOCITY,
   SHEET_LOW_HEIGHT_PX,
   SHEET_TOP_OFFSET_PX,
@@ -87,7 +88,8 @@ describe("sheet geometry and snap physics", () => {
     expect(resolveSnap({ height: 550, velocity: 0.5, heights })).toBe("half");
     expect(resolveSnap({ height: 560, velocity: -0.5, heights })).toBe("full");
     expect(resolveSnap({ height: 900, velocity: 0, heights })).toBe("full");
-    expect(resolveSnap({ height: 50, velocity: 0, heights })).toBe("low");
+    expect(resolveSnap({ height: heights.low - SHEET_DISMISS_DISTANCE_PX + 1, velocity: 0, heights })).toBe("low");
+    expect(resolveSnap({ height: heights.low - SHEET_DISMISS_DISTANCE_PX, velocity: 0, heights })).toBe("collapsed");
   });
 
   it("steps exactly one snap in flick direction when |velocity| > 0.5 px/ms", () => {
@@ -108,12 +110,29 @@ describe("sheet geometry and snap physics", () => {
     expect(resolveSnap({ height: 500, velocity: fastDown, heights })).toBe("half");
     expect(resolveSnap({ height: 405, velocity: fastDown, heights })).toBe("low");
     expect(resolveSnap({ height: 350, velocity: fastDown, heights })).toBe("low");
-    expect(resolveSnap({ height: 260, velocity: fastDown, heights })).toBe("low");
+    expect(resolveSnap({ height: 260, velocity: fastDown, heights })).toBe("collapsed");
+    expect(resolveSnap({ height: 100, velocity: fastDown, heights })).toBe("collapsed");
+    expect(resolveSnap({ height: 0, velocity: fastDown, heights })).toBe("collapsed");
+
+    // Regret midt i bevegelsen: raskt opp igjen
+    expect(resolveSnap({ height: 100, velocity: fastUp, heights })).toBe("low");
+  });
+
+  it("never swipes away a sheet that is not dismissible", () => {
+    const heights = getSheetHeights(844);
+    const dismissible = false;
+    const fastDown = -(SHEET_FLICK_VELOCITY + 0.1);
+
+    expect(resolveSnap({ height: 0, velocity: 0, heights, dismissible })).toBe("low");
+    expect(resolveSnap({ height: 260, velocity: fastDown, heights, dismissible })).toBe("low");
+    expect(resolveSnap({ height: 405, velocity: fastDown, heights, dismissible })).toBe("low");
+    expect(clampSheetHeight(100, heights, dismissible)).toBe(heights.low);
   });
 
   it("computes clamped heights, translateY offsets, keyboard steps, and handle toggle cycle", () => {
     const heights = getSheetHeights(844);
-    expect(clampSheetHeight(100, heights)).toBe(heights.low);
+    expect(clampSheetHeight(100, heights)).toBe(100);
+    expect(clampSheetHeight(-20, heights)).toBe(0);
     expect(clampSheetHeight(999, heights)).toBe(heights.full);
     expect(clampSheetHeight(350, heights)).toBe(350);
 

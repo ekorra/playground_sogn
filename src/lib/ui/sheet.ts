@@ -30,9 +30,13 @@ export interface ResolveSnapInput {
   /** Fart i px/ms. Positiv = sveip opp (høyden øker), negativ = sveip ned. */
   readonly velocity: number;
   readonly heights: SheetHeights;
+  /** `false` låser arket til minst `low`, f.eks. når det har verktøy brukeren trenger. */
+  readonly dismissible?: boolean;
 }
 
 export const SHEET_SNAP_ORDER: readonly SheetSnap[] = ["low", "half", "full"];
+/** Høyder som kan nås ved å dra eller sveipe. Arket kan sveipes helt bort (Spec 18). */
+const DRAG_SNAP_ORDER: readonly SheetSnap[] = ["collapsed", ...SHEET_SNAP_ORDER];
 
 export const SHEET_LOW_HEIGHT_PX = 260;
 export const SHEET_HALF_RATIO = 0.48;
@@ -42,6 +46,8 @@ export const LANDSCAPE_RAIL_WIDTH_PX = 72;
 export const LANDSCAPE_SHEET_WIDTH_PX = 360;
 export const TABLET_MAX_SHEET_WIDTH_PX = 480;
 export const SHEET_FLICK_VELOCITY = 0.5;
+/** Så langt under lav høyde arket må dras rolig før det skjules når brukeren slipper. */
+export const SHEET_DISMISS_DISTANCE_PX = 64;
 export const MAP_TOP_PADDING_PX = 72;
 export const MAP_MIN_VISIBLE_SPAN_PX = 40;
 
@@ -84,14 +90,21 @@ export function getSheetHeights(
 /**
  * Velger neste hvilehøyde etter drag/slipp:
  * - Ved fart strengt over 0,5 px/ms: ett steg i sveipretningen.
- * - Ved rolig drag: nærmeste høyde.
+ * - Ved rolig drag: nærmeste høyde, eller skjult fra 64 px under lav høyde.
+ * Laveste steg er `collapsed` (sveipet bort), eller `low` når `dismissible` er `false`.
  */
-export function resolveSnap({ height, velocity, heights }: ResolveSnapInput): SheetSnap {
+export function resolveSnap({
+  height,
+  velocity,
+  heights,
+  dismissible = true,
+}: ResolveSnapInput): SheetSnap {
+  const order = dismissible ? DRAG_SNAP_ORDER : SHEET_SNAP_ORDER;
   const safeHeight = Number.isFinite(height) ? height : heights.low;
   const safeVelocity = Number.isFinite(velocity) ? velocity : 0;
 
   if (safeVelocity > SHEET_FLICK_VELOCITY) {
-    for (const snap of SHEET_SNAP_ORDER) {
+    for (const snap of order) {
       if (heights[snap] > safeHeight + SNAP_EPSILON_PX) {
         return snap;
       }
@@ -100,13 +113,17 @@ export function resolveSnap({ height, velocity, heights }: ResolveSnapInput): Sh
   }
 
   if (safeVelocity < -SHEET_FLICK_VELOCITY) {
-    for (let i = SHEET_SNAP_ORDER.length - 1; i >= 0; i -= 1) {
-      const snap = SHEET_SNAP_ORDER[i];
+    for (let i = order.length - 1; i >= 0; i -= 1) {
+      const snap = order[i];
       if (heights[snap] < safeHeight - SNAP_EPSILON_PX) {
         return snap;
       }
     }
-    return "low";
+    return order[0];
+  }
+
+  if (dismissible && safeHeight <= heights.low - SHEET_DISMISS_DISTANCE_PX) {
+    return "collapsed";
   }
 
   let closest: SheetSnap = "low";
@@ -123,9 +140,14 @@ export function resolveSnap({ height, velocity, heights }: ResolveSnapInput): Sh
   return closest;
 }
 
-export function clampSheetHeight(height: number, heights: SheetHeights): number {
+export function clampSheetHeight(
+  height: number,
+  heights: SheetHeights,
+  dismissible = true,
+): number {
   if (!Number.isFinite(height)) return heights.low;
-  return Math.min(heights.full, Math.max(heights.low, height));
+  const minHeight = dismissible ? heights.collapsed : heights.low;
+  return Math.min(heights.full, Math.max(minHeight, height));
 }
 
 export function getSheetTranslateY(currentHeight: number, fullHeight: number): number {

@@ -1,7 +1,7 @@
 ---
 id: task-051
 title: Varsel om skredterreng og utløpssoner langs ruta
-status: To Do
+status: Done
 priority: high
 labels:
   - ux
@@ -24,8 +24,8 @@ Se fullstendig spesifikasjon: `docs/specs/23-ruter-tegning-og-lagring.md` (del 7
 - Ikke sett `roadmap: true` før funksjonen slippes.
 
 ## Acceptance Criteria
-- [ ] Terreng på 30° eller brattere og utløpssoner varsles med antall meter og markeres på ruta
-- [ ] Deler uten data vises som ikke kontrollert
-- [ ] Varselet stemmer med bratthets- og utløpslagene i kartet
-- [ ] Varselet hindrer ikke lagring, og ingen tekst sier at ruta er trygg
-- [ ] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`
+- [x] Terreng på 30° eller brattere og utløpssoner varsles med antall meter og markeres på ruta
+- [x] Deler uten data vises som ikke kontrollert
+- [x] Varselet stemmer med bratthets- og utløpslagene i kartet
+- [x] Varselet hindrer ikke lagring, og ingen tekst sier at ruta er trygg
+- [x] Enhetstester etter Spec 23, og grønn `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` og eksisterende `npm run test:e2e`

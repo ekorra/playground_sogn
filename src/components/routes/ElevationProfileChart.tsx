@@ -1,11 +1,14 @@
 "use client";
 
 import { type KeyboardEvent, type PointerEvent, useId, useMemo, useState } from "react";
+import { TERRAIN_MARK_CLASS } from "@/components/routes/TerrainWarning";
 import { StatusNote } from "@/components/ui/StatusNote";
 import type { ElevationProfileState } from "@/hooks/useElevationProfile";
 import { formatNumber } from "@/lib/format";
 import type { RoutePoint } from "@/lib/preferences/routes";
 import type { ElevationProfile, ElevationSample } from "@/lib/routes/elevation";
+import type { TerrainCheck } from "@/lib/routes/terrain-check";
+import { joinClasses } from "@/lib/ui/primitives";
 
 const WIDTH = 300;
 const HEIGHT = 72;
@@ -31,9 +34,11 @@ function findNearest(samples: readonly ElevationSample[], distanceKm: number): n
 
 function Chart({
   profile,
+  terrain,
   onHighlight,
 }: {
   readonly profile: ElevationProfile;
+  readonly terrain: TerrainCheck | null;
   readonly onHighlight: (point: RoutePoint | null) => void;
 }) {
   const [index, setIndex] = useState<number | null>(null);
@@ -135,6 +140,23 @@ function Chart({
             />
           ) : null}
         </svg>
+        {terrain && terrain.sections.length > 0 ? (
+          <div aria-hidden="true" className="relative h-2 w-full overflow-hidden bg-fill">
+            {terrain.sections.map(({ mark, startKm, endKm }) => (
+              <span
+                key={startKm}
+                className={joinClasses(
+                  "absolute inset-y-0 min-w-0.5",
+                  TERRAIN_MARK_CLASS[mark],
+                )}
+                style={{
+                  left: `${(startKm / terrain.totalKm) * 100}%`,
+                  width: `${((endKm - startKm) / terrain.totalKm) * 100}%`,
+                }}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
       <p className="mt-1 text-[13px] text-muted">
         {active ? (
@@ -150,13 +172,15 @@ function Chart({
 /** Stigning, fall, høyeste punkt og høydeprofil for en rute (Spec 23, del 5). */
 export function ElevationProfileChart({
   elevation,
+  terrain,
   onHighlight,
 }: {
   readonly elevation: ElevationProfileState;
+  readonly terrain: TerrainCheck | null;
   readonly onHighlight: (point: RoutePoint | null) => void;
 }) {
   const headingId = useId();
-  const { status, profile, retry } = elevation;
+  const { status, result: profile, retry } = elevation;
   if (status === "idle") return null;
   if (status === "unavailable") {
     return (
@@ -190,7 +214,7 @@ export function ElevationProfileChart({
         ))}
       </dl>
       {profile ? (
-        <Chart profile={profile} onHighlight={onHighlight} />
+        <Chart profile={profile} terrain={terrain} onHighlight={onHighlight} />
       ) : (
         <div className="h-[96px] rounded-control-sm bg-fill motion-safe:animate-pulse">
           <span className="sr-only">Henter høyder</span>

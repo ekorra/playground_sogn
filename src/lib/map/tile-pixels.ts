@@ -1,6 +1,6 @@
 import type { TilePixels } from "@/lib/routes/elevation";
 
-const MAX_CACHED_TILES = 80;
+const MAX_CACHED_TILES = 160;
 const cache = new Map<string, Promise<TilePixels | null>>();
 let canvasReliable: boolean | null = null;
 
@@ -32,11 +32,22 @@ function isCanvasReliable(): boolean {
   return canvasReliable;
 }
 
-async function fetchTilePixels(url: string, tileSize: number): Promise<TilePixels | null> {
+type TileLoader = (url: string, signal: AbortSignal) => Promise<Blob | null>;
+
+const fetchTile: TileLoader = async (url, signal) => {
+  const response = await fetch(url, { signal });
+  return response.ok ? response.blob() : null;
+};
+
+async function fetchTilePixels(
+  url: string,
+  tileSize: number,
+  load: TileLoader,
+): Promise<TilePixels | null> {
   if (!isCanvasReliable()) return null;
-  const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-  if (!response.ok) return null;
-  const bitmap = await createImageBitmap(await response.blob(), {
+  const blob = await load(url, AbortSignal.timeout(15_000));
+  if (!blob) return null;
+  const bitmap = await createImageBitmap(blob, {
     colorSpaceConversion: "none",
     premultiplyAlpha: "none",
   });
@@ -52,7 +63,11 @@ async function fetchTilePixels(url: string, tileSize: number): Promise<TilePixel
 }
 
 /** Leser pikslene i en kartflis. `null` når flisen ikke kan leses. Mislykkede forsøk huskes ikke. */
-export function loadTilePixels(url: string, tileSize: number): Promise<TilePixels | null> {
+export function loadTilePixels(
+  url: string,
+  tileSize: number,
+  load: TileLoader = fetchTile,
+): Promise<TilePixels | null> {
   const cached = cache.get(url);
   if (cached) {
     // Sist brukte legges bakerst, så de eldste ryker først.
@@ -60,7 +75,7 @@ export function loadTilePixels(url: string, tileSize: number): Promise<TilePixel
     cache.set(url, cached);
     return cached;
   }
-  const request = fetchTilePixels(url, tileSize)
+  const request = fetchTilePixels(url, tileSize, load)
     .catch(() => null)
     .then((pixels) => {
       if (!pixels) cache.delete(url);

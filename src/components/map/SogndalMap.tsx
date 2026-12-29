@@ -18,6 +18,7 @@ import { useCameras } from "@/hooks/useCameras";
 import { useDayStripSnow } from "@/hooks/useDayStripSnow";
 import { useMapSelection } from "@/hooks/useMapSelection";
 import { useMapViewState } from "@/hooks/useMapViewState";
+import { useFeature } from "@/hooks/useFeature";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { useMobileShellState } from "@/hooks/useMobileShellState";
 import { useMyLocation } from "@/hooks/useMyLocation";
@@ -37,7 +38,7 @@ import {
   isTerrainExaggerated,
   normalizeBearing,
 } from "@/lib/map/terrain-3d";
-import type { MapViewState } from "@/lib/map-url";
+import { resolveHillshade, type MapViewState } from "@/lib/map-url";
 import {
   hasExplicitUrlPosition,
   saveLastMapPosition,
@@ -142,13 +143,19 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
 
   const { selection, select, clear, clearKind } = useMapSelection();
 
+  const highResTerrain = useFeature("terreng");
+  const handleToggleHillshade = useCallback(
+    () => toggleHillshade(highResTerrain),
+    [toggleHillshade, highResTerrain],
+  );
   const terrain = useTerrain3D({
     mapRef,
     styleLoadedRef,
     stateRef,
     terrain3d: viewState.terrain3d,
-    hillshadeEnabled: Boolean(viewState.hillshade),
-    onToggleHillshade: toggleHillshade,
+    hillshadeEnabled: resolveHillshade(viewState, highResTerrain),
+    highResTerrain,
+    onToggleHillshade: handleToggleHillshade,
     basemap: viewState.basemap,
     updateState,
     commitCameraRef,
@@ -852,6 +859,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
             open={aboutOpen}
             onClose={handleCloseAbout}
             showTerrainAttribution={showTerrainAttribution}
+            highResTerrain={highResTerrain}
             buildInfo={buildInfo}
           />
           <CameraModal

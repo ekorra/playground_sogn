@@ -1,19 +1,22 @@
 "use client";
 
 import { SENORGE_PORTAL_URL } from "@/config/snow-layers";
-import { TERRAIN_DEM_CONFIG } from "@/config/terrain";
+import { TERRAIN_DEM_CONFIG, TERRAIN_HIGH_RES_CONFIG } from "@/config/terrain";
 import { VEGVESEN_TRAFIKK_URL } from "@/config/vegvesen";
 import { joinClasses } from "@/lib/ui/primitives";
 
 interface MapAttributionProps {
   readonly showTerrainAttribution: boolean;
+  readonly highResTerrain?: boolean;
   readonly positioning?: "fixed" | "absolute" | "inline";
 }
 
 export function MapAttributionLinks({
   showTerrainAttribution,
+  highResTerrain = false,
 }: {
   readonly showTerrainAttribution: boolean;
+  readonly highResTerrain?: boolean;
 }) {
   return (
     <>
@@ -73,6 +76,19 @@ export function MapAttributionLinks({
       >
         Statens vegvesen
       </a>
+      {showTerrainAttribution && highResTerrain ? (
+        <>
+          {" · "}
+          <a
+            href={TERRAIN_HIGH_RES_CONFIG.attributionUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-outline underline-offset-2 hover:text-ink"
+          >
+            {TERRAIN_HIGH_RES_CONFIG.attribution}
+          </a>
+        </>
+      ) : null}
       {showTerrainAttribution ? (
         <>
           {" · "}
@@ -92,6 +108,7 @@ export function MapAttributionLinks({
 
 export function MapAttribution({
   showTerrainAttribution,
+  highResTerrain,
   positioning = "fixed",
 }: MapAttributionProps) {
   return (
@@ -106,7 +123,10 @@ export function MapAttribution({
         positioning === "fixed" ? "fixed bottom-1 right-3" : null,
       )}
     >
-      <MapAttributionLinks showTerrainAttribution={showTerrainAttribution} />
+      <MapAttributionLinks
+        showTerrainAttribution={showTerrainAttribution}
+        highResTerrain={highResTerrain}
+      />
     </div>
   );
 }

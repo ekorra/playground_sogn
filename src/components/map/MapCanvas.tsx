@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
 import type { BasemapId, OverlayLayerId } from "@/config/map-layers";
 import { registerRunoutTileProtocol } from "@/lib/map/runout-protocol";
+import { registerTerrainTileProtocol } from "@/lib/map/terrain-protocol";
 import { TERRAIN_MAX_PITCH } from "@/config/terrain";
 import type { CamerasMapRefs } from "@/hooks/useCameras";
 import type { RegobsMapRefs } from "@/hooks/useRegobs";
@@ -124,6 +125,7 @@ export function MapCanvas(props: MapCanvasProps) {
     if (!container || mapRef.current) return;
 
     registerRunoutTileProtocol(maplibregl.addProtocol);
+    registerTerrainTileProtocol(maplibregl.addProtocol);
     const map = new maplibregl.Map({
       container,
       style: {
@@ -291,12 +293,13 @@ export function MapCanvas(props: MapCanvasProps) {
       syncOverlayLayer(map, "steepness", view.layers.includes("steepness"), view.steepnessOpacity);
       syncOverlayLayer(map, "runout", view.layers.includes("runout"), view.runoutOpacity);
       const initialHillshade =
-        Boolean(view.hillshade) || latest.terrainRefs.hillshadeEnabledRef.current;
+        view.hillshade ?? latest.terrainRefs.hillshadeEnabledRef.current;
       if (view.terrain3d || initialHillshade) {
         syncTerrain3D(map, {
           enabled: view.terrain3d,
           exaggeration: latest.terrainRefs.terrainExaggerationRef.current,
           hillshadeEnabled: initialHillshade,
+          highRes: latest.terrainRefs.highResTerrainRef.current,
           beforeHillshadeLayerId: getFirstAboveHillshadeLayerId(map),
         });
       }

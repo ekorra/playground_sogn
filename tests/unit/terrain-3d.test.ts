@@ -301,4 +301,33 @@ describe("syncTerrain3D", () => {
       "none",
     );
   });
+
+  it("uses high-res terrain, sky and separate 2D/3D shading when enabled", () => {
+    const mock = createMockTerrainMap(["basemap-topo-layer"]);
+    const setPaintProperty = vi.fn();
+    const setSky = vi.fn();
+    const map: TerrainMapLike = { ...mock.map, setPaintProperty, setSky };
+    const sync = (enabled: boolean) =>
+      syncTerrain3D(map, { enabled, exaggeration: 1, hillshadeEnabled: true, highRes: true });
+
+    sync(false);
+    expect(mock.addSource).toHaveBeenCalledWith(
+      TERRAIN_HILLSHADE_SOURCE_ID,
+      expect.objectContaining({
+        tiles: ["terrain-dem://{z}/{x}/{y}"],
+        tileSize: 512,
+        maxzoom: 15,
+      }),
+    );
+    expect(mock.addLayer.mock.calls[0][0].paint["hillshade-method"]).toBe("multidirectional");
+    expect(setSky).not.toHaveBeenCalled();
+
+    sync(true);
+    expect(setSky).toHaveBeenCalledTimes(1);
+    expect(setPaintProperty).toHaveBeenCalledWith(
+      TERRAIN_HILLSHADE_LAYER_ID,
+      "hillshade-method",
+      "standard",
+    );
+  });
 });

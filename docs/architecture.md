@@ -16,6 +16,7 @@ flowchart LR
   Next --> Map["MapLibre GL JS"]
   Map --> Kartverket["Kartverket WMTS (topokart)"]
   Map --> Terrarium["AWS/Mapzen Terrarium DEM (3D-terreng)"]
+  Map -->|"?labs=terreng"| Mapterhorn["Mapterhorn / Kartverket DTM 1 m (3D-terreng og skygge)"]
   Map --> NVE_WMTS["NVE Bratthet_2024 WMTS"]
   Next -->|"Tile Proxy + Cache"| NVE_RUNOUT["NVE KAST utløpssoner (export)"]
   Next -->|"Tile Proxy + Cache"| NVE_SENORGE["NVE seNorge WMS + GTS (snøkart & snødybde)"]

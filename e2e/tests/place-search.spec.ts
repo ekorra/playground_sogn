@@ -116,6 +116,9 @@ async function mockBaseRoutes(page: Page) {
   await page.route("**/api/tiles/nve-runout/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
+  await page.route("https://tiles.mapterhorn.com/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TERRARIUM_ZERO_PNG }),
+  );
   await page.route("https://s3.amazonaws.com/elevation-tiles-prod/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TERRARIUM_ZERO_PNG }),
   );

@@ -34,7 +34,7 @@ Flisene går via MapLibre-protokollen `terrain-dem://{z}/{x}/{y}` (`src/lib/map/
 - Samme bryter som i dag, **Terrengskygge** i Kartvalg, gjelder både 2D og 3D. Den er på som standard når `terreng` er på.
 - **2D:** lys fra fire retninger, som viser formene uten å dekke farger og stedsnavn.
 - **3D:** lys fra nordvest og kraftigere kontrast.
-- **Uten grafikkort** (WebGL tegnes av prosessoren) er skyggen av som standard i 3D, fordi den gjorde kartet for tregt. Den kan fortsatt slås på. CI kjører slik, så E2E-testene dekker 3D uten skygge.
+- **Uten grafikkort** (navnet på WebGL-tegneren er SwiftShader, llvmpipe eller lignende) er skyggen av som standard i 3D, fordi den gjorde kartet for tregt. Den kan fortsatt slås på. CI kjører slik, så E2E-testene dekker 3D uten skygge.
 - Skyggen ligger under bratthet, utløpssoner og snøkart.
 - Brukerens valg huskes. `skygge=1` og `skygge=0` i URL-en overstyrer. Lagret `hillshadeEnabled: false` betydde tidligere bare «ikke valgt», så et bevisst av-valg lagres i `hillshadeOff: true`.
 

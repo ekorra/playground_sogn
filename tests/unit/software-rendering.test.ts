@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { detectSoftwareRendering } from "@/hooks/useSoftwareRendering";
+import { isSoftwareRenderer } from "@/hooks/useSoftwareRendering";
 
-type Attributes = { failIfMajorPerformanceCaveat: boolean };
+describe("isSoftwareRenderer", () => {
+  it.each([
+    "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "llvmpipe (LLVM 17.0.6, 256 bits)",
+    "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  ])("kjenner igjen tegning uten grafikkort: %s", (name) => {
+    expect(isSoftwareRenderer(name)).toBe(true);
+  });
 
-const canvas = (supports: (attributes: Attributes) => boolean) => () => ({
-  getContext: ((_type: string, attributes: Attributes) =>
-    supports(attributes)
-      ? { getExtension: () => null }
-      : null) as unknown as HTMLCanvasElement["getContext"],
-});
-
-describe("detectSoftwareRendering", () => {
-  it("er bare sann når WebGL finnes uten grafikkort", () => {
-    expect(detectSoftwareRendering(canvas(() => true))).toBe(false);
-    expect(
-      detectSoftwareRendering(canvas((a) => !a.failIfMajorPerformanceCaveat)),
-    ).toBe(true);
-    expect(detectSoftwareRendering(canvas(() => false))).toBe(false);
+  it.each([
+    "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+    "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "Adreno (TM) 740",
+    "Apple GPU",
+    "",
+  ])("lar enheter med grafikkort eller ukjent navn være: %s", (name) => {
+    expect(isSoftwareRenderer(name)).toBe(false);
   });
 });

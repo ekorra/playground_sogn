@@ -1,21 +1,24 @@
 import { useSyncExternalStore } from "react";
 
-type CanvasLike = Pick<HTMLCanvasElement, "getContext">;
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|microsoft basic render/i;
 
-/** `true` når WebGL virker, men tegnes av prosessoren i stedet for et grafikkort. */
-export function detectSoftwareRendering(createCanvas: () => CanvasLike): boolean {
-  const probe = (failIfMajorPerformanceCaveat: boolean) => {
-    try {
-      const context = createCanvas().getContext("webgl2", { failIfMajorPerformanceCaveat });
-      (context as WebGL2RenderingContext | null)
-        ?.getExtension("WEBGL_lose_context")
-        ?.loseContext();
-      return context !== null;
-    } catch {
-      return false;
-    }
-  };
-  return !probe(true) && probe(false);
+/** `true` når navnet på WebGL-tegneren viser at prosessoren tegner, ikke et grafikkort. */
+export function isSoftwareRenderer(renderer: string): boolean {
+  return SOFTWARE_RENDERER.test(renderer);
+}
+
+// `failIfMajorPerformanceCaveat` kan ikke brukes: SwiftShader i Chromium godtar den.
+function readRendererName(): string {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (!gl) return "";
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return String(name ?? "");
+  } catch {
+    return "";
+  }
 }
 
 let detected: boolean | null = null;
@@ -24,7 +27,7 @@ const subscribe = () => () => {};
 const getServerSnapshot = () => false;
 
 function getSnapshot(): boolean {
-  detected ??= detectSoftwareRendering(() => document.createElement("canvas"));
+  detected ??= isSoftwareRenderer(readRendererName());
   return detected;
 }
 

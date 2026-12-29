@@ -50,7 +50,11 @@ import {
   type MergedMapPreferences,
   serializePreferencesSnapshot,
 } from "@/lib/preferences/map-preferences";
-import { BOTTOM_NAV_HEIGHT_PX, resolveDesktopThemeNavAction } from "@/lib/ui/sheet";
+import {
+  BOTTOM_NAV_HEIGHT_PX,
+  resolveDesktopThemeNavAction,
+  type SheetSnap,
+} from "@/lib/ui/sheet";
 import { MapCanvas } from "@/components/map/MapCanvas";
 import { Terrain3DControls } from "@/components/map/Terrain3DControls";
 import { RoutesPanel } from "@/components/routes/RoutesPanel";
@@ -369,7 +373,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     detailSelectionKey,
   });
 
-  const { showSheet, handleSelectMobileTheme } = mobile;
+  const { showSheet, handleSelectMobileTheme, handleSheetSnapChange } = mobile;
   const handleOpenRouteList = useCallback(() => {
     clear();
     showSheet("half");
@@ -420,6 +424,14 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
       handleSelectMobileTheme(targetTheme);
     },
     [routeDrawing, handleSetTheme, handleCloseRoutes, handleSelectMobileTheme],
+  );
+
+  const handleMobileSnapChange = useCallback(
+    (snap: SheetSnap) => {
+      handleSheetSnapChange(snap);
+      if (snap === "collapsed") handleCloseRoutes();
+    },
+    [handleSheetSnapChange, handleCloseRoutes],
   );
 
   const preferredSnowPeriod = useMemo(
@@ -586,8 +598,10 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
         flyTo: true,
         minZoom: 12,
       });
+      // Samme sted kan velges på nytt etter at arket er sveipet bort.
+      if (!isDesktop) showSheet("half");
     },
-    [stopFollowing, pointDetails],
+    [stopFollowing, pointDetails, isDesktop, showSheet],
   );
   const handleOpenAvalancheTheme = useCallback(
     () => handleSetTheme("avalanche"),
@@ -813,7 +827,8 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
           activeTheme={activeTheme}
           onSelectTheme={handleSelectThemeFromNav}
           snap={mobile.sheetSnap}
-          onSnapChange={mobile.setSheetSnap}
+          onSnapChange={handleMobileSnapChange}
+          sheetDismissible={!routeDrawing}
           heights={mobile.sheetHeights}
           viewport={mobile.mobileViewport}
           landscapeCollapsed={mobile.landscapeCollapsed}

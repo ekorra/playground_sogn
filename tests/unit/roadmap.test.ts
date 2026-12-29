@@ -223,17 +223,19 @@ describe("repository backlog/tasks roadmap metadata", () => {
       "task-011",
       "task-008",
       "task-009",
+      "task-047",
     ]);
 
+    const done = ["task-033", "task-047"];
     for (const item of items) {
       expect(item.title.length).toBeGreaterThan(0);
       expect(item.summary.length).toBeGreaterThan(10);
-      // task-033 er levert (status: Done); resten er fortsatt planlagt.
-      expect(item.status).toBe(item.id === "task-033" ? "done" : "planned");
+      // task-033 og task-047 er levert (status: Done); resten er fortsatt planlagt.
+      expect(item.status).toBe(done.includes(item.id) ? "done" : "planned");
     }
 
-    expect(items.filter((item) => item.status === "done").map((i) => i.id)).toEqual([
-      "task-033",
-    ]);
+    expect(items.filter((item) => item.status === "done").map((i) => i.id)).toEqual(
+      done,
+    );
   });
 });

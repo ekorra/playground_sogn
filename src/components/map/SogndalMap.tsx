@@ -727,7 +727,7 @@ export function SogndalMap({ topLeftExtra }: SogndalMapProps) {
     onToggleRoadWeather: roadWeather.handleToggleWeather,
   };
   const showTerrainAttribution =
-    viewState.terrain3d || terrain.hillshadeEnabled || routePlanner.enabled;
+    viewState.terrain3d || terrain.hillshadeEnabled || routePlanner.usesElevation;
   const terrainExaggerated =
     viewState.terrain3d && isTerrainExaggerated(terrain.terrainExaggeration);
 
